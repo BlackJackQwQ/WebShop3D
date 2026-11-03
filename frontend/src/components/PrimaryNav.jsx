@@ -1,0 +1,342 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useTheme } from '../theme/ThemeContext';
+import { useAuth } from '../auth/AuthContext';
+
+export default function PrimaryNav() {
+  const { theme, toggle } = useTheme();
+  const { user, ready, logout } = useAuth();
+  const navigate = useNavigate();
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState('');
+  const [catalogFilter, setCatalogFilter] = useState('Catalog');
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      const target = e.target;
+      if (!target.closest('.nav-right') && userDropdownOpen) {
+        setUserDropdownOpen(false);
+      }
+      if (!target.closest('.nav-center') && catalogOpen) {
+        setCatalogOpen(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [userDropdownOpen, catalogOpen]);
+
+  const isDark = theme === 'dark';
+
+  const navStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '1rem 2rem',
+    backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+    color: isDark ? '#e2e8f0' : '#0f172a',
+    borderBottom: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
+    fontFamily: 'system-ui, sans-serif',
+    gap: '1rem',
+  };
+
+  const leftStyle = { display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.25rem' };
+  const centerStyle = { display: 'flex', alignItems: 'center', flex: 1, maxWidth: '600px', margin: '0 auto' };
+  const rightStyle = { display: 'flex', alignItems: 'center', gap: '1rem' };
+
+  const inputStyle = {
+    flex: 1,
+    padding: '0.6rem 1rem',
+    borderRadius: '0.5rem 0 0 0.5rem',
+    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+    backgroundColor: isDark ? '#1e293b' : '#ffffff',
+    color: isDark ? '#e2e8f0' : '#0f172a',
+    outline: 'none',
+  };
+
+  return (
+    <nav className="primary-nav" style={navStyle} aria-label="Primary Navigation">
+      {/* Left: Logo + Web Name */}
+      <Link to="/" className="nav-left" aria-label="WebShop3D home" style={{ ...leftStyle, color: 'inherit', textDecoration: 'none' }}>
+        <img src="/Logo.png" alt="Logo" style={{ height: '2rem', width: 'auto' }} />
+        <span>WebShop3D</span>
+      </Link>
+
+      {/* Center: Search Bar + Catalog Dropdown */}
+      <div className="nav-center" style={centerStyle}>
+        <div style={{ display: 'flex', width: '100%' }}>
+          <input
+            type="text"
+            value={searchValue}
+            onChange={e => setSearchValue(e.target.value)}
+            placeholder="Search..."
+            style={inputStyle}
+          />
+          <div style={{ position: 'relative' }}>
+            <button
+              className="btn-secondary"
+              onClick={() => setCatalogOpen(o => !o)}
+              style={{
+                padding: '0.6rem 1rem',
+                borderRadius: '0 0.5rem 0.5rem 0',
+                borderLeft: 'none',
+              }}
+            >
+              {catalogFilter} ▼
+            </button>
+            {catalogOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '110%',
+                  right: 0,
+                  backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                  border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                  borderRadius: '0.5rem',
+                  boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
+                  zIndex: 10,
+                  minWidth: '10rem',
+                }}
+              >
+                {['Catalog', 'Products', 'Orders', 'Customers'].map(c => (
+                  <button
+                    key={c}
+                    onClick={() => { setCatalogFilter(c); setCatalogOpen(false); }}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '0.5rem 1rem',
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      color: isDark ? '#e2e8f0' : '#0f172a',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Cart */}
+      <button
+        className="nav-cart"
+        aria-label="Cart"
+        style={{
+          position: 'relative',
+          padding: '0.5rem 0.75rem',
+          borderRadius: '0.4rem',
+          border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+          backgroundColor: 'transparent',
+          color: isDark ? '#e2e8f0' : '#0f172a',
+          cursor: 'pointer',
+          fontSize: '1.2rem',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.25rem',
+        }}
+      >
+        🛒
+        <span
+          style={{
+            position: 'absolute',
+            top: '-0.25rem',
+            right: '-0.25rem',
+            backgroundColor: '#ef4444',
+            color: '#ffffff',
+            borderRadius: '9999px',
+            fontSize: '0.65rem',
+            padding: '0.1rem 0.35rem',
+            fontWeight: 700,
+            minWidth: '1.1rem',
+            textAlign: 'center',
+          }}
+        >
+          3
+        </span>
+      </button>
+
+      {/* Right: Auth + Theme Toggle + User */}
+      <div className="nav-right" style={rightStyle}>
+        <button
+          onClick={toggle}
+          style={{
+            padding: '0.4rem 0.75rem',
+            borderRadius: '0.4rem',
+            border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+            backgroundColor: isDark ? '#1e293b' : '#e2e8f0',
+            color: isDark ? '#e2e8f0' : '#0f172a',
+            cursor: 'pointer',
+          }}
+        >
+          {theme === 'light' ? '🌙' : '☀️'}
+        </button>
+
+        {ready &&
+          (!user ? (
+            <>
+              <button onClick={() => navigate('/login')} style={btnStyle(isDark)}>Log In</button>
+              <button onClick={() => navigate('/signup')} style={btnStyle(isDark, true)}>Sign Up</button>
+            </>
+          ) : (
+            <div style={{ position: 'relative' }}>
+              {/* User avatar + name trigger */}
+              <button
+                onClick={() => setUserDropdownOpen(o => !o)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  padding: '0.4rem 0.75rem 0.4rem 0.4rem',
+                  borderRadius: '0.5rem',
+                  border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                  backgroundColor: isDark ? '#1e293b' : '#e2e8f0',
+                  color: isDark ? '#e2e8f0' : '#0f172a',
+                  cursor: 'pointer',
+                  fontWeight: 500,
+                  fontSize: '0.9rem',
+                }}
+                aria-expanded={userDropdownOpen}
+                aria-haspopup="true"
+              >
+                <span
+                  style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '50%',
+                    backgroundColor: '#6366f1',
+                    color: '#fff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  {(user.first_name?.[0] || user.username[0]).toUpperCase()}
+                </span>
+                <span style={{ maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {user.username}
+                </span>
+                <span style={{ fontSize: '0.7rem', marginLeft: '0.2rem' }}>{userDropdownOpen ? '▲' : '▼'}</span>
+              </button>
+
+              {userDropdownOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '110%',
+                    right: 0,
+                    minWidth: '160px',
+                    backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                    borderRadius: '0.5rem',
+                    boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
+                    zIndex: 20,
+                    overflow: 'hidden',
+                  }}
+                  onClick={e => e.stopPropagation()}
+                >
+                  {(user.role === 'admin' || user.role === 'owner') && (
+                    <button
+                      onClick={() => { navigate('/admin'); setUserDropdownOpen(false); }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        width: '100%',
+                        padding: '0.6rem 1rem',
+                        textAlign: 'left',
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        color: isDark ? '#e2e8f0' : '#0f172a',
+                        cursor: 'pointer',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                      }}
+                    >
+                      🛠 Workspace
+                    </button>
+                  )}
+                  <button
+                    onClick={() => { navigate('/profile'); setUserDropdownOpen(false); }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      width: '100%',
+                      padding: '0.6rem 1rem',
+                      textAlign: 'left',
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      color: isDark ? '#e2e8f0' : '#0f172a',
+                      cursor: 'pointer',
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    👤 Profile
+                  </button>
+                  <button
+                    onClick={() => { navigate('/history'); setUserDropdownOpen(false); }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      width: '100%',
+                      padding: '0.6rem 1rem',
+                      textAlign: 'left',
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      color: isDark ? '#e2e8f0' : '#0f172a',
+                      cursor: 'pointer',
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    🕒 History
+                  </button>
+                  <hr style={{ margin: '0.25rem 0', border: 'none', borderTop: `1px solid ${isDark ? '#334155' : '#cbd5e1'}` }} />
+                  <button
+                    onClick={() => { logout(); setUserDropdownOpen(false); }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      width: '100%',
+                      padding: '0.6rem 1rem',
+                      textAlign: 'left',
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      color: '#ef4444',
+                      cursor: 'pointer',
+                      fontSize: '0.85rem',
+                      fontWeight: 500,
+                    }}
+                  >
+                    🚪 Log Out
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+      </div>
+    </nav>
+  );
+}
+
+function btnStyle(isDark, primary = false) {
+  return {
+    padding: '0.4rem 0.75rem',
+    borderRadius: '0.4rem',
+    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+    backgroundColor: primary ? (isDark ? '#38bdf8' : '#0ea5e9') : (isDark ? '#1e293b' : '#ffffff'),
+    color: primary ? '#ffffff' : (isDark ? '#e2e8f0' : '#0f172a'),
+    cursor: 'pointer',
+    fontWeight: 500,
+    transition: 'filter 0.15s ease, transform 0.05s ease, background-color 0.15s ease',
+  };
+}

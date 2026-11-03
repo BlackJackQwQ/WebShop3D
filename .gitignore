@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Build output
+dist/
+frontend/dist/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+backend/config.local.php
+
+# Logs
+*.log
+error_log
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
