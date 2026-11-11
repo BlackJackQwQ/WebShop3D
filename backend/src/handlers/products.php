@@ -7,9 +7,17 @@ function move_product(array $row): array
         'id' => (int) $row['id'],
         'name' => $row['name'],
         'price' => $row['price'] !== null ? (float) $row['price'] : null,
+        'compare_at_price' => isset($row['compare_at_price']) && $row['compare_at_price'] !== null
+            ? (float) $row['compare_at_price']
+            : null,
         'image' => $row['image'],
         'category' => $row['category'],
         'description' => $row['description'],
+        'rating' => isset($row['rating']) && $row['rating'] !== null ? (float) $row['rating'] : null,
+        'review_count' => (int) ($row['review_count'] ?? 0),
+        'is_featured' => (int) ($row['is_featured'] ?? 0),
+        'sales_count' => (int) ($row['sales_count'] ?? 0),
+        'created_at' => $row['created_at'] ?? null,
     ];
 }
 
@@ -41,7 +49,7 @@ function products_list(): void
     $total = (int) $stmt->fetchColumn();
 
     $stmt = db()->prepare(
-        'SELECT id, name, price, image, category, description
+        'SELECT *
          FROM products' . $sqlWhere . '
          ORDER BY id DESC
          LIMIT ' . $limit . ' OFFSET ' . $offset

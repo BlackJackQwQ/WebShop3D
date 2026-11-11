@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useAuth } from '../auth/AuthContext';
+import { CATEGORIES } from '../data/catalog';
+
+const CATALOG_LINKS = [
+  { label: 'All products', to: '/catalog' },
+  ...CATEGORIES.map(name => ({ label: name, to: `/catalog?category=${encodeURIComponent(name)}` })),
+];
 
 export default function PrimaryNav() {
   const { theme, toggle } = useTheme();
@@ -10,7 +16,6 @@ export default function PrimaryNav() {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
-  const [catalogFilter, setCatalogFilter] = useState('Catalog');
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -47,12 +52,20 @@ export default function PrimaryNav() {
 
   const inputStyle = {
     flex: 1,
+    minWidth: 0,
     padding: '0.6rem 1rem',
     borderRadius: '0.5rem 0 0 0.5rem',
     border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
     backgroundColor: isDark ? '#1e293b' : '#ffffff',
     color: isDark ? '#e2e8f0' : '#0f172a',
     outline: 'none',
+  };
+
+  const submitSearch = (event) => {
+    event.preventDefault();
+    const query = searchValue.trim();
+    navigate(query ? `/catalog?q=${encodeURIComponent(query)}` : '/catalog');
+    setCatalogOpen(false);
   };
 
   return (
@@ -65,25 +78,46 @@ export default function PrimaryNav() {
 
       {/* Center: Search Bar + Catalog Dropdown */}
       <div className="nav-center" style={centerStyle}>
-        <div style={{ display: 'flex', width: '100%' }}>
+        <form
+          className="nav-search"
+          onSubmit={submitSearch}
+          role="search"
+          style={{ display: 'flex', width: '100%' }}
+        >
           <input
-            type="text"
+            type="search"
             value={searchValue}
             onChange={e => setSearchValue(e.target.value)}
-            placeholder="Search..."
+            placeholder="Search products..."
+            aria-label="Search products"
             style={inputStyle}
           />
+          <button
+            type="submit"
+            className="btn-secondary"
+            aria-label="Search"
+            style={{
+              padding: '0.6rem 0.85rem',
+              borderRadius: 0,
+              borderLeft: 'none',
+            }}
+          >
+            🔍
+          </button>
           <div style={{ position: 'relative' }}>
             <button
+              type="button"
               className="btn-secondary"
               onClick={() => setCatalogOpen(o => !o)}
+              aria-expanded={catalogOpen}
+              aria-haspopup="true"
               style={{
                 padding: '0.6rem 1rem',
                 borderRadius: '0 0.5rem 0.5rem 0',
                 borderLeft: 'none',
               }}
             >
-              {catalogFilter} ▼
+              Catalog ▼
             </button>
             {catalogOpen && (
               <div
@@ -99,10 +133,11 @@ export default function PrimaryNav() {
                   minWidth: '10rem',
                 }}
               >
-                {['Catalog', 'Products', 'Orders', 'Customers'].map(c => (
+                {CATALOG_LINKS.map(link => (
                   <button
-                    key={c}
-                    onClick={() => { setCatalogFilter(c); setCatalogOpen(false); }}
+                    key={link.label}
+                    type="button"
+                    onClick={() => { navigate(link.to); setCatalogOpen(false); }}
                     style={{
                       display: 'block',
                       width: '100%',
@@ -114,13 +149,13 @@ export default function PrimaryNav() {
                       cursor: 'pointer',
                     }}
                   >
-                    {c}
+                    {link.label}
                   </button>
                 ))}
               </div>
             )}
           </div>
-        </div>
+        </form>
       </div>
 
       {/* Cart */}

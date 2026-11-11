@@ -85,7 +85,7 @@ browser only talks to port 5173 and the session cookie works normally.
 | POST | `/api/auth/login` | `identifier` (username or email), `password`, `remember?` | `200 { user }` + session |
 | POST | `/api/auth/logout` | – | `200 { ok: true }` |
 | GET | `/api/auth/me` | – | `200 { user }` or `401` |
-| GET | `/api/products` | `q?`, `category?`, `limit?` (max 60), `offset?` | `{ items, total, limit, offset }` |
+| GET | `/api/products` | `q?`, `category?`, `limit?` (max 60), `offset?` | `{ items, total, limit, offset }` — each item includes `compare_at_price`, `rating`, `review_count`, `is_featured`, `sales_count`, `created_at` |
 | POST | `/api/products/update` | `id`, `name`, `price`, `category?`, `image?` | `{ updated: true, id }` — admin/owner only |
 | POST | `/api/products/delete` | `id` | `{ deleted: true, id }` — admin/owner only |
 | GET | `/api/accounts` | `q?` | `{ items }` — **owner only** |
@@ -125,21 +125,27 @@ Defaults: host `127.0.0.1`, port `3306`, database `webshop3d`, user `root`, empt
 The API only reads/writes these columns:
 
 - `accounts`: `id, username, email, password_hash, first_name, last_name, profile_picture, role, is_active, created_at, updated_at, last_login`
-- `products`: `id, name, price, image, category, description`
+- `products`: `id, name, price, compare_at_price, image, category, description, rating, review_count, is_featured, sales_count, created_at`
 
-## 7. Optional: seed demo products
+## 7. Seed the demo catalogue
 
-The `products` table is empty, so `GET /api/products` returns `total: 0`.
-Run this in phpMyAdmin if you want a few rows (save the URL fields as `/Logo.png`
-or your own paths):
+The storefront shows a built-in demo catalogue when the `products` table is
+empty, but the Admin/Owner workspace and the API use the real table. Seed it
+once so both views match:
 
-```sql
-INSERT INTO products (name, price, image, category, description) VALUES
-('3D Starter Kit',   29.99, '/Logo.png', 'Feature',     'Everything you need to begin.'),
-('Modular Desk Set', 49.99, '/Logo.png', 'For You',     'A tidy set of printable parts.'),
-('Low-Poly Pack',     9.99, '/Logo.png', 'Newest',      'Lightweight assets for prototypes.'),
-('Studio Bundle',    79.99, '/Logo.png', 'High Rating', 'Our best-rated collection.');
+```powershell
+C:\xampp\php\php.exe backend\tools\seed-products.php
 ```
+
+The script:
+
+- adds the storefront columns (`compare_at_price`, `rating`, `review_count`,
+  `is_featured`, `sales_count`, `created_at`) when they are missing;
+- inserts 24 demo products across the six storefront categories;
+- is safe to run repeatedly — rows are matched by name and updated, not duplicated.
+
+`GET /api/products` then returns `total: 24`, and the Home page switches from
+demo fallback to real API data automatically.
 
 ## 8. Troubleshooting
 

@@ -6,8 +6,8 @@ export default function SecondaryNav() {
   const isDark = theme === 'dark';
   const sections = [
     { label: 'Catalog', to: '/catalog' },
-    { label: 'New Arrivals', to: '/catalog' },
-    { label: 'Best Sellers', to: '/catalog' },
+    { label: 'New Arrivals', to: '/catalog?sort=newest' },
+    { label: 'Best Sellers', to: '/catalog?sort=best' },
   ];
 
   return (

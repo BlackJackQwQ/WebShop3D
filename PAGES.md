@@ -38,18 +38,23 @@
 
 ### 1. Home — `/`
 
-**Layout:** Hero banner → content picker → Hot/Discount rows → trending product grid.
+**Layout:** Hero campaign → trust strip → categories → featured picks → deals rail → new arrivals rail → promo banner → best sellers → recently viewed → newsletter.
 
 **What it has**
-- Banner carousel with 5 banners (`/Banner_1.png` … `/Banner_5.png`)
-- Content picker section
-- “Hot” row with 6 products
-- “Discount” row with 6 products
-- “Trending now” product grid
-- Category filter chips
-- “Load more” pagination
+- Hero campaign carousel with 5 slides, each with eyebrow, headline, description and a labelled CTA
+- Trust strip: free shipping, 30-day returns, secure checkout, support
+- Shop by category: 6 category cards with live product counts and links to the catalog
+- Featured picks: up to 6 curated products in a grid
+- Deals of the week: products with a compare-at price, shown as a manual-scroll rail with discount badges
+- New arrivals: latest products by creation date in a manual-scroll rail
+- Promo banner: workspace collection with two catalog CTAs
+- Best sellers: top 6 products by sales count, with rank badges
+- Recently viewed: personal rail driven by `localStorage`, hidden until the shopper views a product
+- Newsletter signup with client-side email validation
+- Loading skeletons and empty states for each product section
+- Section headers with “see all” links into filtered catalog views
 
-**Data source:** Static demo data (`HOT_PRODUCTS`, `DISCOUNT_PRODUCTS`, 48 products in `ProductDisplay`).
+**Data source:** `useCatalog` loads `GET /api/products`; when the database is empty or the API is unreachable it falls back to the shared demo catalog in `frontend/src/data/catalog.js`. Demo products include prices, compare-at prices, categories, ratings and sales counts.
 
 ---
 
@@ -58,13 +63,17 @@
 **Layout:** Page header + category sidebar + results area.
 
 **What it has**
-- Category sidebar: All, Audio, Keyboards, Monitors, Accessories, Storage, Cameras
-- Results toolbar with product count and “Sorted by featured” label
-- Product grid with working category filtering
-- “Load more” button
+- Category sidebar: All, Audio, Keyboards, Monitors, Accessories, Storage, Cameras, with live counts
+- Availability summary: in stock, on sale, new arrivals
+- URL-driven filters: `?category=`, `?q=`, `?sort=`
+- Sort control: featured, newest, best selling, biggest discount, price low/high
+- Active-filter bar with “Clear filters”
+- Product grid using the shared `ProductCard` component
+- Search results from the primary nav land here
 - Responsive single-column layout on mobile
+- Loading skeleton and empty state with a reset action
 
-**Data source:** Static demo products from `ProductDisplay` — not yet loaded from `/api/products`.
+**Data source:** Same `useCatalog` hook and shared demo catalog; ready to switch to the API automatically once products exist.
 
 ---
 
@@ -217,8 +226,18 @@ Built from `buildWorkspacePlan(role)`.
 | `PageShell` | Standard page header (`eyebrow`, `title`, `subtitle`, `actions`) + content wrapper |
 | `AuthShell` | Two-column authentication layout |
 | `PrimaryNav` | Logo, search, catalog dropdown, cart badge, theme toggle, user menu |
-| `SecondaryNav` | Catalog / New Arrivals / Best Sellers |
+| `SecondaryNav` | Catalog / New Arrivals / Best Sellers (now link to catalog sort views) |
 | `SiteFooter` | Footer links and copyright |
+| `ProductCard` | Shared product card: image, category, name, price, compare-at price, badge, rating |
+| `ProductGrid` | Responsive product grid used by Home and Catalog |
+| `ProductRail` | Manual-scroll product rail with arrow controls |
+| `SectionHeader` | Home section eyebrow, title, subtitle and “see all” link |
+| `SectionState` | Loading skeleton and empty state for product sections |
+| `CategoryGrid` | Shop-by-category cards with live counts |
+| `ValuePropsStrip` | Shipping / returns / checkout / support strip |
+| `PromoBanner` | Mid-page campaign banner |
+| `RecentlyViewed` | Personal rail backed by `localStorage` |
+| `NewsletterCta` | Email capture with client-side validation |
 | `AuthField` | Labelled form input with error state |
 | `AuthNotice` | Success / error / info message |
 | `AuthDivider` | Divider used in auth forms |
@@ -276,13 +295,16 @@ Built from `buildWorkspacePlan(role)`.
 | Product edit in workspace | ✅ Real (database) |
 | Product list in workspace | ✅ Real (database) |
 | Owner account/role management | ✅ Real (database) |
-| Home products | 🟡 Static demo |
-| Catalog products | 🟡 Static demo |
+| Home products | 🟢 API-backed with demo fallback (demo shown while DB is empty) |
+| Catalog products | 🟢 API-backed with demo fallback |
+| Product sections (featured, deals, new, best) | ✅ Derived from shared catalog selectors |
+| Recently viewed | ✅ Real (localStorage) |
 | History rows and totals | 🟡 Static demo |
 | Profile orders, wishlist, addresses | 🟡 Static demo |
 | Profile preferences and connected accounts | 🟡 Static demo |
 | Cart badge and count | 🟡 Static placeholder |
-| Nav search and catalog dropdown | 🟡 Cosmetic |
+| Nav search and catalog dropdown | ✅ Functional (search + category links) |
+| Newsletter signup | 🟡 Client-side validation only |
 | Google sign-in button | 🔴 Not connected |
 | Password reset email | 🔴 Not connected |
 
@@ -290,10 +312,10 @@ Built from `buildWorkspacePlan(role)`.
 
 ## Known gaps / next steps
 
-1. Connect Home and Catalog to `GET /api/products` so admin edits appear in the storefront.
+1. Seed or create products in MySQL so the API path replaces the demo catalogue.
 2. Add a cart, checkout, and persisted orders.
 3. Connect History and Profile data to the backend.
 4. Wire up real Google OAuth.
-5. Make nav search and the catalog dropdown functional.
-6. Add product detail pages.
+5. Add product detail pages (`/product/:id`) instead of routing cards to catalog search.
+6. Add backend fields for deals, featured flags, ratings and stock so the Home selectors use real values.
 7. Deploy the frontend to a host (for example Cloudflare Pages) and move the PHP API to a PHP-capable host.

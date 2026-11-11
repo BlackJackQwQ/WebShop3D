@@ -42,6 +42,8 @@ export default function HeroBanner() {
           key={slide.id}
           to={slide.url}
           className="hero-slide"
+          aria-hidden={i !== currentSlide}
+          tabIndex={i === currentSlide ? 0 : -1}
           style={{
             position: 'absolute',
             inset: 0,
@@ -63,6 +65,26 @@ export default function HeroBanner() {
             zIndex: i === currentSlide ? 2 : 0,
           }}
         >
+          {slide.eyebrow && (
+            <span
+              style={{
+                display: 'inline-block',
+                marginBottom: '0.75rem',
+                padding: '0.25rem 0.7rem',
+                borderRadius: '9999px',
+                border: '1px solid rgba(255,255,255,0.35)',
+                backgroundColor: 'rgba(255,255,255,0.12)',
+                color: '#fff',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                textShadow: '0 1px 6px rgba(0,0,0,0.35)',
+              }}
+            >
+              {slide.eyebrow}
+            </span>
+          )}
           <h2
             style={{
               margin: '0 0 0.5rem',
@@ -89,6 +111,20 @@ export default function HeroBanner() {
           >
             {slide.desc}
           </p>
+          <span
+            style={{
+              marginTop: '1.25rem',
+              padding: '0.6rem 1.15rem',
+              borderRadius: '0.5rem',
+              backgroundColor: '#0ea5e9',
+              color: '#ffffff',
+              fontSize: '0.9rem',
+              fontWeight: 600,
+              boxShadow: '0 8px 20px -6px rgba(14,165,233,0.65)',
+            }}
+          >
+            {slide.ctaLabel || 'Shop now'}
+          </span>
         </Link>
       ))}
 
