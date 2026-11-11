@@ -17,12 +17,12 @@ export const CATEGORIES = [
 ];
 
 export const SORT_OPTIONS = [
-  { id: 'featured', label: 'Featured' },
-  { id: 'newest', label: 'Newest' },
-  { id: 'best', label: 'Best selling' },
-  { id: 'deals', label: 'Biggest discount' },
-  { id: 'price-asc', label: 'Price: low to high' },
-  { id: 'price-desc', label: 'Price: high to low' },
+  { id: 'featured', labelKey: 'catalog.sortFeatured' },
+  { id: 'newest', labelKey: 'catalog.sortNewest' },
+  { id: 'best', labelKey: 'catalog.sortBest' },
+  { id: 'deals', labelKey: 'catalog.sortDeals' },
+  { id: 'price-asc', labelKey: 'catalog.sortPriceAsc' },
+  { id: 'price-desc', labelKey: 'catalog.sortPriceDesc' },
 ];
 
 const DAY = 24 * 60 * 60 * 1000;

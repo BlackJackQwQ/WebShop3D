@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { productApi, accountApi } from '../api/client';
 import PageShell from '../components/layout/PageShell';
@@ -11,10 +12,11 @@ import AccountsPanel from '../components/admin/AccountsPanel';
 
 export default function AdminPage() {
   const { theme } = useTheme();
+  const { t, roleLabel } = useLanguage();
   const { user, ready } = useAuth();
   const isDark = theme === 'dark';
 
-  const plan = useMemo(() => (user ? buildWorkspacePlan(user.role) : null), [user]);
+  const plan = useMemo(() => (user ? buildWorkspacePlan(user.role, t) : null), [user, t]);
 
   const [active, setActive] = useState('overview');
   const [products, setProducts] = useState([]);
@@ -46,11 +48,11 @@ export default function AdminPage() {
       const data = await productApi.list({ limit: 50 });
       setProducts(data.items || []);
     } catch (err) {
-      setNotice({ type: 'error', text: err.message || 'Failed to load products.' });
+      setNotice({ type: 'error', text: err.message || t('workspace.loadProductsFailed') });
     } finally {
       if (!silent) setProductsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const loadAccounts = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setAccountsLoading(true);
@@ -58,11 +60,11 @@ export default function AdminPage() {
       const data = await accountApi.list();
       setAccounts(data.items || []);
     } catch (err) {
-      setNotice({ type: 'error', text: err.message || 'Failed to load accounts.' });
+      setNotice({ type: 'error', text: err.message || t('workspace.loadAccountsFailed') });
     } finally {
       if (!silent) setAccountsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!canViewProducts) return;
@@ -87,9 +89,9 @@ export default function AdminPage() {
           className="state-panel panel"
           style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
         >
-          <h2 style={{ margin: '0 0 0.35rem', color: palette.fg }}>Checking access…</h2>
+          <h2 style={{ margin: '0 0 0.35rem', color: palette.fg }}>{t('workspace.checking')}</h2>
           <p style={{ margin: 0, color: palette.muted }}>
-            Please wait while we verify your account.
+            {t('workspace.checkingSub')}
           </p>
         </div>
       </PageShell>
@@ -103,16 +105,16 @@ export default function AdminPage() {
           className="state-panel panel"
           style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
         >
-          <h2 style={{ margin: '0 0 0.35rem', color: palette.fg }}>Sign in required</h2>
+          <h2 style={{ margin: '0 0 0.35rem', color: palette.fg }}>{t('workspace.signInRequired')}</h2>
           <p style={{ margin: '0 0 1rem', color: palette.muted }}>
-            Please log in to open the workspace.
+            {t('workspace.signInSub')}
           </p>
           <Link
             to="/login"
             className="btn-primary"
             style={{ background: palette.accent, color: '#ffffff' }}
           >
-            Log in
+            {t('workspace.logIn')}
           </Link>
         </div>
       </PageShell>
@@ -126,21 +128,19 @@ export default function AdminPage() {
           className="state-panel panel"
           style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
         >
-          <h2 style={{ margin: '0 0 0.35rem', color: palette.fg }}>Access restricted</h2>
+          <h2 style={{ margin: '0 0 0.35rem', color: palette.fg }}>{t('workspace.restricted')}</h2>
           <p style={{ margin: '0 0 0.5rem', color: palette.muted }}>
-            Your role (
-            <strong style={{ textTransform: 'capitalize', color: palette.fg }}>{user.role}</strong>)
-            does not have access to the workspace.
+            {t('workspace.restrictedRole', { role: roleLabel(user.role) })}
           </p>
           <p style={{ margin: '0 0 1rem', color: palette.muted }}>
-            Only <strong>Admin</strong> and <strong>Owner</strong> accounts can open this dashboard.
+            {t('workspace.restrictedOnly')}
           </p>
           <Link
             to="/"
             className="btn-secondary"
             style={{ color: palette.fg, borderColor: palette.border }}
           >
-            Back to home
+            {t('workspace.backHome')}
           </Link>
         </div>
       </PageShell>
@@ -155,7 +155,7 @@ export default function AdminPage() {
       subtitle={plan.subtitle}
       actions={
         <span className="workspace-role-chip" style={{ backgroundColor: palette.isDark ? '#334155' : '#e2e8f0', color: palette.muted }}>
-          {plan.role}
+          {roleLabel(plan.role)}
         </span>
       }
     >
@@ -187,7 +187,7 @@ export default function AdminPage() {
 
       <div className="workspace-shell">
         <aside className="workspace-sidebar">
-          <nav className="workspace-nav" aria-label="Workspace sections">
+          <nav className="workspace-nav" aria-label={t('workspace.navAria')}>
             {plan.sections.map(section => {
               const isActive = section.id === activeSection;
               return (
@@ -226,13 +226,13 @@ export default function AdminPage() {
             style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
           >
             <span className="workspace-side-label" style={{ color: palette.muted }}>
-              Signed in as
+              {t('workspace.signedInAs')}
             </span>
             <strong className="workspace-side-name" style={{ color: palette.fg }}>
               {user.first_name || user.username}
             </strong>
             <span className="workspace-side-role" style={{ color: palette.accent }}>
-              {plan.role} workspace
+              {t('workspace.roleWorkspace', { role: roleLabel(plan.role) })}
             </span>
           </div>
         </aside>

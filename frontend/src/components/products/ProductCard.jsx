@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { discountPercent, formatPrice } from '../../data/catalog';
 import { recordView } from '../../hooks/useRecentlyViewed';
 import { useQuickView } from './QuickViewContext';
 
 export default function ProductCard({ product, rank }) {
   const { theme } = useTheme();
+  const { t, categoryLabel } = useLanguage();
   const { open } = useQuickView();
   const isDark = theme === 'dark';
 
@@ -15,7 +17,13 @@ export default function ProductCard({ product, rank }) {
   const accent = isDark ? '#38bdf8' : '#0ea5e9';
 
   const discount = discountPercent(product);
-  const badge = rank ? `#${rank}` : discount > 0 ? `-${discount}%` : product.featured ? 'Featured' : null;
+  const badge = rank
+    ? `#${rank}`
+    : discount > 0
+      ? `-${discount}%`
+      : product.featured
+        ? t('product.featured')
+        : null;
   const to = `/catalog?q=${encodeURIComponent(product.name)}`;
   const saveView = () => recordView(product.id);
 
@@ -29,7 +37,7 @@ export default function ProductCard({ product, rank }) {
       }}
     >
       <div className="product-card__media">
-        <Link to={to} onClick={saveView} aria-label={`View ${product.name}`}>
+        <Link to={to} onClick={saveView} aria-label={t('product.viewAria', { name: product.name })}>
           <img src={product.image} alt={product.name} loading="lazy" />
         </Link>
         {badge && (
@@ -42,14 +50,14 @@ export default function ProductCard({ product, rank }) {
           className="product-card__quick"
           onClick={() => open(product)}
           aria-haspopup="dialog"
-          aria-label={`Quick view ${product.name}`}
+          aria-label={t('product.quickViewAria', { name: product.name })}
         >
-          Quick view
+          {t('product.quickView')}
         </button>
       </div>
 
       <div className="product-card__body">
-        <span className="product-card__category" style={{ color: muted }}>{product.category}</span>
+        <span className="product-card__category" style={{ color: muted }}>{categoryLabel(product.category)}</span>
         <Link to={to} onClick={saveView} className="product-card__name" style={{ color: fg }}>
           {product.name}
         </Link>
@@ -62,7 +70,7 @@ export default function ProductCard({ product, rank }) {
         </div>
 
         <span className="product-card__rating" style={{ color: muted }}>
-          ★ {Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} reviews
+          ★ {Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}
         </span>
       </div>
     </article>

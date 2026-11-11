@@ -1,12 +1,14 @@
 import { useTheme } from '../../theme/ThemeContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { passwordStrength } from '../../auth/validation';
 
 const COLORS = ['#ef4444', '#ef4444', '#f59e0b', '#3b82f6', '#22c55e'];
 
 export default function PasswordStrength({ password }) {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
-  const { score, label } = passwordStrength(password);
+  const { score, labelKey } = passwordStrength(password);
 
   if (!password) return null;
 
@@ -35,7 +37,7 @@ export default function PasswordStrength({ password }) {
           color: isDark ? '#94a3b8' : '#64748b',
         }}
       >
-        Password strength: <strong style={{ color: activeColor }}>{label}</strong>
+        {t('auth.passwordStrength')} <strong style={{ color: activeColor }}>{t(labelKey)}</strong>
       </p>
     </div>
   );

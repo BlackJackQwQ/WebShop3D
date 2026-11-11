@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import AuthField from '../components/auth/AuthField';
 import AuthNotice from '../components/auth/AuthNotice';
 import AuthShell from '../components/auth/AuthShell';
-import { validateSignup } from '../auth/validation';
+import { localizeErrors, validateSignup } from '../auth/validation';
 
 export default function GoogleSetupPage() {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const { user, refresh } = useAuth();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
@@ -29,7 +31,7 @@ export default function GoogleSetupPage() {
     confirm: '',
   });
   const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState({ type: 'info', text: 'Please set a username and password to complete your Google sign-up.' });
+  const [notice, setNotice] = useState({ type: 'info', text: t('googleSetup.notice') });
   const [status, setStatus] = useState('idle');
 
   const setField = (key) => (e) => {
@@ -48,10 +50,10 @@ export default function GoogleSetupPage() {
       password: form.password,
       confirm: form.confirm,
     });
-    setErrors(found);
+    setErrors(localizeErrors(found, t));
 
     if (Object.keys(found).length > 0) {
-      setNotice({ type: 'error', text: 'Please fix the highlighted fields.' });
+      setNotice({ type: 'error', text: t('auth.pleaseFix') });
       return;
     }
 
@@ -75,7 +77,7 @@ export default function GoogleSetupPage() {
       navigate('/', { replace: true });
     } catch (err) {
       setStatus('idle');
-      setNotice({ type: 'error', text: err.message || 'Failed to complete setup.' });
+      setNotice({ type: 'error', text: err.message || t('googleSetup.failed') });
       if (err.fields) setErrors(err.fields);
     }
   };
@@ -83,9 +85,9 @@ export default function GoogleSetupPage() {
   if (loading) {
     return (
       <AuthShell
-        title="Signing you in…"
-        subtitle="Please wait while we load your Google session."
-        eyebrow="Google"
+        title={t('googleSetup.signingIn')}
+        subtitle={t('googleSetup.loadingSubtitle')}
+        eyebrow={t('googleSetup.google')}
       >
         <div className="auth-loading" aria-hidden="true">
           <span /><span /><span />
@@ -97,39 +99,37 @@ export default function GoogleSetupPage() {
   if (!user) {
     return (
       <AuthShell
-        title="Setup required"
-        subtitle="Please sign in with Google first."
-        eyebrow="Google"
+        title={t('googleSetup.setupRequired')}
+        subtitle={t('googleSetup.signInFirst')}
+        eyebrow={t('googleSetup.google')}
         footer={
           <Link to="/login" style={{ color: isDark ? '#38bdf8' : '#0ea5e9', fontWeight: 600, fontSize: '0.9rem' }}>
-            Back to Log In
+            {t('googleSetup.backToLogin')}
           </Link>
         }
       >
-        <AuthNotice type="info">
-          Google sign-in starts on the login page. Once your Google account is connected, you will be sent here to finish setup.
-        </AuthNotice>
+        <AuthNotice type="info">{t('googleSetup.info')}</AuthNotice>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell
-      title="Complete your account"
-      subtitle={`Signed in as ${user.email} via Google. Set a username and password.`}
-      eyebrow="Google setup"
-      asideTitle="One last step before you start shopping."
+      title={t('googleSetup.completeAccount')}
+      subtitle={t('googleSetup.signedInAs', { email: user.email })}
+      eyebrow={t('googleSetup.eyebrow')}
+      asideTitle={t('googleSetup.asideTitle')}
     >
       {notice && <AuthNotice type={notice.type}>{notice.text}</AuthNotice>}
 
       <form onSubmit={handleSubmit} noValidate>
         <AuthField
           id="setup-username"
-          label="Username"
+          label={t('googleSetup.username')}
           type="text"
           value={form.username}
           onChange={setField('username')}
-          placeholder="johndoe"
+          placeholder={t('auth.usernamePlaceholder')}
           autoComplete="username"
           maxLength={50}
           error={errors.username}
@@ -138,11 +138,11 @@ export default function GoogleSetupPage() {
 
         <AuthField
           id="setup-password"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           value={form.password}
           onChange={setField('password')}
-          placeholder="At least 8 characters"
+          placeholder={t('auth.passwordHint')}
           autoComplete="new-password"
           error={errors.password}
           disabled={status === 'submitting'}
@@ -150,11 +150,11 @@ export default function GoogleSetupPage() {
 
         <AuthField
           id="setup-confirm"
-          label="Confirm Password"
+          label={t('auth.confirmPassword')}
           type="password"
           value={form.confirm}
           onChange={setField('confirm')}
-          placeholder="Re-enter your password"
+          placeholder={t('auth.confirmPlaceholder')}
           autoComplete="new-password"
           error={errors.confirm}
           disabled={status === 'submitting'}
@@ -166,7 +166,7 @@ export default function GoogleSetupPage() {
           disabled={status === 'submitting'}
           style={{ width: '100%', padding: '0.8rem', fontSize: '1rem', borderRadius: '0.5rem', cursor: status === 'submitting' ? 'progress' : 'pointer' }}
         >
-          {status === 'submitting' ? 'Saving…' : 'Complete Setup'}
+          {status === 'submitting' ? t('common.saving') : t('googleSetup.completeSetup')}
         </button>
       </form>
     </AuthShell>

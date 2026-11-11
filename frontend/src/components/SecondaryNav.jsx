@@ -1,19 +1,21 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export default function SecondaryNav() {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
   const sections = [
-    { label: 'Catalog', to: '/catalog' },
-    { label: 'New Arrivals', to: '/catalog?sort=newest' },
-    { label: 'Best Sellers', to: '/catalog?sort=best' },
+    { label: t('secondaryNav.catalog'), to: '/catalog' },
+    { label: t('secondaryNav.newArrivals'), to: '/catalog?sort=newest' },
+    { label: t('secondaryNav.bestSellers'), to: '/catalog?sort=best' },
   ];
 
   return (
     <nav
       className="secondary-nav"
-      aria-label="Secondary Navigation"
+      aria-label={t('secondaryNav.aria')}
       style={{
         display: 'flex',
         width: '100%',

@@ -1,22 +1,24 @@
 import { useTheme } from '../../theme/ThemeContext';
-
-const DEFAULT_POINTS = [
-  'Browse a 3D-ready product catalog',
-  'Track orders, history and wishlists',
-  'Keep your account and security in one place',
-];
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function AuthShell({
   title,
   subtitle,
-  eyebrow = 'WebShop3D',
-  asideTitle = 'Everything you need to shop in 3D.',
-  asidePoints = DEFAULT_POINTS,
+  eyebrow,
+  asideTitle,
+  asidePoints,
   children,
   footer,
 }) {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
+
+  const points = asidePoints || [
+    t('auth.asidePoint1'),
+    t('auth.asidePoint2'),
+    t('auth.asidePoint3'),
+  ];
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
   const muted = isDark ? '#94a3b8' : '#64748b';
@@ -35,15 +37,15 @@ export default function AuthShell({
         >
           <div className="auth-brand">
             <img src="/Logo.png" alt="" style={{ height: '2rem', width: 'auto' }} />
-            <span>WebShop3D</span>
+            <strong style={{ fontSize: '1.15rem' }}>WebShop3D</strong>
           </div>
 
           <div className="auth-aside-body">
             <h2 style={{ margin: '0 0 1rem', fontSize: '1.5rem', lineHeight: 1.25, letterSpacing: '-0.02em' }}>
-              {asideTitle}
+              {asideTitle || t('auth.asideTitle')}
             </h2>
             <ul className="auth-points">
-              {asidePoints.map(point => (
+              {points.map(point => (
                 <li key={point} style={{ color: muted }}>
                   <span
                     aria-hidden="true"
@@ -63,7 +65,7 @@ export default function AuthShell({
           </div>
 
           <p style={{ margin: 0, fontSize: '0.78rem', color: muted }}>
-            Secure accounts, saved history and a shared storefront.
+            {t('auth.asideFooter')}
           </p>
         </aside>
 
@@ -78,7 +80,7 @@ export default function AuthShell({
         >
           <header className="auth-head">
             <span className="auth-eyebrow" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
-              {eyebrow}
+              {eyebrow || t('auth.account')}
             </span>
             <h1 style={{ margin: 0, fontSize: '1.6rem', letterSpacing: '-0.02em' }}>{title}</h1>
             {subtitle && (

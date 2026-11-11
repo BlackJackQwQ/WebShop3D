@@ -1,18 +1,20 @@
 import { selectNewArrivals } from '../../data/catalog';
+import { useLanguage } from '../../i18n/LanguageContext';
 import ProductRail from '../products/ProductRail';
 import SectionHeader from './SectionHeader';
 import SectionState from './SectionState';
 
 export default function NewArrivalRail({ products, loading }) {
+  const { t } = useLanguage();
   const arrivals = selectNewArrivals(products, 8);
 
   return (
-    <section className="home-section" aria-label="New arrivals">
+    <section className="home-section" aria-label={t('newArrivals.aria')}>
       <SectionHeader
-        eyebrow="Just landed"
-        title="New arrivals"
-        subtitle="The latest products added to the store."
-        action={{ to: '/catalog?sort=newest', label: 'See what is new' }}
+        eyebrow={t('newArrivals.eyebrow')}
+        title={t('newArrivals.title')}
+        subtitle={t('newArrivals.subtitle')}
+        action={{ to: '/catalog?sort=newest', label: t('newArrivals.action') }}
       />
 
       {loading ? (
@@ -20,7 +22,7 @@ export default function NewArrivalRail({ products, loading }) {
       ) : arrivals.length > 0 ? (
         <ProductRail products={arrivals} />
       ) : (
-        <SectionState variant="empty" message="New arrivals will show up here." />
+        <SectionState variant="empty" message={t('newArrivals.empty')} />
       )}
     </section>
   );

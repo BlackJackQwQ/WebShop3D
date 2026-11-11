@@ -1,22 +1,22 @@
 const SECTIONS = {
   overview: {
     id: 'overview',
-    label: 'Overview',
-    description: 'Plan summary, catalogue health and quick actions.',
+    labelKey: 'workspace.sections.overview.label',
+    descriptionKey: 'workspace.sections.overview.description',
     icon: '▦',
     roles: ['admin', 'owner'],
   },
   products: {
     id: 'products',
-    label: 'Products',
-    description: 'Edit catalogue names, prices, categories and images.',
+    labelKey: 'workspace.sections.products.label',
+    descriptionKey: 'workspace.sections.products.description',
     icon: '▣',
     roles: ['admin', 'owner'],
   },
   accounts: {
     id: 'accounts',
-    label: 'Accounts & Roles',
-    description: 'Manage people, roles and account access.',
+    labelKey: 'workspace.sections.accounts.label',
+    descriptionKey: 'workspace.sections.accounts.description',
     icon: '◎',
     roles: ['owner'],
   },
@@ -25,31 +25,45 @@ const SECTIONS = {
 const ROLE_PLANS = {
   admin: {
     role: 'admin',
-    eyebrow: 'Admin workspace',
-    title: 'Admin Dashboard',
-    subtitle: 'Manage the catalogue and keep the storefront up to date.',
+    eyebrowKey: 'workspace.plans.admin.eyebrow',
+    titleKey: 'workspace.plans.admin.title',
+    subtitleKey: 'workspace.plans.admin.subtitle',
     defaultSection: 'overview',
-    summary: 'The admin plan covers catalogue operations. Account and role management stays with the owner.',
+    summaryKey: 'workspace.plans.admin.summary',
   },
   owner: {
     role: 'owner',
-    eyebrow: 'Owner workspace',
-    title: 'Owner Dashboard',
-    subtitle: 'Manage the catalogue plus the people and roles behind the store.',
+    eyebrowKey: 'workspace.plans.owner.eyebrow',
+    titleKey: 'workspace.plans.owner.title',
+    subtitleKey: 'workspace.plans.owner.subtitle',
     defaultSection: 'overview',
-    summary: 'The owner plan includes everything an admin can do, plus account and role management.',
+    summaryKey: 'workspace.plans.owner.summary',
   },
 };
 
-export function buildWorkspacePlan(role) {
+export function buildWorkspacePlan(role, t = key => key) {
   const rolePlan = ROLE_PLANS[role];
   if (!rolePlan) return null;
 
-  const sections = Object.values(SECTIONS).filter(section => section.roles.includes(role));
+  const sections = Object.values(SECTIONS)
+    .filter(section => section.roles.includes(role))
+    .map(section => ({
+      id: section.id,
+      icon: section.icon,
+      roles: section.roles,
+      label: t(section.labelKey),
+      description: t(section.descriptionKey),
+    }));
+
   const ids = new Set(sections.map(section => section.id));
 
   return {
-    ...rolePlan,
+    role: rolePlan.role,
+    eyebrow: t(rolePlan.eyebrowKey),
+    title: t(rolePlan.titleKey),
+    subtitle: t(rolePlan.subtitleKey),
+    summary: t(rolePlan.summaryKey),
+    defaultSection: rolePlan.defaultSection,
     sections,
     capabilities: {
       viewDashboard: ids.has('overview'),

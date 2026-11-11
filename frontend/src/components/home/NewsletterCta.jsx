@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTheme } from '../../theme/ThemeContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export default function NewsletterCta() {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
@@ -20,30 +22,28 @@ export default function NewsletterCta() {
     event.preventDefault();
     if (!EMAIL_PATTERN.test(email.trim())) {
       setStatus('error');
-      setMessage('Enter a valid email address.');
+      setMessage(t('newsletter.invalidEmail'));
       return;
     }
     setStatus('success');
-    setMessage('You are on the list. Watch your inbox for new drops and deals.');
+    setMessage(t('newsletter.success'));
     setEmail('');
   };
 
   return (
-    <section className="home-section" aria-label="Newsletter">
+    <section className="home-section" aria-label={t('newsletter.aria')}>
       <div
         className="newsletter"
         style={{ borderColor: border, backgroundColor: isDark ? '#1e293b' : '#ffffff' }}
       >
         <div className="newsletter__text">
-          <h2 style={{ color: fg }}>New drops, straight to your inbox</h2>
-          <p style={{ color: muted }}>
-            One short email when new products or deals land. No spam, unsubscribe any time.
-          </p>
+          <h2 style={{ color: fg }}>{t('newsletter.title')}</h2>
+          <p style={{ color: muted }}>{t('newsletter.text')}</p>
         </div>
 
         <form className="newsletter__form" onSubmit={submit} noValidate>
           <label htmlFor="newsletter-email" className="newsletter__label" style={{ color: muted }}>
-            Email address
+            {t('newsletter.label')}
           </label>
           <div className="newsletter__row">
             <input
@@ -57,7 +57,7 @@ export default function NewsletterCta() {
                   setMessage('');
                 }
               }}
-              placeholder="you@example.com"
+              placeholder={t('newsletter.placeholder')}
               style={{
                 borderColor: border,
                 backgroundColor: isDark ? '#0f172a' : '#f8fafc',
@@ -65,7 +65,7 @@ export default function NewsletterCta() {
               }}
             />
             <button type="submit" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
-              Subscribe
+              {t('newsletter.subscribe')}
             </button>
           </div>
 

@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import AuthField from '../components/auth/AuthField';
 import AuthNotice from '../components/auth/AuthNotice';
 import AuthShell from '../components/auth/AuthShell';
-import { validateLogin } from '../auth/validation';
+import { localizeErrors, validateLogin } from '../auth/validation';
 
 export default function LoginPage() {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const { login } = useAuth();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
@@ -29,10 +31,10 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const found = validateLogin(form);
-    setErrors(found);
+    setErrors(localizeErrors(found, t));
 
     if (Object.keys(found).length) {
-      setNotice({ type: 'error', text: 'Please fix the highlighted fields.' });
+      setNotice({ type: 'error', text: t('auth.pleaseFix') });
       return;
     }
 
@@ -55,14 +57,14 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Log in to your WebShop3D account"
-      eyebrow="Account"
+      title={t('auth.welcomeBack')}
+      subtitle={t('auth.loginSubtitle')}
+      eyebrow={t('auth.account')}
       footer={
         <p style={{ textAlign: 'center', margin: 0, fontSize: '0.9rem' }}>
-          Don&apos;t have an account?{' '}
+          {t('auth.dontHaveAccount')}{' '}
           <Link to="/signup" style={{ color: isDark ? '#38bdf8' : '#0ea5e9', fontWeight: 600 }}>
-            Sign Up
+            {t('common.signUp')}
           </Link>
         </p>
       }
@@ -72,11 +74,11 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} noValidate>
         <AuthField
           id="login-identifier"
-          label="Username or Email"
+          label={t('auth.usernameOrEmail')}
           type="text"
           value={form.identifier}
           onChange={set('identifier')}
-          placeholder="you@example.com"
+          placeholder={t('auth.emailPlaceholder')}
           autoComplete="username"
           maxLength={100}
           error={errors.identifier}
@@ -85,11 +87,11 @@ export default function LoginPage() {
 
         <AuthField
           id="login-password"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           value={form.password}
           onChange={set('password')}
-          placeholder="Enter your password"
+          placeholder={t('auth.passwordPlaceholder')}
           autoComplete="current-password"
           error={errors.password}
           disabled={status === 'submitting'}
@@ -123,7 +125,7 @@ export default function LoginPage() {
               onChange={e => setRemember(e.target.checked)}
               style={{ width: '1rem', height: '1rem', accentColor: '#6366f1', cursor: 'pointer' }}
             />
-            Remember me
+            {t('auth.rememberMe')}
           </label>
 
           <button
@@ -132,7 +134,7 @@ export default function LoginPage() {
             onClick={() =>
               setNotice({
                 type: 'info',
-                text: 'Password reset needs the mail backend, which is not connected yet.',
+                text: t('auth.resetUnavailable'),
               })
             }
             style={{
@@ -146,7 +148,7 @@ export default function LoginPage() {
               fontFamily: 'inherit',
             }}
           >
-            Forgot password?
+            {t('auth.forgotPassword')}
           </button>
         </div>
 
@@ -163,7 +165,7 @@ export default function LoginPage() {
             borderRadius: '0.5rem',
           }}
         >
-          {status === 'submitting' ? 'Logging in…' : 'Log In'}
+          {status === 'submitting' ? t('auth.loggingIn') : t('common.logIn')}
         </button>
       </form>
     </AuthShell>

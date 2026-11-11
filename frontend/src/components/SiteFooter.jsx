@@ -1,16 +1,18 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
-
-const LINKS = [
-  { to: '/catalog', label: 'Catalog' },
-  { to: '/history', label: 'History' },
-  { to: '/profile', label: 'Profile' },
-  { to: '/login', label: 'Log in' },
-];
+import { useLanguage } from '../i18n/LanguageContext';
 
 export default function SiteFooter() {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
+
+  const links = [
+    { to: '/catalog', label: t('common.catalog') },
+    { to: '/history', label: t('common.history') },
+    { to: '/profile', label: t('common.profile') },
+    { to: '/login', label: t('common.logIn') },
+  ];
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
   const muted = isDark ? '#94a3b8' : '#64748b';
@@ -26,12 +28,12 @@ export default function SiteFooter() {
         <div>
           <strong style={{ fontSize: '1rem' }}>WebShop3D</strong>
           <p style={{ margin: '0.35rem 0 0', color: muted, fontSize: '0.85rem', lineHeight: 1.5 }}>
-            Browse the catalogue, track your history and manage your account.
+            {t('footer.tagline')}
           </p>
         </div>
 
-        <nav className="site-footer-links" aria-label="Footer">
-          {LINKS.map(item => (
+        <nav className="site-footer-links" aria-label={t('footer.aria')}>
+          {links.map(item => (
             <Link key={item.to} to={item.to} style={{ color: link }}>
               {item.label}
             </Link>

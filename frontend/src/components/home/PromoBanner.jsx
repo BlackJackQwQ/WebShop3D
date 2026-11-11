@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function PromoBanner() {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
@@ -10,7 +12,7 @@ export default function PromoBanner() {
   const accent = isDark ? '#38bdf8' : '#0ea5e9';
 
   return (
-    <section className="home-section" aria-label="Featured collection">
+    <section className="home-section" aria-label={t('promo.aria')}>
       <div
         className="promo-banner"
         style={{
@@ -21,17 +23,15 @@ export default function PromoBanner() {
         }}
       >
         <div className="promo-banner__text">
-          <span className="promo-banner__eyebrow" style={{ color: accent }}>Workspace collection</span>
-          <h2 style={{ color: fg }}>Build a desk setup that works as hard as you do</h2>
-          <p style={{ color: muted }}>
-            Keyboards, monitors and accessories selected to fit together. Mix, match and upgrade one piece at a time.
-          </p>
+          <span className="promo-banner__eyebrow" style={{ color: accent }}>{t('promo.eyebrow')}</span>
+          <h2 style={{ color: fg }}>{t('promo.title')}</h2>
+          <p style={{ color: muted }}>{t('promo.text')}</p>
           <div className="promo-banner__actions">
             <Link to="/catalog?category=Keyboards" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
-              Browse keyboards
+              {t('promo.browseKeyboards')}
             </Link>
             <Link to="/catalog" className="btn-secondary" style={{ borderColor: isDark ? '#475569' : '#cbd5e1', color: fg }}>
-              Shop all gear
+              {t('promo.shopAll')}
             </Link>
           </div>
         </div>
@@ -39,15 +39,15 @@ export default function PromoBanner() {
         <div className="promo-banner__aside" aria-hidden="true">
           <div className="promo-banner__stat">
             <strong style={{ color: fg }}>6</strong>
-            <span style={{ color: muted }}>categories</span>
+            <span style={{ color: muted }}>{t('promo.categories')}</span>
           </div>
           <div className="promo-banner__stat">
-            <strong style={{ color: fg }}>30 days</strong>
-            <span style={{ color: muted }}>to return</span>
+            <strong style={{ color: fg }}>{t('promo.returnDays')}</strong>
+            <span style={{ color: muted }}>{t('promo.returnLabel')}</span>
           </div>
           <div className="promo-banner__stat">
-            <strong style={{ color: fg }}>Free</strong>
-            <span style={{ color: muted }}>shipping over $50</span>
+            <strong style={{ color: fg }}>{t('promo.free')}</strong>
+            <span style={{ color: muted }}>{t('promo.shippingOver')}</span>
           </div>
         </div>
       </div>

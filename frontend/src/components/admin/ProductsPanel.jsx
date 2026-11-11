@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { formatPrice } from '../../data/catalog';
 import { productApi } from '../../api/client';
 
 const EMPTY_EDIT = { name: '', price: '', category: '', image: '' };
@@ -11,6 +13,7 @@ export default function ProductsPanel({
   onRefresh,
   onNotice,
 }) {
+  const { t, categoryLabel } = useLanguage();
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState(EMPTY_EDIT);
   const [saving, setSaving] = useState(false);
@@ -42,9 +45,9 @@ export default function ProductsPanel({
       });
       closeEdit();
       await onRefresh?.({ silent: true });
-      onNotice?.({ type: 'success', text: 'Product updated.' });
+      onNotice?.({ type: 'success', text: t('adminProducts.updated') });
     } catch (err) {
-      onNotice?.({ type: 'error', text: err.message || 'Failed to update.' });
+      onNotice?.({ type: 'error', text: err.message || t('adminProducts.updateFailed') });
     } finally {
       setSaving(false);
     }
@@ -70,10 +73,12 @@ export default function ProductsPanel({
       <div className="panel-head">
         <div>
           <h2 className="panel-title" style={{ color: palette.fg }}>
-            Products
+            {t('adminProducts.title')}
           </h2>
           <p className="workspace-panel-sub" style={{ color: palette.muted }}>
-            {loading ? 'Loading catalogue…' : `${products.length} products in the catalogue`}
+            {loading
+              ? t('adminProducts.loadingCatalogue')
+              : t('adminProducts.count', { count: products.length })}
           </p>
         </div>
         <Link
@@ -81,20 +86,20 @@ export default function ProductsPanel({
           className="btn-secondary workspace-panel-link"
           style={{ color: palette.fg, borderColor: palette.border }}
         >
-          View catalog
+          {t('adminProducts.viewCatalog')}
         </Link>
       </div>
 
       <div className="admin-table">
         <div className="admin-table-head" style={{ color: palette.muted, borderColor: palette.border }}>
-          <span>Product</span>
-          <span>Category</span>
-          <span>Price</span>
-          <span style={{ textAlign: 'right' }}>Actions</span>
+          <span>{t('adminProducts.product')}</span>
+          <span>{t('adminProducts.category')}</span>
+          <span>{t('adminProducts.price')}</span>
+          <span style={{ textAlign: 'right' }}>{t('adminProducts.actions')}</span>
         </div>
 
         {loading ? (
-          <div className="admin-skeleton-list" aria-label="Loading products">
+          <div className="admin-skeleton-list" aria-label={t('adminProducts.loadingProducts')}>
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="admin-skeleton-row">
                 <span className="admin-skeleton admin-skeleton--thumb" />
@@ -106,7 +111,7 @@ export default function ProductsPanel({
           </div>
         ) : products.length === 0 ? (
           <div className="workspace-empty" style={{ color: palette.muted }}>
-            No products yet.
+            {t('adminProducts.empty')}
           </div>
         ) : (
           products.map(product => (
@@ -133,11 +138,11 @@ export default function ProductsPanel({
                   className="admin-cell admin-cat"
                   style={{ color: palette.muted, textTransform: 'capitalize' }}
                 >
-                  {product.category || '—'}
+                  {product.category ? categoryLabel(product.category) : '—'}
                 </span>
 
                 <span className="admin-cell admin-price" style={{ color: palette.accent }}>
-                  ${product.price}
+                  {formatPrice(product.price)}
                 </span>
 
                 <div className="admin-cell admin-actions">
@@ -147,7 +152,7 @@ export default function ProductsPanel({
                     onClick={() => (editingId === product.id ? closeEdit() : openEdit(product))}
                     style={{ color: palette.fg, borderColor: palette.border }}
                   >
-                    {editingId === product.id ? 'Close' : 'Edit'}
+                    {editingId === product.id ? t('adminProducts.close') : t('adminProducts.edit')}
                   </button>
                 </div>
               </div>
@@ -158,40 +163,40 @@ export default function ProductsPanel({
                   style={{ backgroundColor: palette.insetBg, borderColor: palette.border }}
                 >
                   <label className="admin-field" style={{ color: palette.muted }}>
-                    Name
+                    {t('adminProducts.name')}
                     <input
                       value={editForm.name}
                       onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
-                      placeholder="Name"
+                      placeholder={t('adminProducts.name')}
                       style={inputStyle}
                     />
                   </label>
                   <label className="admin-field" style={{ color: palette.muted }}>
-                    Price
+                    {t('adminProducts.price')}
                     <input
                       value={editForm.price}
                       onChange={e => setEditForm(f => ({ ...f, price: e.target.value }))}
-                      placeholder="Price"
+                      placeholder={t('adminProducts.price')}
                       type="number"
                       step="0.01"
                       style={inputStyle}
                     />
                   </label>
                   <label className="admin-field" style={{ color: palette.muted }}>
-                    Category
+                    {t('adminProducts.category')}
                     <input
                       value={editForm.category}
                       onChange={e => setEditForm(f => ({ ...f, category: e.target.value }))}
-                      placeholder="Category"
+                      placeholder={t('adminProducts.category')}
                       style={inputStyle}
                     />
                   </label>
                   <label className="admin-field" style={{ color: palette.muted }}>
-                    Image URL
+                    {t('adminProducts.imageUrl')}
                     <input
                       value={editForm.image}
                       onChange={e => setEditForm(f => ({ ...f, image: e.target.value }))}
-                      placeholder="Image URL"
+                      placeholder={t('adminProducts.imageUrl')}
                       style={inputStyle}
                     />
                   </label>
@@ -202,7 +207,7 @@ export default function ProductsPanel({
                       onClick={saveEdit}
                       disabled={saving}
                     >
-                      {saving ? 'Saving…' : 'Save changes'}
+                      {saving ? t('common.saving') : t('common.saveChanges')}
                     </button>
                     <button
                       type="button"
@@ -210,7 +215,7 @@ export default function ProductsPanel({
                       onClick={closeEdit}
                       style={{ color: palette.fg, borderColor: palette.border }}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                   </div>
                 </div>

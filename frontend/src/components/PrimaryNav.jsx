@@ -1,21 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { CATEGORIES } from '../data/catalog';
 
-const CATALOG_LINKS = [
-  { label: 'All products', to: '/catalog' },
-  ...CATEGORIES.map(name => ({ label: name, to: `/catalog?category=${encodeURIComponent(name)}` })),
-];
-
 export default function PrimaryNav() {
   const { theme, toggle } = useTheme();
+  const { t, language, toggleLanguage, categoryLabel, currentLanguage } = useLanguage();
   const { user, ready, logout } = useAuth();
   const navigate = useNavigate();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+
+  const catalogLinks = [
+    { label: t('nav.allProducts'), to: '/catalog' },
+    ...CATEGORIES.map(name => ({
+      label: categoryLabel(name),
+      to: `/catalog?category=${encodeURIComponent(name)}`,
+    })),
+  ];
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -69,9 +74,9 @@ export default function PrimaryNav() {
   };
 
   return (
-    <nav className="primary-nav" style={navStyle} aria-label="Primary Navigation">
+    <nav className="primary-nav" style={navStyle} aria-label={t('nav.primary')}>
       {/* Left: Logo + Web Name */}
-      <Link to="/" className="nav-left" aria-label="WebShop3D home" style={{ ...leftStyle, color: 'inherit', textDecoration: 'none' }}>
+      <Link to="/" className="nav-left" aria-label={t('nav.home')} style={{ ...leftStyle, color: 'inherit', textDecoration: 'none' }}>
         <img src="/Logo.png" alt="Logo" style={{ height: '2rem', width: 'auto' }} />
         <span>WebShop3D</span>
       </Link>
@@ -88,14 +93,14 @@ export default function PrimaryNav() {
             type="search"
             value={searchValue}
             onChange={e => setSearchValue(e.target.value)}
-            placeholder="Search products..."
-            aria-label="Search products"
+            placeholder={t('nav.searchProducts')}
+            aria-label={t('nav.searchProducts')}
             style={inputStyle}
           />
           <button
             type="submit"
             className="btn-secondary"
-            aria-label="Search"
+            aria-label={t('nav.search')}
             style={{
               padding: '0.6rem 0.85rem',
               borderRadius: 0,
@@ -117,7 +122,7 @@ export default function PrimaryNav() {
                 borderLeft: 'none',
               }}
             >
-              Catalog ▼
+              {t('nav.catalog')} ▼
             </button>
             {catalogOpen && (
               <div
@@ -133,9 +138,9 @@ export default function PrimaryNav() {
                   minWidth: '10rem',
                 }}
               >
-                {CATALOG_LINKS.map(link => (
+                {catalogLinks.map(link => (
                   <button
-                    key={link.label}
+                    key={link.to}
                     type="button"
                     onClick={() => { navigate(link.to); setCatalogOpen(false); }}
                     style={{
@@ -161,7 +166,7 @@ export default function PrimaryNav() {
       {/* Cart */}
       <button
         className="nav-cart"
-        aria-label="Cart"
+        aria-label={t('nav.cart')}
         style={{
           position: 'relative',
           padding: '0.5rem 0.75rem',
@@ -196,10 +201,37 @@ export default function PrimaryNav() {
         </span>
       </button>
 
-      {/* Right: Auth + Theme Toggle + User */}
+      {/* Right: Language + Theme Toggle + Auth + User */}
       <div className="nav-right" style={rightStyle}>
         <button
+          type="button"
+          onClick={toggleLanguage}
+          aria-label={language === 'en' ? t('nav.switchToVietnamese') : t('nav.switchToEnglish')}
+          title={language === 'en' ? t('nav.switchToVietnamese') : t('nav.switchToEnglish')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            padding: '0.4rem 0.7rem',
+            borderRadius: '0.4rem',
+            border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+            backgroundColor: isDark ? '#1e293b' : '#e2e8f0',
+            color: isDark ? '#e2e8f0' : '#0f172a',
+            cursor: 'pointer',
+            fontWeight: 700,
+            fontSize: '0.78rem',
+            letterSpacing: '0.04em',
+          }}
+        >
+          <span aria-hidden="true">🌐</span>
+          <span>{currentLanguage.short}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={toggle}
+          aria-label={t('nav.toggleTheme')}
+          title={t('nav.toggleTheme')}
           style={{
             padding: '0.4rem 0.75rem',
             borderRadius: '0.4rem',
@@ -215,8 +247,8 @@ export default function PrimaryNav() {
         {ready &&
           (!user ? (
             <>
-              <button onClick={() => navigate('/login')} style={btnStyle(isDark)}>Log In</button>
-              <button onClick={() => navigate('/signup')} style={btnStyle(isDark, true)}>Sign Up</button>
+              <button onClick={() => navigate('/login')} style={btnStyle(isDark)}>{t('nav.logIn')}</button>
+              <button onClick={() => navigate('/signup')} style={btnStyle(isDark, true)}>{t('nav.signUp')}</button>
             </>
           ) : (
             <div style={{ position: 'relative' }}>
@@ -295,7 +327,7 @@ export default function PrimaryNav() {
                         fontWeight: 600,
                       }}
                     >
-                      🛠 Workspace
+                      🛠 {t('nav.workspace')}
                     </button>
                   )}
                   <button
@@ -314,7 +346,7 @@ export default function PrimaryNav() {
                       fontSize: '0.85rem',
                     }}
                   >
-                    👤 Profile
+                    👤 {t('nav.profile')}
                   </button>
                   <button
                     onClick={() => { navigate('/history'); setUserDropdownOpen(false); }}
@@ -332,7 +364,7 @@ export default function PrimaryNav() {
                       fontSize: '0.85rem',
                     }}
                   >
-                    🕒 History
+                    🕒 {t('nav.history')}
                   </button>
                   <hr style={{ margin: '0.25rem 0', border: 'none', borderTop: `1px solid ${isDark ? '#334155' : '#cbd5e1'}` }} />
                   <button
@@ -352,7 +384,7 @@ export default function PrimaryNav() {
                       fontWeight: 500,
                     }}
                   >
-                    🚪 Log Out
+                    🚪 {t('nav.logOut')}
                   </button>
                 </div>
               )}

@@ -1,18 +1,20 @@
 import { selectFeatured } from '../../data/catalog';
+import { useLanguage } from '../../i18n/LanguageContext';
 import ProductGrid from '../products/ProductGrid';
 import SectionHeader from './SectionHeader';
 import SectionState from './SectionState';
 
 export default function FeaturedProducts({ products, loading }) {
+  const { t } = useLanguage();
   const featured = selectFeatured(products, 6);
 
   return (
-    <section className="home-section" aria-label="Featured products">
+    <section className="home-section" aria-label={t('featured.aria')}>
       <SectionHeader
-        eyebrow="Curated"
-        title="Featured picks"
-        subtitle="Hand-picked gear that works well together."
-        action={{ to: '/catalog', label: 'See the catalog' }}
+        eyebrow={t('featured.eyebrow')}
+        title={t('featured.title')}
+        subtitle={t('featured.subtitle')}
+        action={{ to: '/catalog', label: t('featured.action') }}
       />
 
       {loading ? (
@@ -20,7 +22,7 @@ export default function FeaturedProducts({ products, loading }) {
       ) : featured.length > 0 ? (
         <ProductGrid products={featured} />
       ) : (
-        <SectionState variant="empty" message="Featured products will appear here soon." />
+        <SectionState variant="empty" message={t('featured.empty')} />
       )}
     </section>
   );

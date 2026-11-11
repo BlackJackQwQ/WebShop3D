@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import PageShell from '../components/layout/PageShell';
 import ProductGrid from '../components/products/ProductGrid';
 import SectionState from '../components/home/SectionState';
@@ -16,6 +17,7 @@ import {
 
 export default function CatalogPage() {
   const { theme } = useTheme();
+  const { t, categoryLabel } = useLanguage();
   const isDark = theme === 'dark';
   const [params, setParams] = useSearchParams();
   const { products, loading } = useCatalog();
@@ -59,22 +61,22 @@ export default function CatalogPage() {
   const resetFilters = () => setParams(new URLSearchParams(), { replace: true });
 
   const heading = query
-    ? `Results for “${query}”`
+    ? t('catalog.resultsFor', { query })
     : category === 'All'
-      ? 'All products'
-      : category;
+      ? t('catalog.allProducts')
+      : categoryLabel(category);
 
   return (
     <PageShell
       wide
-      eyebrow="Store"
-      title="Catalog"
-      subtitle="Browse all products in the WebShop3D store and narrow them by category."
+      eyebrow={t('catalog.eyebrow')}
+      title={t('catalog.title')}
+      subtitle={t('catalog.subtitle')}
     >
       <div className="catalog-shell">
         <aside className="catalog-sidebar">
           <section className="panel" style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', borderColor: border }}>
-            <h2 className="panel-title" style={{ color: fg }}>Categories</h2>
+            <h2 className="panel-title" style={{ color: fg }}>{t('catalog.categories')}</h2>
             <div className="catalog-filter-list">
               {['All', ...CATEGORIES].map(name => {
                 const active = category === name;
@@ -91,7 +93,7 @@ export default function CatalogPage() {
                       fontWeight: active ? 600 : 500,
                     }}
                   >
-                    <span>{name}</span>
+                    <span>{name === 'All' ? t('catalog.allProducts') : categoryLabel(name)}</span>
                     <span style={{ fontSize: '0.75rem', color: muted }}>{counts[name] || 0}</span>
                   </button>
                 );
@@ -100,12 +102,12 @@ export default function CatalogPage() {
           </section>
 
           <section className="panel" style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', borderColor: border }}>
-            <h2 className="panel-title" style={{ color: fg }}>Availability</h2>
+            <h2 className="panel-title" style={{ color: fg }}>{t('catalog.availability')}</h2>
             <div className="catalog-meta">
               {[
-                ['In stock', String(products.length)],
-                ['On sale', String(countOnSale(products))],
-                ['New arrivals', String(countNewArrivals(products))],
+                [t('catalog.inStock'), String(products.length)],
+                [t('catalog.onSale'), String(countOnSale(products))],
+                [t('catalog.newArrivals'), String(countNewArrivals(products))],
               ].map(([label, value]) => (
                 <div key={label} className="catalog-meta-row">
                   <span style={{ color: muted }}>{label}</span>
@@ -116,17 +118,19 @@ export default function CatalogPage() {
           </section>
         </aside>
 
-        <section className="catalog-results" aria-label="Catalog results">
+        <section className="catalog-results" aria-label={t('catalog.aria')}>
           <div className="catalog-toolbar">
             <div>
               <strong style={{ color: fg, fontSize: '0.95rem' }}>{heading}</strong>
               <span style={{ marginLeft: '0.5rem', fontSize: '0.8rem', color: muted }}>
-                {loading ? 'Loading…' : `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`}
+                {loading
+                  ? t('common.loading')
+                  : t(visible.length === 1 ? 'catalog.itemsOne' : 'catalog.itemsMany', { count: visible.length })}
               </span>
             </div>
 
             <label className="catalog-sort" style={{ color: muted }}>
-              <span>Sort</span>
+              <span>{t('catalog.sort')}</span>
               <select
                 value={sort}
                 onChange={event => updateParam('sort', event.target.value)}
@@ -137,7 +141,7 @@ export default function CatalogPage() {
                 }}
               >
                 {SORT_OPTIONS.map(option => (
-                  <option key={option.id} value={option.id}>{option.label}</option>
+                  <option key={option.id} value={option.id}>{t(option.labelKey)}</option>
                 ))}
               </select>
             </label>
@@ -149,10 +153,12 @@ export default function CatalogPage() {
               style={{ borderColor: border, backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: muted }}
             >
               <span>
-                {query ? `Search: ${query}` : `Category: ${category}`}
+                {query
+                  ? t('catalog.search', { query })
+                  : t('catalog.category', { category: categoryLabel(category) })}
               </span>
               <button type="button" className="btn-link" onClick={resetFilters}>
-                Clear filters
+                {t('catalog.clearFilters')}
               </button>
             </div>
           )}
@@ -163,9 +169,9 @@ export default function CatalogPage() {
             <ProductGrid products={visible} />
           ) : (
             <div className="product-empty" style={{ borderColor: border, color: muted }}>
-              <p style={{ marginBottom: '0.75rem' }}>No products match these filters.</p>
+              <p style={{ marginBottom: '0.75rem' }}>{t('catalog.empty')}</p>
               <button type="button" className="btn-secondary" style={{ color: fg, borderColor: border }} onClick={resetFilters}>
-                Clear filters
+                {t('catalog.clearFilters')}
               </button>
             </div>
           )}

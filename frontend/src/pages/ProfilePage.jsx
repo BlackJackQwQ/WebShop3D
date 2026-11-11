@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import PageShell from '../components/layout/PageShell';
 
 const ORDERS = [
-  { n: 'Wireless Headphones', d: 'Oct 24, 2025', id: '#ORD-001', s: 'Delivered', p: '$189.99' },
-  { n: 'USB-C Cable (3pk)', d: 'Nov 02, 2025', id: '#ORD-003', s: 'Processing', p: '$47.50' },
-  { n: 'Mechanical Keyboard', d: 'Nov 08, 2025', id: '#ORD-005', s: 'Delivered', p: '$329.00' },
+  { n: 'Wireless Headphones', d: 'Oct 24, 2025', id: '#ORD-001', statusKey: 'profile.delivered', p: '$189.99' },
+  { n: 'USB-C Cable (3pk)', d: 'Nov 02, 2025', id: '#ORD-003', statusKey: 'profile.processing', p: '$47.50' },
+  { n: 'Mechanical Keyboard', d: 'Nov 08, 2025', id: '#ORD-005', statusKey: 'profile.delivered', p: '$329.00' },
 ];
 
 const WISHLIST = [
@@ -17,33 +18,34 @@ const WISHLIST = [
 ];
 
 const ADDRESSES = [
-  { label: 'Home', line: '780 Spadina Ave', city: 'Toronto, ON M5V 3L9', extra: 'Apt 4B' },
-  { label: 'Office', line: '124 King St West', city: 'Toronto, ON M5H 1J6', extra: 'Suite 100' },
+  { labelKey: 'profile.home', line: '780 Spadina Ave', city: 'Toronto, ON M5V 3L9', extra: 'Apt 4B' },
+  { labelKey: 'profile.office', line: '124 King St West', city: 'Toronto, ON M5H 1J6', extra: 'Suite 100' },
 ];
 
 const PREFERENCES = [
-  ['Email Notifications', 'ON'],
-  ['Order Receipts', 'ON'],
-  ['Promotion Alerts', 'ON'],
-  ['Stock Change Alerts', 'OFF'],
+  ['profile.emailNotifications', true],
+  ['profile.orderReceipts', true],
+  ['profile.promotionAlerts', true],
+  ['profile.stockAlerts', false],
 ];
 
 const CONNECTED = [
-  { name: 'Google Account', status: 'Linked' },
-  { name: 'Apple ID', status: 'Not linked' },
+  { nameKey: 'profile.googleAccount', linked: true },
+  { nameKey: 'profile.appleId', linked: false },
 ];
 
 const NAV_ITEMS = [
-  ['orders', 'Orders'],
-  ['wishlist', 'Wishlist'],
-  ['addresses', 'Addresses'],
-  ['security', 'Security'],
-  ['preferences', 'Preferences'],
-  ['danger', 'Danger Zone'],
+  ['orders', 'profile.orders'],
+  ['wishlist', 'profile.wishlist'],
+  ['addresses', 'profile.addresses'],
+  ['security', 'profile.security'],
+  ['preferences', 'profile.preferences'],
+  ['danger', 'profile.dangerZone'],
 ];
 
 export default function ProfilePage() {
   const { theme } = useTheme();
+  const { t, roleLabel } = useLanguage();
   const { user, logout, updatePassword } = useAuth();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
@@ -86,11 +88,11 @@ export default function ProfilePage() {
 
   const handlePasswordChange = async () => {
     if (pwd.new !== pwd.confirm) {
-      setNotice({ msg: 'Passwords do not match.', ok: false });
+      setNotice({ msg: t('profile.passwordsNoMatch'), ok: false });
       return;
     }
     if (pwd.new.length < 8 || !/[A-Za-z]/.test(pwd.new) || !/\d/.test(pwd.new)) {
-      setNotice({ msg: 'Use at least 8 characters with a letter and a number.', ok: false });
+      setNotice({ msg: t('profile.passwordRule'), ok: false });
       return;
     }
 
@@ -101,10 +103,10 @@ export default function ProfilePage() {
         newPassword: pwd.new,
         confirmPassword: pwd.confirm,
       });
-      setNotice({ msg: 'Updated.', ok: true });
+      setNotice({ msg: t('profile.updated'), ok: true });
       setPwd({ current: '', new: '', confirm: '', submitting: false });
     } catch (e) {
-      setNotice({ msg: e.message || 'Failed.', ok: false });
+      setNotice({ msg: e.message || t('profile.failed'), ok: false });
       setPwd(p => ({ ...p, submitting: false }));
     }
   };
@@ -155,10 +157,10 @@ export default function ProfilePage() {
         </div>
         <div style={{ minWidth: 0 }}>
           <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.2rem', fontWeight: 700, color: fg, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {user?.username || 'Guest'}
+            {user?.username || t('common.customer')}
           </h3>
           <p style={{ margin: '0 0 0.5rem', color: muted, fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {user?.email || 'Not signed in'}
+            {user?.email || t('profile.notSignedIn')}
           </p>
           <span
             style={{
@@ -171,17 +173,17 @@ export default function ProfilePage() {
               textTransform: 'capitalize',
             }}
           >
-            {user?.role || 'guest'}
+            {roleLabel(user?.role || 'guest')}
           </span>
         </div>
       </div>
 
       <div className="profile-stats">
         {[
-          ['Orders', '4'],
-          ['Viewed', '32'],
-          ['Wishlist', '3'],
-          ['Active', user?.is_active ? 'Yes' : 'No'],
+          [t('profile.statsOrders'), '4'],
+          [t('profile.statsViewed'), '32'],
+          [t('profile.statsWishlist'), '3'],
+          [t('profile.statsActive'), user?.is_active ? t('common.yes') : t('common.no')],
         ].map(([label, value]) => (
           <div
             key={label}
@@ -205,11 +207,11 @@ export default function ProfilePage() {
   const accountDetails = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
       {[
-        ['Username', user?.username || '—'],
-        ['Email', user?.email || '—'],
-        ['Role', user?.role ? user.role[0].toUpperCase() + user.role.slice(1) : '—'],
-        ['Member Since', user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—'],
-        ['Last Login', user?.last_login ? new Date(user.last_login).toLocaleString() : '—'],
+        [t('profile.username'), user?.username || '—'],
+        [t('profile.email'), user?.email || '—'],
+        [t('profile.role'), user?.role ? roleLabel(user.role) : '—'],
+        [t('profile.memberSince'), user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—'],
+        [t('profile.lastLogin'), user?.last_login ? new Date(user.last_login).toLocaleString() : '—'],
       ].map(([label, value]) => (
         <div
           key={label}
@@ -236,10 +238,10 @@ export default function ProfilePage() {
   const connected = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       {CONNECTED.map(item => (
-        <div key={item.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: fg }}>{item.name}</span>
-          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: item.status === 'Linked' ? (isDark ? '#6ee7b7' : '#15803d') : muted }}>
-            {item.status}
+        <div key={item.nameKey} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: fg }}>{t(item.nameKey)}</span>
+          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: item.linked ? (isDark ? '#6ee7b7' : '#15803d') : muted }}>
+            {item.linked ? t('profile.linked') : t('profile.notLinked')}
           </span>
         </div>
       ))}
@@ -264,12 +266,12 @@ export default function ProfilePage() {
                 fontSize: '0.75rem',
                 padding: '0.15rem 0.45rem',
                 borderRadius: '9999px',
-                background: order.s === 'Delivered' ? (isDark ? '#064e3b' : '#dcfce7') : (isDark ? '#334155' : '#e2e8f0'),
-                color: order.s === 'Delivered' ? (isDark ? '#6ee7b7' : '#15803d') : (isDark ? '#94a3b8' : '#475569'),
+                background: order.statusKey === 'profile.delivered' ? (isDark ? '#064e3b' : '#dcfce7') : (isDark ? '#334155' : '#e2e8f0'),
+                color: order.statusKey === 'profile.delivered' ? (isDark ? '#6ee7b7' : '#15803d') : (isDark ? '#94a3b8' : '#475569'),
                 fontWeight: 600,
               }}
             >
-              {order.s}
+              {t(order.statusKey)}
             </span>
             <span style={{ fontWeight: 700, fontSize: '0.85rem', color: '#0ea5e9' }}>{order.p}</span>
           </div>
@@ -301,7 +303,7 @@ export default function ProfilePage() {
               color: muted,
             }}
           >
-            Remove
+            {t('common.remove')}
           </button>
         </div>
       ))}
@@ -311,7 +313,7 @@ export default function ProfilePage() {
   const addresses = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       {ADDRESSES.map(address => (
-        <div key={address.label} style={listRowStyle}>
+        <div key={address.labelKey} style={listRowStyle}>
           <div style={{ minWidth: 0 }}>
             <span
               style={{
@@ -325,7 +327,7 @@ export default function ProfilePage() {
                 textTransform: 'capitalize',
               }}
             >
-              {address.label}
+              {t(address.labelKey)}
             </span>
             <div style={{ marginTop: '0.4rem', fontSize: '0.85rem', lineHeight: 1.45, color: fg }}>
               {address.line}
@@ -344,21 +346,21 @@ export default function ProfilePage() {
     <div>
       <div className="profile-form-grid">
         <input
-          placeholder="Current password"
+          placeholder={t('profile.currentPassword')}
           type="password"
           value={pwd.current}
           onChange={e => setPwd(p => ({ ...p, current: e.target.value }))}
           style={inputStyle}
         />
         <input
-          placeholder="New password"
+          placeholder={t('profile.newPassword')}
           type="password"
           value={pwd.new}
           onChange={e => setPwd(p => ({ ...p, new: e.target.value }))}
           style={inputStyle}
         />
         <input
-          placeholder="Confirm new password"
+          placeholder={t('profile.confirmNewPassword')}
           type="password"
           value={pwd.confirm}
           onChange={e => setPwd(p => ({ ...p, confirm: e.target.value }))}
@@ -380,7 +382,7 @@ export default function ProfilePage() {
             opacity: pwd.submitting ? 0.7 : 1,
           }}
         >
-          {pwd.submitting ? 'Saving…' : 'Save'}
+          {pwd.submitting ? t('common.saving') : t('common.save')}
         </button>
       </div>
 
@@ -402,10 +404,10 @@ export default function ProfilePage() {
 
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
         <button disabled style={{ padding: '0.4rem 0.7rem', borderRadius: '9999px', border: `1px solid ${border}`, fontSize: '0.75rem', opacity: 0.6, cursor: 'not-allowed', background: 'transparent', color: muted }}>
-          2FA Enabled
+          {t('profile.twoFactor')}
         </button>
         <button disabled style={{ padding: '0.4rem 0.7rem', borderRadius: '9999px', border: `1px solid ${border}`, fontSize: '0.75rem', opacity: 0.6, cursor: 'not-allowed', background: 'transparent', color: muted }}>
-          Google Linked
+          {t('profile.googleLinked')}
         </button>
       </div>
     </div>
@@ -413,9 +415,9 @@ export default function ProfilePage() {
 
   const preferences = (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {PREFERENCES.map(([label, value]) => (
+      {PREFERENCES.map(([labelKey, enabled]) => (
         <div
-          key={label}
+          key={labelKey}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -425,8 +427,10 @@ export default function ProfilePage() {
             borderBottom: `1px solid ${border}`,
           }}
         >
-          <span style={{ fontSize: '0.9rem', fontWeight: 500, color: fg }}>{label}</span>
-          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: muted, textTransform: 'capitalize' }}>{value}</span>
+          <span style={{ fontSize: '0.9rem', fontWeight: 500, color: fg }}>{t(labelKey)}</span>
+          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: muted, textTransform: 'capitalize' }}>
+            {enabled ? t('common.on') : t('common.off')}
+          </span>
         </div>
       ))}
     </div>
@@ -435,7 +439,7 @@ export default function ProfilePage() {
   const danger = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
       <p style={{ margin: 0, fontSize: '0.85rem', color: muted }}>
-        Sign out of your account on this device.
+        {t('profile.signOutText')}
       </p>
       <button
         onClick={() => { logout(); navigate('/', { replace: true }); }}
@@ -451,7 +455,7 @@ export default function ProfilePage() {
           fontFamily: 'inherit',
         }}
       >
-        Log Out
+        {t('common.logOut')}
       </button>
     </div>
   );
@@ -459,17 +463,17 @@ export default function ProfilePage() {
   return (
     <PageShell
       wide
-      eyebrow="Account"
-      title="Profile"
-      subtitle="Manage your account, orders, wishlist, and security."
+      eyebrow={t('profile.eyebrow')}
+      title={t('profile.title')}
+      subtitle={t('profile.subtitle')}
     >
       <div className="profile-shell">
         <aside className="profile-rail">
-          {panel('identity', 'Identity & Stats', identity)}
+          {panel('identity', t('profile.identity'), identity)}
 
           <nav
             className="profile-nav"
-            aria-label="Profile sections"
+            aria-label={t('profile.navAria')}
             style={{
               background: panelBg,
               border: `1px solid ${border}`,
@@ -477,7 +481,7 @@ export default function ProfilePage() {
               padding: '0.4rem',
             }}
           >
-            {NAV_ITEMS.map(([id, label]) => (
+            {NAV_ITEMS.map(([id, labelKey]) => (
               <a
                 key={id}
                 href={`#${id}`}
@@ -492,26 +496,26 @@ export default function ProfilePage() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {label}
+                {t(labelKey)}
               </a>
             ))}
           </nav>
 
-          {panel('account', 'Account Details', accountDetails)}
-          {panel('connected', 'Connected', connected)}
+          {panel('account', t('profile.accountDetails'), accountDetails)}
+          {panel('connected', t('profile.connected'), connected)}
         </aside>
 
         <div className="profile-main">
-          {panel('orders', 'Orders', orders)}
+          {panel('orders', t('profile.orders'), orders)}
 
           <div className="profile-split">
-            {panel('wishlist', 'Wishlist', wishlist)}
-            {panel('addresses', 'Addresses', addresses)}
+            {panel('wishlist', t('profile.wishlist'), wishlist)}
+            {panel('addresses', t('profile.addresses'), addresses)}
           </div>
 
-          {panel('security', 'Security', security)}
-          {panel('preferences', 'Preferences', preferences)}
-          {panel('danger', 'Danger Zone', danger)}
+          {panel('security', t('profile.security'), security)}
+          {panel('preferences', t('profile.preferences'), preferences)}
+          {panel('danger', t('profile.dangerZone'), danger)}
         </div>
       </div>
     </PageShell>

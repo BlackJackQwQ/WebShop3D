@@ -1,6 +1,6 @@
 # WebShop3D — Page & Feature Overview
 
-> Last updated: November 10, 2026
+> Last updated: November 12, 2026
 > Frontend: React 18 + Vite · Backend: PHP 8.2 + MySQL · Repo: `BlackJackQwQ/WebShop3D`
 
 ---
@@ -226,7 +226,7 @@ Built from `buildWorkspacePlan(role)`.
 |---|---|
 | `PageShell` | Standard page header (`eyebrow`, `title`, `subtitle`, `actions`) + content wrapper |
 | `AuthShell` | Two-column authentication layout |
-| `PrimaryNav` | Logo, search, catalog dropdown, cart badge, theme toggle, user menu |
+| `PrimaryNav` | Logo, search, catalog dropdown, cart badge, language toggle, theme toggle, user menu |
 | `SecondaryNav` | Catalog / New Arrivals / Best Sellers (now link to catalog sort views) |
 | `SiteFooter` | Footer links and copyright |
 | `ProductCard` | Shared product card: image, category, name, price, compare-at price, badge, rating, quick view |
@@ -247,6 +247,8 @@ Built from `buildWorkspacePlan(role)`.
 | `GoogleAuthButton` | Google sign-in button (not wired yet) |
 
 **Theme:** Persistent light/dark toggle via `ThemeContext`.
+
+**Language:** English and Vietnamese are supported in both themes. `LanguageProvider` (`frontend/src/i18n/LanguageContext.jsx`) exposes `t()`, `categoryLabel()`, `roleLabel()`, persists the choice to `localStorage`, defaults from the browser locale, and updates `<html lang>`. The toggle sits in `PrimaryNav` beside the theme toggle. Dictionaries live in `frontend/src/i18n/translations.js`. Catalogue product names and descriptions stay in their source language; categories, roles, validation messages and all UI copy are translated.
 
 **Responsive:** Mobile, tablet, and desktop breakpoints across navigation, grids, tables, profile, workspace, auth, and 404 layouts.
 

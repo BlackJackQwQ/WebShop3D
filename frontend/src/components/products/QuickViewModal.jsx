@@ -1,16 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { discountPercent, formatPrice } from '../../data/catalog';
-
-const HIGHLIGHTS = [
-  { title: 'Ships in 1–2 days', text: 'From our warehouse' },
-  { title: '30-day returns', text: 'No questions asked' },
-  { title: 'Secure checkout', text: 'Encrypted payments' },
-];
 
 export default function QuickViewModal({ product, onClose }) {
   const { theme } = useTheme();
+  const { t, categoryLabel } = useLanguage();
   const isDark = theme === 'dark';
   const closeRef = useRef(null);
 
@@ -40,6 +36,11 @@ export default function QuickViewModal({ product, onClose }) {
   const accent = isDark ? '#38bdf8' : '#0ea5e9';
   const discount = discountPercent(product);
   const to = `/catalog?q=${encodeURIComponent(product.name)}`;
+  const highlights = [
+    { title: t('product.shipsIn'), text: t('product.fromWarehouse') },
+    { title: t('product.returns'), text: t('product.noQuestions') },
+    { title: t('product.secureCheckout'), text: t('product.encrypted') },
+  ];
 
   return (
     <div
@@ -60,7 +61,7 @@ export default function QuickViewModal({ product, onClose }) {
           type="button"
           className="quickview__close"
           onClick={onClose}
-          aria-label="Close quick view"
+          aria-label={t('product.closeQuickView')}
           style={{ backgroundColor: isDark ? '#0f172a' : '#f1f5f9', color: fg, borderColor: border }}
         >
           ×
@@ -71,11 +72,11 @@ export default function QuickViewModal({ product, onClose }) {
         </div>
 
         <div className="quickview__body">
-          <span className="quickview__category" style={{ color: muted }}>{product.category}</span>
+          <span className="quickview__category" style={{ color: muted }}>{categoryLabel(product.category)}</span>
           <h2 id="quickview-title" style={{ color: fg }}>{product.name}</h2>
 
           <span className="quickview__rating" style={{ color: muted }}>
-            ★ {Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} reviews
+            ★ {Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}
           </span>
 
           <div className="quickview__price">
@@ -91,11 +92,11 @@ export default function QuickViewModal({ product, onClose }) {
           </div>
 
           <p className="quickview__description" style={{ color: muted }}>
-            {product.description || 'Part of the WebShop3D catalogue.'}
+            {product.description || t('product.defaultDescription')}
           </p>
 
           <div className="quickview__highlights">
-            {HIGHLIGHTS.map(item => (
+            {highlights.map(item => (
               <div key={item.title} className="quickview__highlight" style={{ borderColor: border }}>
                 <strong style={{ color: fg }}>{item.title}</strong>
                 <span style={{ color: muted }}>{item.text}</span>
@@ -110,7 +111,7 @@ export default function QuickViewModal({ product, onClose }) {
               onClick={onClose}
               style={{ backgroundColor: accent, color: '#ffffff' }}
             >
-              View in catalog
+              {t('product.viewInCatalog')}
             </Link>
             <button
               type="button"
@@ -118,7 +119,7 @@ export default function QuickViewModal({ product, onClose }) {
               onClick={onClose}
               style={{ borderColor: border, color: fg }}
             >
-              Keep browsing
+              {t('product.keepBrowsing')}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTheme } from '../../theme/ThemeContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function AuthField({
   id,
@@ -16,6 +17,7 @@ export default function AuthField({
   disabled,
 }) {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
   const [revealed, setRevealed] = useState(false);
 
@@ -71,9 +73,9 @@ export default function AuthField({
           <button
             type="button"
             onClick={() => setRevealed(r => !r)}
-            aria-label={revealed ? 'Hide password' : 'Show password'}
+            aria-label={revealed ? t('auth.hidePassword') : t('auth.showPassword')}
             aria-pressed={revealed}
-            title={revealed ? 'Hide password' : 'Show password'}
+            title={revealed ? t('auth.hidePassword') : t('auth.showPassword')}
             className="auth-eye"
             style={{
               position: 'absolute',

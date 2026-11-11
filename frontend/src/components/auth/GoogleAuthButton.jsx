@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useTheme } from '../../theme/ThemeContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
-export default function GoogleAuthButton({ onClick, disabled, label = 'Continue with Google' }) {
+export default function GoogleAuthButton({ onClick, disabled, label }) {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
   const [hover, setHover] = useState(false);
 
@@ -34,7 +36,7 @@ export default function GoogleAuthButton({ onClick, disabled, label = 'Continue 
       }}
     >
       <GoogleIcon />
-      {label}
+      {label || t('auth.google')}
     </button>
   );
 }

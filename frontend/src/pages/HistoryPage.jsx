@@ -1,23 +1,25 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import PageShell from '../components/layout/PageShell';
 
 const ROWS = [
-  { id: 'h1', date: '2024-12-15', action: 'Product Viewed', item: 'Gaming Laptop', price: '$1,299.99', type: 'activity' },
-  { id: 'h2', date: '2024-12-10', action: 'Order Placed', item: 'Wireless Mouse', price: '$29.99', type: 'order' },
-  { id: 'h3', date: '2024-12-02', action: 'Product Added to Wishlist', item: 'Mechanical Keyboard', price: '—', type: 'activity' },
-  { id: 'h4', date: '2024-11-25', action: 'Order Delivered', item: 'Smartphone', price: '$799.00', type: 'order' },
+  { id: 'h1', date: '2024-12-15', actionKey: 'history.actions.productViewed', item: 'Gaming Laptop', price: '$1,299.99', type: 'activity' },
+  { id: 'h2', date: '2024-12-10', actionKey: 'history.actions.orderPlaced', item: 'Wireless Mouse', price: '$29.99', type: 'order' },
+  { id: 'h3', date: '2024-12-02', actionKey: 'history.actions.addedToWishlist', item: 'Mechanical Keyboard', price: '—', type: 'activity' },
+  { id: 'h4', date: '2024-11-25', actionKey: 'history.actions.orderDelivered', item: 'Smartphone', price: '$799.00', type: 'order' },
 ];
 
 const FILTERS = [
-  { id: 'all', label: 'All activity' },
-  { id: 'order', label: 'Orders' },
-  { id: 'activity', label: 'Browsing' },
+  { id: 'all', labelKey: 'history.allActivity' },
+  { id: 'order', labelKey: 'history.orders' },
+  { id: 'activity', labelKey: 'history.browsing' },
 ];
 
 export default function HistoryPage() {
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
   const [filter, setFilter] = useState('all');
 
@@ -31,20 +33,20 @@ export default function HistoryPage() {
     .reduce((sum, row) => sum + Number(row.price.replace(/[^0-9.]/g, '')), 0);
 
   const summaries = [
-    ['Events', String(ROWS.length)],
-    ['Orders', String(ROWS.filter(row => row.type === 'order').length)],
-    ['Order value', `$${orderTotal.toFixed(2)}`],
-    ['Wishlist saves', '1'],
+    [t('history.events'), String(ROWS.length)],
+    [t('history.orders'), String(ROWS.filter(row => row.type === 'order').length)],
+    [t('history.orderValue'), `$${orderTotal.toFixed(2)}`],
+    [t('history.wishlistSaves'), '1'],
   ];
 
   return (
     <PageShell
-      eyebrow="Account"
-      title="History"
-      subtitle="Review the orders, views and wishlist activity on your account."
+      eyebrow={t('history.eyebrow')}
+      title={t('history.title')}
+      subtitle={t('history.subtitle')}
       actions={
         <Link to="/catalog" className="btn-secondary" style={{ fontSize: '0.85rem', padding: '0.5rem 0.9rem', color: fg, borderColor: border }}>
-          Browse catalog
+          {t('history.browseCatalog')}
         </Link>
       }
     >
@@ -74,7 +76,7 @@ export default function HistoryPage() {
         style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', borderColor: border }}
       >
         <div className="history-toolbar">
-          <div className="history-filters" role="group" aria-label="Filter history">
+          <div className="history-filters" role="group" aria-label={t('history.filterAria')}>
             {FILTERS.map(item => {
               const active = filter === item.id;
               return (
@@ -90,26 +92,26 @@ export default function HistoryPage() {
                     color: active ? (isDark ? '#7dd3fc' : '#0369a1') : fg,
                   }}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               );
             })}
           </div>
           <span style={{ fontSize: '0.8rem', color: muted }}>
-            {rows.length} of {ROWS.length} events
+            {t('history.count', { shown: rows.length, total: ROWS.length })}
           </span>
         </div>
 
         <div className="history-table">
           <div className="history-head" style={{ color: muted, borderColor: border }}>
-            <span>Date</span>
-            <span>Activity</span>
-            <span style={{ textAlign: 'right' }}>Amount</span>
+            <span>{t('history.date')}</span>
+            <span>{t('history.activity')}</span>
+            <span style={{ textAlign: 'right' }}>{t('history.amount')}</span>
           </div>
 
           {rows.length === 0 ? (
             <div style={{ padding: '2rem 1.25rem', textAlign: 'center', color: muted, fontSize: '0.9rem' }}>
-              No history for this filter yet.
+              {t('history.empty')}
             </div>
           ) : (
             rows.map(row => (
@@ -123,7 +125,7 @@ export default function HistoryPage() {
                 </span>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: '0.9rem', color: fg, fontWeight: 600 }}>
-                    {row.action}
+                    {t(row.actionKey)}
                   </div>
                   <div style={{ fontSize: '0.8rem', color: muted, marginTop: '0.1rem' }}>
                     {row.item}

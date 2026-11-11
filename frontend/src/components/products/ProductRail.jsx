@@ -1,7 +1,9 @@
 import { useRef } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
 import ProductCard from './ProductCard';
 
 export default function ProductRail({ products, ranked = false }) {
+  const { t } = useLanguage();
   const trackRef = useRef(null);
 
   const scrollBy = (direction) => {
@@ -14,7 +16,7 @@ export default function ProductRail({ products, ranked = false }) {
         type="button"
         className="rail-arrow rail-arrow--left"
         onClick={() => scrollBy(-1)}
-        aria-label="Scroll products left"
+        aria-label={t('product.scrollLeft')}
       >
         ←
       </button>
@@ -29,7 +31,7 @@ export default function ProductRail({ products, ranked = false }) {
         type="button"
         className="rail-arrow rail-arrow--right"
         onClick={() => scrollBy(1)}
-        aria-label="Scroll products right"
+        aria-label={t('product.scrollRight')}
       >
         →
       </button>

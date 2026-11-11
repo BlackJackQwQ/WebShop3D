@@ -1,18 +1,20 @@
 import { selectBestSellers } from '../../data/catalog';
+import { useLanguage } from '../../i18n/LanguageContext';
 import ProductGrid from '../products/ProductGrid';
 import SectionHeader from './SectionHeader';
 import SectionState from './SectionState';
 
 export default function BestSellers({ products, loading }) {
+  const { t } = useLanguage();
   const bestSellers = selectBestSellers(products, 6);
 
   return (
-    <section className="home-section" aria-label="Best sellers">
+    <section className="home-section" aria-label={t('bestSellers.aria')}>
       <SectionHeader
-        eyebrow="Most popular"
-        title="Best sellers"
-        subtitle="What other shoppers are buying right now."
-        action={{ to: '/catalog?sort=best', label: 'View best sellers' }}
+        eyebrow={t('bestSellers.eyebrow')}
+        title={t('bestSellers.title')}
+        subtitle={t('bestSellers.subtitle')}
+        action={{ to: '/catalog?sort=best', label: t('bestSellers.action') }}
       />
 
       {loading ? (
@@ -20,7 +22,7 @@ export default function BestSellers({ products, loading }) {
       ) : bestSellers.length > 0 ? (
         <ProductGrid products={bestSellers} ranked />
       ) : (
-        <SectionState variant="empty" message="Best sellers will appear here." />
+        <SectionState variant="empty" message={t('bestSellers.empty')} />
       )}
     </section>
   );
