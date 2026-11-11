@@ -47,7 +47,7 @@ export default function PrimaryNav() {
     backgroundColor: isDark ? '#0f172a' : '#f8fafc',
     color: isDark ? '#e2e8f0' : '#0f172a',
     borderBottom: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
-    fontFamily: 'system-ui, sans-serif',
+    fontFamily: 'inherit',
     gap: '1rem',
   };
 

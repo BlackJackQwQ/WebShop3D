@@ -75,7 +75,7 @@ export default function AuthShell({
             backgroundColor: isDark ? '#1e293b' : '#ffffff',
             border: `1px solid ${border}`,
             color: fg,
-            fontFamily: 'system-ui, sans-serif',
+            fontFamily: 'inherit',
           }}
         >
           <header className="auth-head">

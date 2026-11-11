@@ -19,7 +19,7 @@ export default function SecondaryNav() {
       style={{
         display: 'flex',
         width: '100%',
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: 'inherit',
       }}
     >
       {sections.map(({ label, to }) => (

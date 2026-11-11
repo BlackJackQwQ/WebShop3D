@@ -1,8 +1,23 @@
 /* ---- Base reset ---- */
+:root {
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+}
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; background: #f8fafc; }
+html { scroll-behavior: smooth; background: #f8fafc; font-family: var(--font-sans); }
 html[data-theme='dark'] { background: #0f172a; }
-body { margin: 0; padding: 0; overflow-x: hidden; overflow-y: auto; background-color: inherit; }
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: inherit;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font-family: inherit; }
 img { max-width: 100%; }
 
 /* ================= CUSTOM SCROLLBAR (Chromium / Edge) ================= */
