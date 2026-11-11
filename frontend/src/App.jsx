@@ -12,6 +12,7 @@ import HistoryPage from './pages/HistoryPage';
 import CatalogPage from './pages/CatalogPage';
 import NotFoundPage from './pages/NotFoundPage';
 import SiteFooter from './components/SiteFooter';
+import { QuickViewProvider } from './components/products/QuickViewContext';
 
 export default function App() {
   const { theme } = useTheme();
@@ -20,27 +21,29 @@ export default function App() {
   const isAuthRoute = pathname === '/login' || pathname === '/signup' || pathname === '/admin' || pathname === '/owner' || pathname === '/google-setup';
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      backgroundColor: isDark ? '#0f172a' : '#f8fafc',
-      color: isDark ? '#e2e8f0' : '#0f172a',
-      transition: 'background-color 0.3s, color 0.3s',
-    }}>
-      <PrimaryNav />
-      {!isAuthRoute && <SecondaryNav />}
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignUpPage />} />
-        <Route path="/admin" element={<AdminPage />} />
-        <Route path="/owner" element={<AdminPage />} />
-        <Route path="/google-setup" element={<GoogleSetupPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/catalog" element={<CatalogPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-      {!isAuthRoute && <SiteFooter />}
-    </div>
+    <QuickViewProvider>
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+        color: isDark ? '#e2e8f0' : '#0f172a',
+        transition: 'background-color 0.3s, color 0.3s',
+      }}>
+        <PrimaryNav />
+        {!isAuthRoute && <SecondaryNav />}
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/owner" element={<AdminPage />} />
+          <Route path="/google-setup" element={<GoogleSetupPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/catalog" element={<CatalogPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+        {!isAuthRoute && <SiteFooter />}
+      </div>
+    </QuickViewProvider>
   );
 }

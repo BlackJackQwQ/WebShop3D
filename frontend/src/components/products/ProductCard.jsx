@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { discountPercent, formatPrice } from '../../data/catalog';
 import { recordView } from '../../hooks/useRecentlyViewed';
+import { useQuickView } from './QuickViewContext';
 
 export default function ProductCard({ product, rank }) {
   const { theme } = useTheme();
+  const { open } = useQuickView();
   const isDark = theme === 'dark';
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
@@ -35,6 +37,15 @@ export default function ProductCard({ product, rank }) {
             {badge}
           </span>
         )}
+        <button
+          type="button"
+          className="product-card__quick"
+          onClick={() => open(product)}
+          aria-haspopup="dialog"
+          aria-label={`Quick view ${product.name}`}
+        >
+          Quick view
+        </button>
       </div>
 
       <div className="product-card__body">

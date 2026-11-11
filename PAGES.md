@@ -53,6 +53,7 @@
 - Newsletter signup with client-side email validation
 - Loading skeletons and empty states for each product section
 - Section headers with “see all” links into filtered catalog views
+- Quick view modal on every product card: image, description, rating, price, discount and catalog link
 
 **Data source:** `useCatalog` loads `GET /api/products`; when the database is empty or the API is unreachable it falls back to the shared demo catalog in `frontend/src/data/catalog.js`. Demo products include prices, compare-at prices, categories, ratings and sales counts.
 
@@ -228,9 +229,10 @@ Built from `buildWorkspacePlan(role)`.
 | `PrimaryNav` | Logo, search, catalog dropdown, cart badge, theme toggle, user menu |
 | `SecondaryNav` | Catalog / New Arrivals / Best Sellers (now link to catalog sort views) |
 | `SiteFooter` | Footer links and copyright |
-| `ProductCard` | Shared product card: image, category, name, price, compare-at price, badge, rating |
+| `ProductCard` | Shared product card: image, category, name, price, compare-at price, badge, rating, quick view |
 | `ProductGrid` | Responsive product grid used by Home and Catalog |
 | `ProductRail` | Manual-scroll product rail with arrow controls |
+| `QuickViewProvider` / `QuickViewModal` | App-wide product quick view dialog with keyboard and backdrop close |
 | `SectionHeader` | Home section eyebrow, title, subtitle and “see all” link |
 | `SectionState` | Loading skeleton and empty state for product sections |
 | `CategoryGrid` | Shop-by-category cards with live counts |
@@ -299,6 +301,7 @@ Built from `buildWorkspacePlan(role)`.
 | Catalog products | 🟢 API-backed with demo fallback |
 | Product sections (featured, deals, new, best) | ✅ Derived from shared catalog selectors |
 | Recently viewed | ✅ Real (localStorage) |
+| Product quick view | ✅ Real (shared catalog data, keyboard + backdrop close) |
 | History rows and totals | 🟡 Static demo |
 | Profile orders, wishlist, addresses | 🟡 Static demo |
 | Profile preferences and connected accounts | 🟡 Static demo |
