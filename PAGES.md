@@ -9,11 +9,11 @@
 
 | Item | Count |
 |---|---|
-| Page components | 9 |
-| Routes (including alias) | 10 |
+| Page components | 11 |
+| Routes (including alias) | 12 |
 | Roles | 3 (`user`, `admin`, `owner`) |
-| API routes | 13 |
-| Database tables used | 2 (`accounts`, `products`) |
+| API routes | 15 |
+| Database tables used | 3 (`accounts`, `products`, `newsletter_subscribers`) |
 
 ---
 
@@ -23,6 +23,8 @@
 |---|---|---|---|
 | `/` | `HomePage` | Public | Storefront landing page |
 | `/catalog` | `CatalogPage` | Public | Browse products by category |
+| `/product/:id` | `ProductPage` | Public | Product detail with add to cart |
+| `/cart` | `CartPage` | Public | Full cart review and quantity editing |
 | `/login` | `LoginPage` | Public | Sign in |
 | `/signup` | `SignUpPage` | Public | Create an account |
 | `/google-setup` | `GoogleSetupPage` | Signed-in Google user | Finish username/password setup |
@@ -42,20 +44,23 @@
 
 **What it has**
 - Hero campaign carousel with 5 slides, each with eyebrow, headline, description and a labelled CTA
+- Hero accessibility and controls: one `<h1>`, ARIA carousel roles, previous/next arrows, dot navigation, pause/play, keyboard arrows, swipe on touch, focus-visible ring
+- Hero autoplay pauses on hover, when the tab is hidden, and when the user prefers reduced motion; slide images are loaded lazily
 - Trust strip: free shipping, 30-day returns, secure checkout, support
-- Shop by category: 6 category cards with live product counts and links to the catalog
+- Shop by category: 6 category cards with icons and live product counts linking to the catalog
 - Featured picks: up to 6 curated products in a grid
-- Deals of the week: products with a compare-at price, shown as a manual-scroll rail with discount badges
-- New arrivals: latest products by creation date in a manual-scroll rail
+- Deals of the week: products with a compare-at price, shown as a scroll rail with discount badges
+- New arrivals: latest products by creation date in a scroll rail
 - Promo banner: workspace collection with two catalog CTAs
 - Best sellers: top 6 products by sales count, with rank badges
-- Recently viewed: personal rail driven by `localStorage`, hidden until the shopper views a product
-- Newsletter signup with client-side email validation
+- Recently viewed: personal rail driven by `localStorage`, hidden until the shopper views a product, with a Clear action
+- Newsletter signup backed by `POST /api/newsletter` with loading, success, already-subscribed and failure states
 - Loading skeletons and empty states for each product section
+- Demo/error notice with a Retry action whenever live products cannot be loaded
 - Section headers with “see all” links into filtered catalog views
-- Quick view modal on every product card: image, description, rating, price, discount and catalog link
+- Quick view modal on every product card: image, description, rating, price, discount, add to cart and product link
 
-**Data source:** `useCatalog` loads `GET /api/products`; when the database is empty or the API is unreachable it falls back to the shared demo catalog in `frontend/src/data/catalog.js`. Demo products include prices, compare-at prices, categories, ratings and sales counts.
+**Data source:** `useCatalog` loads `GET /api/products` and exposes `source`, `error` and `reload()`. When the database is empty it falls back to the shared demo catalog in `frontend/src/data/catalog.js`; when the API is unreachable it also shows a retry notice. Demo products include prices, compare-at prices, categories, ratings and sales counts.
 
 ---
 
@@ -69,16 +74,49 @@
 - URL-driven filters: `?category=`, `?q=`, `?sort=`
 - Sort control: featured, newest, best selling, biggest discount, price low/high
 - Active-filter bar with “Clear filters”
-- Product grid using the shared `ProductCard` component
+- Product grid using the shared `ProductCard` component with product links and add to cart
 - Search results from the primary nav land here
 - Responsive single-column layout on mobile
 - Loading skeleton and empty state with a reset action
+- Demo/error notice with Retry when the live catalogue is unavailable
 
-**Data source:** Same `useCatalog` hook and shared demo catalog; ready to switch to the API automatically once products exist.
+**Data source:** Same `useCatalog` hook and shared demo catalog, with a visible notice instead of a silent fallback.
 
 ---
 
-### 3. Login — `/login`
+### 3. Product detail — `/product/:id`
+
+**Layout:** `PageShell` wide → two-column media + info, followed by a related-products rail.
+
+**What it has**
+- Loads `GET /api/products/{id}` and falls back to the matching demo product
+- Image, category, name, rating, review count, price, compare-at price and discount badge
+- Stock badge, description and three service highlights (shipping, returns, checkout)
+- Quantity stepper, add to cart with “Added” confirmation, and link to the full cart
+- Loading skeleton and a “Product not found” state with a back-to-catalog action
+- Related rail from the same category, or other products when the category is sparse
+- Records the visit for the Recently viewed section
+- Locale-aware USD prices and a per-product document title
+
+---
+
+### 4. Cart — `/cart`
+
+**Layout:** `PageShell` wide → item list + sticky order summary.
+
+**What it has**
+- Item rows with image, name, unit price, quantity stepper, line total and remove action
+- Clear cart action
+- Order summary: item count, subtotal, shipping hint, total
+- Empty state with a browse-the-catalog action
+- Checkout button is disabled until a checkout flow exists
+- Cart is persisted to `localStorage` and shared with the slide-over drawer
+
+**Data source:** `CartProvider` (`frontend/src/cart/CartContext.jsx`); no backend cart or orders yet.
+
+---
+
+### 5. Login — `/login`
 
 **Layout:** `AuthShell` — brand/benefits rail + form card.
 
@@ -95,7 +133,7 @@
 
 ---
 
-### 4. Sign Up — `/signup`
+### 6. Sign Up — `/signup`
 
 **Layout:** `AuthShell` — brand/benefits rail + registration form.
 
@@ -113,7 +151,7 @@
 
 ---
 
-### 5. Google Setup — `/google-setup`
+### 7. Google Setup — `/google-setup`
 
 **Layout:** `AuthShell` with three states: loading, setup required, and setup form.
 
@@ -128,7 +166,7 @@
 
 ---
 
-### 6. Profile — `/profile`
+### 8. Profile — `/profile`
 
 **Layout:** `PageShell` wide → left rail + main dashboard column.
 
@@ -151,7 +189,7 @@
 
 ---
 
-### 7. History — `/history`
+### 9. History — `/history`
 
 **Layout:** `PageShell` + summary strip + filter toolbar + activity table.
 
@@ -166,7 +204,7 @@
 
 ---
 
-### 8. Admin / Owner Workspace — `/admin` and `/owner`
+### 10. Admin / Owner Workspace — `/admin` and `/owner`
 
 **Layout:** `PageShell` wide with role chip → sidebar section nav + active panel.
 
@@ -208,7 +246,7 @@ Built from `buildWorkspacePlan(role)`.
 
 ---
 
-### 9. 404 — `*`
+### 11. 404 — `*`
 
 **Layout:** `PageShell` + centered card.
 
@@ -226,20 +264,23 @@ Built from `buildWorkspacePlan(role)`.
 |---|---|
 | `PageShell` | Standard page header (`eyebrow`, `title`, `subtitle`, `actions`) + content wrapper |
 | `AuthShell` | Two-column authentication layout |
-| `PrimaryNav` | Logo, search, catalog dropdown, cart badge, language toggle, theme toggle, user menu |
+| `PrimaryNav` | Logo, search, catalog dropdown, live cart badge, language toggle, theme toggle, user menu |
 | `SecondaryNav` | Catalog / New Arrivals / Best Sellers (now link to catalog sort views) |
 | `SiteFooter` | Footer links and copyright |
-| `ProductCard` | Shared product card: image, category, name, price, compare-at price, badge, rating, quick view |
+| `CartProvider` / `useCart` | Cart state persisted to `localStorage`, live count and subtotal |
+| `CartDrawer` | Slide-over cart with quantity controls, subtotal, full-cart link and empty state |
+| `ProductCard` | Shared product card: image, category, name, price, compare-at price, badge, rating, quick view, product link, add to cart |
 | `ProductGrid` | Responsive product grid used by Home and Catalog |
-| `ProductRail` | Manual-scroll product rail with arrow controls |
-| `QuickViewProvider` / `QuickViewModal` | App-wide product quick view dialog with keyboard and backdrop close |
-| `SectionHeader` | Home section eyebrow, title, subtitle and “see all” link |
-| `SectionState` | Loading skeleton and empty state for product sections |
-| `CategoryGrid` | Shop-by-category cards with live counts |
+| `ProductRail` | Manual-scroll product rail with conditional arrows, scroll state, ResizeObserver and keyboard scrolling |
+| `QuickViewProvider` / `QuickViewModal` | App-wide product quick view dialog with keyboard and backdrop close, add to cart and product link |
+| `SectionHeader` | Home section eyebrow, title, subtitle and link or button action |
+| `SectionState` | Loading skeleton, empty state and error/retry state for product sections |
+| `DataNotice` | Demo/error banner with Retry used on Home and Catalog |
+| `CategoryGrid` | Shop-by-category cards with icons and live counts |
 | `ValuePropsStrip` | Shipping / returns / checkout / support strip |
 | `PromoBanner` | Mid-page campaign banner |
-| `RecentlyViewed` | Personal rail backed by `localStorage` |
-| `NewsletterCta` | Email capture with client-side validation |
+| `RecentlyViewed` | Personal rail backed by `localStorage`, with a Clear action |
+| `NewsletterCta` | Email capture backed by the newsletter API |
 | `AuthField` | Labelled form input with error state |
 | `AuthNotice` | Success / error / info message |
 | `AuthDivider` | Divider used in auth forms |
@@ -248,7 +289,7 @@ Built from `buildWorkspacePlan(role)`.
 
 **Theme:** Persistent light/dark toggle via `ThemeContext`.
 
-**Language:** English and Vietnamese are supported in both themes. `LanguageProvider` (`frontend/src/i18n/LanguageContext.jsx`) exposes `t()`, `categoryLabel()`, `roleLabel()`, persists the choice to `localStorage`, defaults from the browser locale, and updates `<html lang>`. The toggle sits in `PrimaryNav` beside the theme toggle. Dictionaries live in `frontend/src/i18n/translations.js`. Catalogue product names and descriptions stay in their source language; categories, roles, validation messages and all UI copy are translated.
+**Language:** English and Vietnamese are supported in both themes. `LanguageProvider` (`frontend/src/i18n/LanguageContext.jsx`) exposes `t()`, `categoryLabel()`, `roleLabel()`, persists the choice to `localStorage`, defaults from the browser locale, and updates `<html lang>`. The toggle sits in `PrimaryNav` beside the theme toggle. Dictionaries live in `frontend/src/i18n/translations.js`. Prices use `Intl.NumberFormat` with the active locale (`en-US` / `vi-VN`) but remain USD. Catalogue product names and descriptions stay in their source language; categories, roles, validation messages and all UI copy are translated.
 
 **Responsive:** Mobile, tablet, and desktop breakpoints across navigation, grids, tables, profile, workspace, auth, and 404 layouts.
 
@@ -260,6 +301,8 @@ Built from `buildWorkspacePlan(role)`.
 |---|---|---|---|---|
 | `/` | ✅ | ✅ | ✅ | ✅ |
 | `/catalog` | ✅ | ✅ | ✅ | ✅ |
+| `/product/:id` | ✅ | ✅ | ✅ | ✅ |
+| `/cart` | ✅ | ✅ | ✅ | ✅ |
 | `/login` | ✅ | ✅ | ✅ | ✅ |
 | `/signup` | ✅ | ✅ | ✅ | ✅ |
 | `/google-setup` | ❌ | ✅ | ✅ | ✅ |
@@ -283,10 +326,12 @@ Built from `buildWorkspacePlan(role)`.
 | POST | `/api/auth/update-username` | Any | Change username |
 | POST | `/api/auth/google` | Public | Google account sign-in/creation |
 | GET | `/api/products` | Public | List/search products |
+| GET | `/api/products/{id}` | Public | Single product detail |
 | POST | `/api/products/update` | Admin/Owner | Edit product |
 | POST | `/api/products/delete` | Admin/Owner | Delete product |
 | GET | `/api/accounts` | Owner | List accounts |
 | POST | `/api/accounts/update` | Owner | Change role / active status |
+| POST | `/api/newsletter` | Public | Subscribe an email to the newsletter |
 
 ---
 
@@ -299,28 +344,31 @@ Built from `buildWorkspacePlan(role)`.
 | Product edit in workspace | ✅ Real (database) |
 | Product list in workspace | ✅ Real (database) |
 | Owner account/role management | ✅ Real (database) |
-| Home products | 🟢 API-backed with demo fallback (demo shown while DB is empty) |
-| Catalog products | 🟢 API-backed with demo fallback |
+| Home products | 🟢 API-backed with demo fallback and a visible retry notice |
+| Catalog products | 🟢 API-backed with demo fallback and a visible retry notice |
+| Product detail | 🟢 Real API with demo fallback for demo-only products |
 | Product sections (featured, deals, new, best) | ✅ Derived from shared catalog selectors |
-| Recently viewed | ✅ Real (localStorage) |
+| Recently viewed | ✅ Real (localStorage), with Clear |
 | Product quick view | ✅ Real (shared catalog data, keyboard + backdrop close) |
+| Cart drawer, cart page and nav badge | ✅ Real (localStorage, per-device) |
+| Prices | ✅ Locale-formatted USD (`en-US` / `vi-VN`) |
 | History rows and totals | 🟡 Static demo |
 | Profile orders, wishlist, addresses | 🟡 Static demo |
 | Profile preferences and connected accounts | 🟡 Static demo |
-| Cart badge and count | 🟡 Static placeholder |
 | Nav search and catalog dropdown | ✅ Functional (search + category links) |
-| Newsletter signup | 🟡 Client-side validation only |
+| Newsletter signup | ✅ Real (`newsletter_subscribers` table, created on first use) |
 | Google sign-in button | 🔴 Not connected |
 | Password reset email | 🔴 Not connected |
+| Checkout and orders | 🔴 Not connected (button disabled) |
 
 ---
 
 ## Known gaps / next steps
 
 1. Seed or create products in MySQL so the API path replaces the demo catalogue.
-2. Add a cart, checkout, and persisted orders.
+2. Add checkout and persisted orders behind the cart.
 3. Connect History and Profile data to the backend.
 4. Wire up real Google OAuth.
-5. Add product detail pages (`/product/:id`) instead of routing cards to catalog search.
-6. Add backend fields for deals, featured flags, ratings and stock so the Home selectors use real values.
+5. Add backend fields for deals, featured flags, ratings and stock so the Home selectors use real values.
+6. Replace the single catalogue image placeholder with per-product media.
 7. Deploy the frontend to a host (for example Cloudflare Pages) and move the PHP API to a PHP-capable host.

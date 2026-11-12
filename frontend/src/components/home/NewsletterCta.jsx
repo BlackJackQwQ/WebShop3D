@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { newsletterApi } from '../../api/client';
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -18,17 +19,37 @@ export default function NewsletterCta() {
   const [status, setStatus] = useState('idle');
   const [message, setMessage] = useState('');
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    const value = email.trim();
+
+    if (!EMAIL_PATTERN.test(value)) {
       setStatus('error');
       setMessage(t('newsletter.invalidEmail'));
       return;
     }
-    setStatus('success');
-    setMessage(t('newsletter.success'));
-    setEmail('');
+
+    setStatus('loading');
+    setMessage('');
+
+    try {
+      const data = await newsletterApi.subscribe(value);
+      setStatus('success');
+      setMessage(data?.already_subscribed ? t('newsletter.already') : t('newsletter.success'));
+      setEmail('');
+    } catch (error) {
+      setStatus('error');
+      setMessage(
+        error?.fields?.email ? t('newsletter.invalidEmail') : t('newsletter.failed')
+      );
+    }
   };
+
+  const messageColor = status === 'error'
+    ? '#ef4444'
+    : status === 'success'
+      ? (isDark ? '#bbf7d0' : '#15803d')
+      : muted;
 
   return (
     <section className="home-section" aria-label={t('newsletter.aria')}>
@@ -64,8 +85,8 @@ export default function NewsletterCta() {
                 color: fg,
               }}
             />
-            <button type="submit" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
-              {t('newsletter.subscribe')}
+            <button type="submit" className="btn-primary" disabled={status === 'loading'} style={{ backgroundColor: accent, color: '#ffffff' }}>
+              {status === 'loading' ? t('newsletter.sending') : t('newsletter.subscribe')}
             </button>
           </div>
 
@@ -73,7 +94,7 @@ export default function NewsletterCta() {
             <p
               className="newsletter__message"
               role={status === 'error' ? 'alert' : 'status'}
-              style={{ color: status === 'error' ? '#ef4444' : (isDark ? '#bbf7d0' : '#15803d') }}
+              style={{ color: messageColor }}
             >
               {message}
             </p>

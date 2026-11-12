@@ -1,14 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { discountPercent, formatPrice } from '../../data/catalog';
+import { useCart } from '../../cart/CartContext';
 
 export default function QuickViewModal({ product, onClose }) {
   const { theme } = useTheme();
-  const { t, categoryLabel } = useLanguage();
+  const { t, language, categoryLabel } = useLanguage();
+  const { add } = useCart();
   const isDark = theme === 'dark';
   const closeRef = useRef(null);
+  const [added, setAdded] = useState(false);
 
   useEffect(() => {
     if (!product) return undefined;
@@ -28,6 +31,16 @@ export default function QuickViewModal({ product, onClose }) {
     };
   }, [product, onClose]);
 
+  useEffect(() => {
+    setAdded(false);
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (!added) return undefined;
+    const timer = setTimeout(() => setAdded(false), 2200);
+    return () => clearTimeout(timer);
+  }, [added]);
+
   if (!product) return null;
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
@@ -35,7 +48,7 @@ export default function QuickViewModal({ product, onClose }) {
   const border = isDark ? '#334155' : '#e2e8f0';
   const accent = isDark ? '#38bdf8' : '#0ea5e9';
   const discount = discountPercent(product);
-  const to = `/catalog?q=${encodeURIComponent(product.name)}`;
+  const to = `/product/${product.id}`;
   const highlights = [
     { title: t('product.shipsIn'), text: t('product.fromWarehouse') },
     { title: t('product.returns'), text: t('product.noQuestions') },
@@ -80,10 +93,10 @@ export default function QuickViewModal({ product, onClose }) {
           </span>
 
           <div className="quickview__price">
-            <strong style={{ color: fg }}>{formatPrice(product.price)}</strong>
+            <strong style={{ color: fg }}>{formatPrice(product.price, language)}</strong>
             {discount > 0 && (
               <>
-                <s style={{ color: muted }}>{formatPrice(product.compareAtPrice)}</s>
+                <s style={{ color: muted }}>{formatPrice(product.compareAtPrice, language)}</s>
                 <span className="quickview__discount" style={{ backgroundColor: accent }}>
                   -{discount}%
                 </span>
@@ -105,22 +118,25 @@ export default function QuickViewModal({ product, onClose }) {
           </div>
 
           <div className="quickview__actions">
-            <Link
-              to={to}
-              className="btn-primary"
-              onClick={onClose}
-              style={{ backgroundColor: accent, color: '#ffffff' }}
-            >
-              {t('product.viewInCatalog')}
-            </Link>
             <button
               type="button"
+              className="btn-primary"
+              onClick={() => {
+                add(product);
+                setAdded(true);
+              }}
+              style={{ backgroundColor: accent, color: '#ffffff' }}
+            >
+              {added ? t('cart.added') : t('cart.add')}
+            </button>
+            <Link
+              to={to}
               className="btn-secondary"
               onClick={onClose}
               style={{ borderColor: border, color: fg }}
             >
-              {t('product.keepBrowsing')}
-            </button>
+              {t('product.viewProduct')}
+            </Link>
           </div>
         </div>
       </div>

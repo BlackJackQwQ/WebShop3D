@@ -5,7 +5,9 @@ import { useLanguage } from '../i18n/LanguageContext';
 import PageShell from '../components/layout/PageShell';
 import ProductGrid from '../components/products/ProductGrid';
 import SectionState from '../components/home/SectionState';
+import DataNotice from '../components/home/DataNotice';
 import useCatalog from '../hooks/useCatalog';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 import {
   CATEGORIES,
   SORT_OPTIONS,
@@ -20,7 +22,9 @@ export default function CatalogPage() {
   const { t, categoryLabel } = useLanguage();
   const isDark = theme === 'dark';
   const [params, setParams] = useSearchParams();
-  const { products, loading } = useCatalog();
+  const { products, loading, source, error, reload } = useCatalog();
+
+  useDocumentTitle(t('catalog.title'));
 
   const category = params.get('category') || 'All';
   const query = params.get('q') || '';
@@ -73,6 +77,10 @@ export default function CatalogPage() {
       title={t('catalog.title')}
       subtitle={t('catalog.subtitle')}
     >
+      {!loading && source === 'demo' && (
+        <DataNotice error={Boolean(error)} onRetry={reload} />
+      )}
+
       <div className="catalog-shell">
         <aside className="catalog-sidebar">
           <section className="panel" style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', borderColor: border }}>

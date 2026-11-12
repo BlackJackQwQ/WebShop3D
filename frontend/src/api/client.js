@@ -53,7 +53,12 @@ export const productApi = {
     params.set('offset', String(offset));
     return request(`/products?${params.toString()}`);
   },
+  get: (id) => request(`/products/${encodeURIComponent(id)}`),
   update: (payload) => request('/products/update', { method: 'POST', body: payload }),
+};
+
+export const newsletterApi = {
+  subscribe: (email) => request('/newsletter', { method: 'POST', body: { email } }),
 };
 
 export const accountApi = {

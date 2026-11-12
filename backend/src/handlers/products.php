@@ -21,6 +21,23 @@ function move_product(array $row): array
     ];
 }
 
+function products_show(int $id): void
+{
+    if ($id < 1) {
+        json_error('Product not found.', 404);
+    }
+
+    $stmt = db()->prepare('SELECT * FROM products WHERE id = ? LIMIT 1');
+    $stmt->execute([$id]);
+    $row = $stmt->fetch();
+
+    if (!$row) {
+        json_error('Product not found.', 404);
+    }
+
+    json(['item' => move_product($row)]);
+}
+
 function products_list(): void
 {
     $search = trim((string) ($_GET['q'] ?? ''));

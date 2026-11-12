@@ -20,9 +20,20 @@ export default function SectionHeader({ eyebrow, title, subtitle, action }) {
       </div>
 
       {action && (
-        <Link className="section-header__action" to={action.to} style={{ color: accent }}>
-          {action.label} →
-        </Link>
+        action.to ? (
+          <Link className="section-header__action" to={action.to} style={{ color: accent }}>
+            {action.label} →
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="section-header__action btn-link"
+            onClick={action.onClick}
+            style={{ color: accent }}
+          >
+            {action.label}
+          </button>
+        )
       )}
     </div>
   );

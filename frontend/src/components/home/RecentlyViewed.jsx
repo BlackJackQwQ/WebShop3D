@@ -1,6 +1,6 @@
 import { selectByIds } from '../../data/catalog';
 import { useLanguage } from '../../i18n/LanguageContext';
-import useRecentlyViewed from '../../hooks/useRecentlyViewed';
+import useRecentlyViewed, { clearRecentlyViewed } from '../../hooks/useRecentlyViewed';
 import ProductRail from '../products/ProductRail';
 import SectionHeader from './SectionHeader';
 
@@ -17,7 +17,7 @@ export default function RecentlyViewed({ products }) {
         eyebrow={t('recentlyViewed.eyebrow')}
         title={t('recentlyViewed.title')}
         subtitle={t('recentlyViewed.subtitle')}
-        action={{ to: '/catalog', label: t('recentlyViewed.action') }}
+        action={{ label: t('recentlyViewed.clear'), onClick: clearRecentlyViewed }}
       />
       <ProductRail products={items} />
     </section>

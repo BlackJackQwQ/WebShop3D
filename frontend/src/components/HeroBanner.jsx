@@ -1,31 +1,93 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { banners } from '../data/banners';
 
+const AUTOPLAY_MS = 5000;
+const SWIPE_THRESHOLD = 40;
+
 export default function HeroBanner() {
   const { theme } = useTheme();
   const { t } = useLanguage();
   const isDark = theme === 'dark';
+
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+  const touchStartX = useRef(null);
+
+  const total = banners.length;
+  const nextIndex = (currentSlide + 1) % total;
 
   useEffect(() => {
-    const id = setInterval(() => {
-      if (!isHovered) setCurrentSlide(i => (i + 1) % banners.length);
-    }, 5000);
-    return () => clearInterval(id);
-  }, [isHovered]);
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReducedMotion(query.matches);
+    sync();
+    query.addEventListener?.('change', sync);
+    return () => query.removeEventListener?.('change', sync);
+  }, []);
 
-  const prevSlide = () => setCurrentSlide(i => (i - 1 + banners.length) % banners.length);
-  const nextSlide = () => setCurrentSlide(i => (i + 1) % banners.length);
+  useEffect(() => {
+    const sync = () => setPageVisible(document.visibilityState !== 'hidden');
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
+
+  useEffect(() => {
+    if (paused || isHovered || reducedMotion || !pageVisible) return undefined;
+    const id = setInterval(() => {
+      setCurrentSlide(value => (value + 1) % total);
+    }, AUTOPLAY_MS);
+    return () => clearInterval(id);
+  }, [paused, isHovered, reducedMotion, pageVisible, total]);
+
+  const prevSlide = () => setCurrentSlide(value => (value - 1 + total) % total);
+  const nextSlide = () => setCurrentSlide(value => (value + 1) % total);
   const goToSlide = (index) => setCurrentSlide(index);
+
+  const handleKeyDown = (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      prevSlide();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      nextSlide();
+    }
+  };
+
+  const handleTouchStart = (event) => {
+    touchStartX.current = event.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (event) => {
+    const start = touchStartX.current;
+    touchStartX.current = null;
+    if (start == null) return;
+
+    const end = event.changedTouches[0]?.clientX ?? start;
+    if (Math.abs(end - start) < SWIPE_THRESHOLD) return;
+
+    if (end < start) nextSlide();
+    else prevSlide();
+  };
 
   return (
     <section
       className="hero-slide-wrapper"
+      role="region"
+      aria-roledescription="carousel"
       aria-label={t('hero.aria')}
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       style={{
         position: 'relative',
         overflow: 'hidden',
@@ -36,19 +98,36 @@ export default function HeroBanner() {
         minHeight: '280px',
         backgroundColor: isDark ? '#0f172a' : '#f8fafc',
       }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
+      <span className="sr-only" aria-live="polite">
+        {t('hero.slideLabel', { current: currentSlide + 1, total })}
+      </span>
+
       {banners.map((slide, i) => {
         const copy = t(slide.copy);
+        const active = i === currentSlide;
+        const shouldLoadImage = i === currentSlide || i === nextIndex;
+        const titleStyle = {
+          margin: '0 0 0.5rem',
+          fontSize: 'clamp(2rem, 6vw, 3rem)',
+          fontWeight: 800,
+          color: '#fff',
+          letterSpacing: '-0.04em',
+          textShadow: '0 4px 30px rgba(0,0,0,0.5), 0 2px 10px rgba(0,0,0,0.3)',
+          lineHeight: 1.2,
+        };
+        const TitleTag = active ? 'h1' : 'p';
 
         return (
           <Link
             key={slide.id}
             to={slide.url}
             className="hero-slide"
-            aria-hidden={i !== currentSlide}
-            tabIndex={i === currentSlide ? 0 : -1}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={t('hero.slideLabel', { current: i + 1, total })}
+            aria-hidden={!active}
+            tabIndex={active ? 0 : -1}
             style={{
               position: 'absolute',
               inset: 0,
@@ -60,14 +139,16 @@ export default function HeroBanner() {
               padding: '3rem 2rem',
               textDecoration: 'none',
               color: 'inherit',
-              opacity: i === currentSlide ? 1 : 0,
-              transition: 'opacity 0.7s ease-in-out',
-              backgroundImage: `linear-gradient(135deg, rgba(15,23,42,0.45), rgba(30,41,59,0.6)), url(${slide.img})`,
+              opacity: active ? 1 : 0,
+              transition: reducedMotion ? 'none' : 'opacity 0.7s ease-in-out',
+              backgroundImage: shouldLoadImage
+                ? `linear-gradient(135deg, rgba(15,23,42,0.45), rgba(30,41,59,0.6)), url(${slide.img})`
+                : 'linear-gradient(135deg, #0f172a, #1e293b)',
               backgroundSize: 'cover',
               backgroundPosition: 'center 30%',
               backgroundRepeat: 'no-repeat',
-              pointerEvents: i === currentSlide ? 'auto' : 'none',
-              zIndex: i === currentSlide ? 2 : 0,
+              pointerEvents: active ? 'auto' : 'none',
+              zIndex: active ? 2 : 0,
             }}
           >
             {copy.eyebrow && (
@@ -90,19 +171,7 @@ export default function HeroBanner() {
                 {copy.eyebrow}
               </span>
             )}
-            <h2
-              style={{
-                margin: '0 0 0.5rem',
-                fontSize: 'clamp(2rem, 6vw, 3rem)',
-                fontWeight: 800,
-                color: '#fff',
-                letterSpacing: '-0.04em',
-                textShadow: '0 4px 30px rgba(0,0,0,0.5), 0 2px 10px rgba(0,0,0,0.3)',
-                lineHeight: 1.2,
-              }}
-            >
-              {copy.title}
-            </h2>
+            <TitleTag style={titleStyle}>{copy.title}</TitleTag>
             <p
               style={{
                 margin: 0,
@@ -136,6 +205,7 @@ export default function HeroBanner() {
 
       {/* Arrows inside */}
       <button
+        type="button"
         className="hero-arrow"
         onClick={prevSlide}
         aria-label={t('hero.prev')}
@@ -162,6 +232,7 @@ export default function HeroBanner() {
         ←
       </button>
       <button
+        type="button"
         className="hero-arrow"
         onClick={nextSlide}
         aria-label={t('hero.next')}
@@ -188,6 +259,34 @@ export default function HeroBanner() {
         →
       </button>
 
+      {/* Pause / play */}
+      <button
+        type="button"
+        className="hero-pause"
+        onClick={() => setPaused(value => !value)}
+        aria-label={t(paused ? 'hero.play' : 'hero.pause')}
+        style={{
+          position: 'absolute',
+          right: '1rem',
+          bottom: '1rem',
+          width: '2.25rem',
+          height: '2.25rem',
+          borderRadius: '50%',
+          border: '1px solid rgba(255,255,255,0.25)',
+          background: 'rgba(15,23,42,0.45)',
+          color: '#fff',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 6,
+          backdropFilter: 'blur(4px)',
+          fontSize: '0.8rem',
+        }}
+      >
+        {paused ? '▶' : '⏸'}
+      </button>
+
       {/* Dots */}
       <div
         className="hero-dots"
@@ -204,8 +303,10 @@ export default function HeroBanner() {
         {banners.map((_, i) => (
           <button
             key={i}
+            type="button"
             onClick={() => goToSlide(i)}
             aria-label={t('hero.goTo', { number: i + 1 })}
+            aria-current={i === currentSlide ? 'true' : undefined}
             style={{
               width: '0.65rem',
               height: '0.65rem',
@@ -213,7 +314,7 @@ export default function HeroBanner() {
               border: 'none',
               background: i === currentSlide ? '#ffffff' : 'rgba(255,255,255,0.4)',
               cursor: 'pointer',
-              transition: 'background 0.2s',
+              transition: reducedMotion ? 'none' : 'background 0.2s',
             }}
           />
         ))}

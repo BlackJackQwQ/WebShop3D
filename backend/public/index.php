@@ -66,6 +66,15 @@ try {
         products_list();
     }
 
+    if ($method === 'GET' && preg_match('#^/products/(\d+)$#', $path, $matches)) {
+        products_show((int) $matches[1]);
+    }
+
+    if ($path === '/newsletter' && $method === 'POST') {
+        require_once __DIR__ . '/../src/handlers/newsletter.php';
+        newsletter_subscribe();
+    }
+
     if ($path === '/products/update' && $method === 'POST') {
         require_once __DIR__ . '/../src/handlers/products-admin.php';
         products_update();

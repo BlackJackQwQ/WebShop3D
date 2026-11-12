@@ -28,6 +28,15 @@ export function recordView(id) {
   }
 }
 
+export function clearRecentlyViewed() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  } catch {
+    // Storage can be unavailable in private mode; the section just stays hidden.
+  }
+}
+
 export default function useRecentlyViewed() {
   const [ids, setIds] = useState(readIds);
 

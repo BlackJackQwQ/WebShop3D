@@ -10,8 +10,11 @@ import GoogleSetupPage from './pages/GoogleSetupPage';
 import ProfilePage from './pages/ProfilePage';
 import HistoryPage from './pages/HistoryPage';
 import CatalogPage from './pages/CatalogPage';
+import ProductPage from './pages/ProductPage';
+import CartPage from './pages/CartPage';
 import NotFoundPage from './pages/NotFoundPage';
 import SiteFooter from './components/SiteFooter';
+import CartDrawer from './components/cart/CartDrawer';
 import { QuickViewProvider } from './components/products/QuickViewContext';
 
 export default function App() {
@@ -30,6 +33,7 @@ export default function App() {
       }}>
         <PrimaryNav />
         {!isAuthRoute && <SecondaryNav />}
+        <CartDrawer />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -40,6 +44,8 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/catalog" element={<CatalogPage />} />
+          <Route path="/product/:id" element={<ProductPage />} />
+          <Route path="/cart" element={<CartPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         {!isAuthRoute && <SiteFooter />}

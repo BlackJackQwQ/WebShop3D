@@ -109,10 +109,16 @@ export function mapApiProduct(row) {
   };
 }
 
-export function formatPrice(value) {
+export function formatPrice(value, language = 'en') {
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
-  return `$${number.toFixed(2)}`;
+  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(number);
 }
 
 export function discountPercent(product) {

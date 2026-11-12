@@ -4,7 +4,16 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { CATEGORIES, selectCategoryCounts } from '../../data/catalog';
 import SectionHeader from './SectionHeader';
 
-export default function CategoryGrid({ products }) {
+const CATEGORY_ICONS = {
+  Audio: '🎧',
+  Keyboards: '⌨️',
+  Monitors: '🖥️',
+  Accessories: '🖱️',
+  Storage: '💾',
+  Cameras: '📷',
+};
+
+export default function CategoryGrid({ products, loading = false }) {
   const { theme } = useTheme();
   const { t, categoryLabel } = useLanguage();
   const isDark = theme === 'dark';
@@ -34,12 +43,14 @@ export default function CategoryGrid({ products }) {
             to={`/catalog?category=${encodeURIComponent(name)}`}
             style={{ borderColor: border, backgroundColor: isDark ? '#1e293b' : '#ffffff', color: fg }}
           >
-            <span className="category-card__mark" style={{ backgroundColor: accentSoft, color: accent }}>
-              {name.slice(0, 1)}
+            <span className="category-card__mark" aria-hidden="true" style={{ backgroundColor: accentSoft, color: accent }}>
+              {CATEGORY_ICONS[name] || '🛍️'}
             </span>
             <span className="category-card__name">{categoryLabel(name)}</span>
             <span className="category-card__count" style={{ color: muted }}>
-              {t('categoryGrid.productCount', { count: counts[name] || 0 })}
+              {loading
+                ? t('common.loading')
+                : t('categoryGrid.productCount', { count: counts[name] || 0 })}
             </span>
           </Link>
         ))}

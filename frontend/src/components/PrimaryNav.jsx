@@ -3,12 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
+import { useCart } from '../cart/CartContext';
 import { CATEGORIES } from '../data/catalog';
 
 export default function PrimaryNav() {
   const { theme, toggle } = useTheme();
   const { t, language, toggleLanguage, categoryLabel, currentLanguage } = useLanguage();
   const { user, ready, logout } = useAuth();
+  const { count, openCart } = useCart();
   const navigate = useNavigate();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -182,7 +184,9 @@ export default function PrimaryNav() {
       {/* Cart */}
       <button
         className="nav-cart"
-        aria-label={t('nav.cart')}
+        type="button"
+        onClick={openCart}
+        aria-label={t('cart.openCount', { count })}
         style={{
           position: 'relative',
           padding: '0.5rem 0.75rem',
@@ -198,23 +202,26 @@ export default function PrimaryNav() {
         }}
       >
         🛒
-        <span
-          style={{
-            position: 'absolute',
-            top: '-0.25rem',
-            right: '-0.25rem',
-            backgroundColor: '#ef4444',
-            color: '#ffffff',
-            borderRadius: '9999px',
-            fontSize: '0.65rem',
-            padding: '0.1rem 0.35rem',
-            fontWeight: 700,
-            minWidth: '1.1rem',
-            textAlign: 'center',
-          }}
-        >
-          3
-        </span>
+        {count > 0 && (
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: '-0.25rem',
+              right: '-0.25rem',
+              backgroundColor: '#ef4444',
+              color: '#ffffff',
+              borderRadius: '9999px',
+              fontSize: '0.65rem',
+              padding: '0.1rem 0.35rem',
+              fontWeight: 700,
+              minWidth: '1.1rem',
+              textAlign: 'center',
+            }}
+          >
+            {count > 99 ? '99+' : count}
+          </span>
+        )}
       </button>
 
       {/* Right: Language + Theme Toggle + Auth + User */}

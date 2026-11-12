@@ -1,14 +1,18 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { discountPercent, formatPrice } from '../../data/catalog';
 import { recordView } from '../../hooks/useRecentlyViewed';
+import { useCart } from '../../cart/CartContext';
 import { useQuickView } from './QuickViewContext';
 
 export default function ProductCard({ product, rank }) {
   const { theme } = useTheme();
-  const { t, categoryLabel } = useLanguage();
+  const { t, language, categoryLabel } = useLanguage();
+  const { add } = useCart();
   const { open } = useQuickView();
+  const [added, setAdded] = useState(false);
   const isDark = theme === 'dark';
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
@@ -24,8 +28,14 @@ export default function ProductCard({ product, rank }) {
       : product.featured
         ? t('product.featured')
         : null;
-  const to = `/catalog?q=${encodeURIComponent(product.name)}`;
+  const to = `/product/${product.id}`;
   const saveView = () => recordView(product.id);
+
+  useEffect(() => {
+    if (!added) return undefined;
+    const timer = setTimeout(() => setAdded(false), 1800);
+    return () => clearTimeout(timer);
+  }, [added]);
 
   return (
     <article
@@ -63,15 +73,28 @@ export default function ProductCard({ product, rank }) {
         </Link>
 
         <div className="product-card__price-row">
-          <strong style={{ color: fg }}>{formatPrice(product.price)}</strong>
+          <strong style={{ color: fg }}>{formatPrice(product.price, language)}</strong>
           {discount > 0 && (
-            <s style={{ color: muted, fontSize: '0.78rem' }}>{formatPrice(product.compareAtPrice)}</s>
+            <s style={{ color: muted, fontSize: '0.78rem' }}>{formatPrice(product.compareAtPrice, language)}</s>
           )}
         </div>
 
         <span className="product-card__rating" style={{ color: muted }}>
           ★ {Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}
         </span>
+
+        <button
+          type="button"
+          className="product-card__add"
+          onClick={() => {
+            add(product);
+            setAdded(true);
+          }}
+          aria-label={t('cart.addNamed', { name: product.name })}
+          style={{ borderColor: border, color: fg }}
+        >
+          {added ? t('cart.added') : t('cart.add')}
+        </button>
       </div>
     </article>
   );
