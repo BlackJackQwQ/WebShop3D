@@ -38,6 +38,11 @@ export default function PrimaryNav() {
   }, [userDropdownOpen, catalogOpen]);
 
   const isDark = theme === 'dark';
+  const navBorder = isDark ? '#475569' : '#cbd5e1';
+  const fieldBorder = isDark ? '#64748b' : '#cbd5e1';
+  const fieldBg = isDark ? '#1e293b' : '#ffffff';
+  const fieldColor = isDark ? '#e2e8f0' : '#0f172a';
+  const controlBg = isDark ? '#334155' : '#e2e8f0';
 
   const navStyle = {
     display: 'flex',
@@ -60,10 +65,29 @@ export default function PrimaryNav() {
     minWidth: 0,
     padding: '0.6rem 1rem',
     borderRadius: '0.5rem 0 0 0.5rem',
-    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
-    backgroundColor: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#e2e8f0' : '#0f172a',
+    border: `1px solid ${fieldBorder}`,
+    borderRight: 'none',
+    backgroundColor: fieldBg,
+    color: fieldColor,
     outline: 'none',
+  };
+
+  const searchButtonStyle = {
+    padding: '0.6rem 0.85rem',
+    borderRadius: 0,
+    borderLeft: 'none',
+    borderColor: fieldBorder,
+    backgroundColor: controlBg,
+    color: fieldColor,
+  };
+
+  const catalogButtonStyle = {
+    padding: '0.6rem 1rem',
+    borderRadius: '0 0.5rem 0.5rem 0',
+    borderLeft: 'none',
+    borderColor: fieldBorder,
+    backgroundColor: controlBg,
+    color: fieldColor,
   };
 
   const submitSearch = (event) => {
@@ -101,11 +125,7 @@ export default function PrimaryNav() {
             type="submit"
             className="btn-secondary"
             aria-label={t('nav.search')}
-            style={{
-              padding: '0.6rem 0.85rem',
-              borderRadius: 0,
-              borderLeft: 'none',
-            }}
+            style={searchButtonStyle}
           >
             🔍
           </button>
@@ -116,11 +136,7 @@ export default function PrimaryNav() {
               onClick={() => setCatalogOpen(o => !o)}
               aria-expanded={catalogOpen}
               aria-haspopup="true"
-              style={{
-                padding: '0.6rem 1rem',
-                borderRadius: '0 0.5rem 0.5rem 0',
-                borderLeft: 'none',
-              }}
+              style={catalogButtonStyle}
             >
               {t('nav.catalog')} ▼
             </button>
@@ -131,7 +147,7 @@ export default function PrimaryNav() {
                   top: '110%',
                   right: 0,
                   backgroundColor: isDark ? '#1e293b' : '#ffffff',
-                  border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                  border: `1px solid ${navBorder}`,
                   borderRadius: '0.5rem',
                   boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
                   zIndex: 10,
@@ -171,7 +187,7 @@ export default function PrimaryNav() {
           position: 'relative',
           padding: '0.5rem 0.75rem',
           borderRadius: '0.4rem',
-          border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+          border: `1px solid ${navBorder}`,
           backgroundColor: 'transparent',
           color: isDark ? '#e2e8f0' : '#0f172a',
           cursor: 'pointer',
@@ -214,8 +230,8 @@ export default function PrimaryNav() {
             gap: '0.35rem',
             padding: '0.4rem 0.7rem',
             borderRadius: '0.4rem',
-            border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
-            backgroundColor: isDark ? '#1e293b' : '#e2e8f0',
+            border: `1px solid ${navBorder}`,
+            backgroundColor: controlBg,
             color: isDark ? '#e2e8f0' : '#0f172a',
             cursor: 'pointer',
             fontWeight: 700,
@@ -235,8 +251,8 @@ export default function PrimaryNav() {
           style={{
             padding: '0.4rem 0.75rem',
             borderRadius: '0.4rem',
-            border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
-            backgroundColor: isDark ? '#1e293b' : '#e2e8f0',
+            border: `1px solid ${navBorder}`,
+            backgroundColor: controlBg,
             color: isDark ? '#e2e8f0' : '#0f172a',
             cursor: 'pointer',
           }}
@@ -261,8 +277,8 @@ export default function PrimaryNav() {
                   gap: '0.5rem',
                   padding: '0.4rem 0.75rem 0.4rem 0.4rem',
                   borderRadius: '0.5rem',
-                  border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
-                  backgroundColor: isDark ? '#1e293b' : '#e2e8f0',
+                  border: `1px solid ${navBorder}`,
+                  backgroundColor: controlBg,
                   color: isDark ? '#e2e8f0' : '#0f172a',
                   cursor: 'pointer',
                   fontWeight: 500,
@@ -301,7 +317,7 @@ export default function PrimaryNav() {
                     right: 0,
                     minWidth: '160px',
                     backgroundColor: isDark ? '#1e293b' : '#ffffff',
-                    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                    border: `1px solid ${navBorder}`,
                     borderRadius: '0.5rem',
                     boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
                     zIndex: 20,
@@ -399,7 +415,7 @@ function btnStyle(isDark, primary = false) {
   return {
     padding: '0.4rem 0.75rem',
     borderRadius: '0.4rem',
-    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+    border: `1px solid ${isDark ? '#475569' : '#cbd5e1'}`,
     backgroundColor: primary ? (isDark ? '#38bdf8' : '#0ea5e9') : (isDark ? '#1e293b' : '#ffffff'),
     color: primary ? '#ffffff' : (isDark ? '#e2e8f0' : '#0f172a'),
     cursor: 'pointer',

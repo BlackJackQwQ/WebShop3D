@@ -4,8 +4,8 @@
     Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; background: #f8fafc; font-family: var(--font-sans); }
-html[data-theme='dark'] { background: #0f172a; }
+html { scroll-behavior: smooth; background: #f8fafc; font-family: var(--font-sans); color-scheme: light; }
+html[data-theme='dark'] { background: #0f172a; color-scheme: dark; }
 body {
   margin: 0;
   padding: 0;
@@ -222,6 +222,12 @@ html[data-theme='dark'] body::-webkit-scrollbar-thumb:active { background: rgba(
 }
 .btn-secondary:hover { border-color: #94a3b8; }
 .btn-secondary:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+/* Dark-theme safety net for secondary buttons that don't set their own colors */
+html[data-theme='dark'] .btn-secondary {
+  border-color: #475569;
+  color: #e2e8f0;
+}
+html[data-theme='dark'] .btn-secondary:hover { border-color: #64748b; }
 
 /* Danger */
 .btn-danger {
@@ -275,6 +281,7 @@ h1 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; }
 h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 h3 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; }
 body { font-size: 0.875rem; line-height: 1.5rem; color: #334155; }
+html[data-theme='dark'] body { color: #e2e8f0; }
 
 
 /* ================= AUTH FORM STATES ================= */

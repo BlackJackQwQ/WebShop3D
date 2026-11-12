@@ -33,8 +33,8 @@ export default function SecondaryNav() {
             backgroundColor: isDark ? '#0f172a' : '#f1f5f9',
             color: isDark ? '#e2e8f0' : '#0f172a',
             textDecoration: 'none',
-            borderRight: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
-            borderBottom: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
+            borderRight: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
+            borderBottom: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
             fontWeight: 600,
             transition: 'background-color 0.2s',
           }}
