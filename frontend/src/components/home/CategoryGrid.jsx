@@ -30,15 +30,15 @@ export default function CategoryGrid({ products }) {
         {CATEGORIES.map(name => (
           <Link
             key={name}
-            className="category-tile"
+            className="category-card"
             to={`/catalog?category=${encodeURIComponent(name)}`}
             style={{ borderColor: border, backgroundColor: isDark ? '#1e293b' : '#ffffff', color: fg }}
           >
-            <span className="category-tile__icon" style={{ backgroundColor: accentSoft, color: accent }}>
+            <span className="category-card__mark" style={{ backgroundColor: accentSoft, color: accent }}>
               {name.slice(0, 1)}
             </span>
-            <span className="category-tile__name">{categoryLabel(name)}</span>
-            <span className="category-tile__count" style={{ color: muted }}>
+            <span className="category-card__name">{categoryLabel(name)}</span>
+            <span className="category-card__count" style={{ color: muted }}>
               {t('categoryGrid.productCount', { count: counts[name] || 0 })}
             </span>
           </Link>
