@@ -5,6 +5,7 @@ import SecondaryNav from './components/SecondaryNav';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import SignUpPage from './pages/SignUpPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import AdminPage from './pages/AdminPage';
 import GoogleSetupPage from './pages/GoogleSetupPage';
 import ProfilePage from './pages/ProfilePage';
@@ -21,7 +22,8 @@ export default function App() {
   const { theme } = useTheme();
   const { pathname } = useLocation();
   const isDark = theme === 'dark';
-  const isAuthRoute = pathname === '/login' || pathname === '/signup' || pathname === '/admin' || pathname === '/owner' || pathname === '/google-setup';
+  const isAuthRoute = pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password' || pathname === '/admin' || pathname === '/owner' || pathname === '/google-setup';
+  const isFocusedAuthRoute = pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password' || pathname === '/google-setup';
 
   return (
     <QuickViewProvider>
@@ -31,13 +33,14 @@ export default function App() {
         color: isDark ? '#e2e8f0' : '#0f172a',
         transition: 'background-color 0.3s, color 0.3s',
       }}>
-        <PrimaryNav />
+        {!isFocusedAuthRoute && <PrimaryNav />}
         {!isAuthRoute && <SecondaryNav />}
         <CartDrawer />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/owner" element={<AdminPage />} />
           <Route path="/google-setup" element={<GoogleSetupPage />} />

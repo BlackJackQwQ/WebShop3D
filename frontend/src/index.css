@@ -114,7 +114,7 @@ html[data-theme='dark'] body::-webkit-scrollbar-thumb:active { background: rgba(
 @media (max-width: 1024px) { .section-pad { padding-left: 1.5rem; padding-right: 1.5rem; } }
 @media (max-width: 640px) { .section-pad { padding-left: 1rem; padding-right: 1rem; } }
 
-.auth-page { min-height: calc(100vh - 8rem); padding: 1rem; display: flex; justify-content: center; align-items: flex-start; }
+.auth-page { min-height: 100vh; padding: 0 1rem 2.5rem; display: flex; flex-direction: column; align-items: center; }
 .auth-card { width: 100%; }
 
 /* ================= HISTORY ================= */
@@ -317,6 +317,15 @@ html[data-theme='dark'] body { color: #e2e8f0; }
 }
 .auth-eye:hover { background: rgba(148, 163, 184, 0.16) !important; }
 .auth-submit {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: 0.5rem;
+  border: none;
+  background: #6366f1;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
   transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 .auth-submit:hover:not(:disabled) {
@@ -324,16 +333,113 @@ html[data-theme='dark'] body { color: #e2e8f0; }
   box-shadow: 0 10px 24px -8px rgba(99, 102, 241, 0.65);
 }
 .auth-submit:active:not(:disabled) { transform: translateY(1px); }
-.auth-submit:disabled { cursor: progress; }
+.auth-submit:disabled { cursor: progress; opacity: 0.7; }
+.auth-field { margin-bottom: 0.9rem; }
+.auth-error {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #dc2626;
+}
+html[data-theme='dark'] .auth-error { color: #f87171; }
+.auth-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #64748b;
+}
+html[data-theme='dark'] .auth-hint { color: #94a3b8; }
+.auth-caps {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #b45309;
+}
+html[data-theme='dark'] .auth-caps { color: #fbbf24; }
+.auth-strength { margin: -0.35rem 0 0.9rem; }
+.auth-strength__label {
+  margin: 0.3rem 0 0;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+html[data-theme='dark'] .auth-strength__label { color: #94a3b8; }
+.auth-requirements {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #64748b;
+}
+html[data-theme='dark'] .auth-requirements { color: #94a3b8; }
+.auth-requirements li { display: flex; gap: 0.4rem; align-items: flex-start; }
+.auth-requirements li.is-met { color: #15803d; }
+html[data-theme='dark'] .auth-requirements li.is-met { color: #6ee7b7; }
+.auth-section-label {
+  margin: 1.1rem 0 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+html[data-theme='dark'] .auth-section-label { color: #94a3b8; }
+.auth-section-label:first-child { margin-top: 0; }
+.auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0.25rem 0 1.1rem;
+}
+.auth-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: #475569;
+  cursor: pointer;
+}
+html[data-theme='dark'] .auth-remember { color: #cbd5e1; }
+.auth-footer-text { margin: 0; text-align: center; font-size: 0.9rem; }
+.auth-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.85rem;
+  font-size: 0.9rem;
+}
+.auth-steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #475569;
+}
+html[data-theme='dark'] .auth-steps { color: #cbd5e1; }
+.profile-password-form { display: flex; flex-direction: column; }
 .auth-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 0.75rem;
 }
+@media (max-width: 640px) {
+  .auth-topbar { padding: 0.75rem 0 0; }
+  .auth-topbar__brand { font-size: 0.95rem; }
+  .auth-page { padding: 0 0.75rem 2rem; }
+}
 @media (max-width: 520px) {
   .auth-row { grid-template-columns: 1fr; column-gap: 0; }
-  .auth-page { padding: 0.75rem; }
-  .auth-card { margin-top: 1.5rem !important; }
+  .auth-card { margin-top: 0 !important; }
+  .auth-controls { gap: 0.35rem; }
+  .auth-control { padding: 0.35rem 0.55rem; }
+  .auth-options { align-items: flex-start; }
 }
 
 /* ================= SHARED PAGE SHELL ================= */
@@ -409,10 +515,52 @@ html[data-theme='dark'] body { color: #e2e8f0; }
 }
 
 /* ================= AUTH SHELL ================= */
+.auth-topbar {
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0 0;
+}
+.auth-topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+  text-decoration: none;
+}
+html[data-theme='dark'] .auth-topbar__brand { color: #e2e8f0; }
+.auth-controls { display: flex; align-items: center; gap: 0.5rem; }
+.auth-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.4rem;
+  border: 1px solid #cbd5e1;
+  background: #e2e8f0;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: filter 0.15s ease, border-color 0.15s ease;
+}
+.auth-control:hover { filter: brightness(1.05); }
+html[data-theme='dark'] .auth-control {
+  border-color: #475569;
+  background: #334155;
+  color: #e2e8f0;
+}
 .auth-shell {
   width: 100%;
   max-width: 1040px;
-  margin: 2.5rem auto 3rem;
+  margin: 1.25rem auto 3rem;
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   gap: 1.25rem;
@@ -484,9 +632,17 @@ html[data-theme='dark'] body { color: #e2e8f0; }
   .auth-shell {
     grid-template-columns: 1fr;
     max-width: 520px;
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
   .auth-aside { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-loading span { animation: none; opacity: 0.7; }
+  .auth-input,
+  .auth-submit,
+  .auth-control,
+  .auth-eye,
+  .auth-link { transition: none; }
 }
 
 /* ================= ADMIN ================= */

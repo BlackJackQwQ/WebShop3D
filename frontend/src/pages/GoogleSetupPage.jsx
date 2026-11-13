@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -6,42 +6,51 @@ import { useAuth } from '../auth/AuthContext';
 import AuthField from '../components/auth/AuthField';
 import AuthNotice from '../components/auth/AuthNotice';
 import AuthShell from '../components/auth/AuthShell';
-import { localizeErrors, validateSignup } from '../auth/validation';
+import PasswordStrength from '../components/auth/PasswordStrength';
+import { validateSignup } from '../auth/validation';
+import { authErrorToKey, fieldErrorsToKeys } from '../auth/errors';
 
 export default function GoogleSetupPage() {
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const { user, refresh } = useAuth();
+  const { user, ready, updateUsername, updatePassword } = useAuth();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) { setLoading(false); return; }
-    if (refresh) {
-      refresh().finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [user, refresh]);
-
-  const [form, setForm] = useState({
-    username: user?.username || '',
-    password: '',
-    confirm: '',
-  });
+  const [form, setForm] = useState({ username: '', password: '', confirm: '' });
   const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState({ type: 'info', text: t('googleSetup.notice') });
+  const [notice, setNotice] = useState({ type: 'info', key: 'googleSetup.notice' });
   const [status, setStatus] = useState('idle');
 
+  const usernameRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
+  const fieldRefs = { username: usernameRef, password: passwordRef, confirm: confirmRef };
+
+  useEffect(() => {
+    if (!user?.username) return;
+    setForm(current => (current.username ? current : { ...current, username: user.username }));
+  }, [user?.username]);
+
+  const focusFirstError = (keys) => {
+    const first = keys.find(key => fieldRefs[key]?.current);
+    fieldRefs[first]?.current?.focus();
+  };
+
   const setField = (key) => (e) => {
-    const v = e.target.value;
-    setForm(f => ({ ...f, [key]: v }));
-    setErrors(prev => ({ ...prev, [key]: undefined, ...(key === 'password' ? { confirm: undefined } : {}) }));
+    const value = e.target.value;
+    setForm(f => ({ ...f, [key]: value }));
+    setNotice(null);
+    setErrors(prev => ({
+      ...prev,
+      [key]: undefined,
+      ...(key === 'password' ? { confirm: undefined } : {}),
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     const found = validateSignup({
       username: form.username,
       email: user?.email || '',
@@ -50,39 +59,35 @@ export default function GoogleSetupPage() {
       password: form.password,
       confirm: form.confirm,
     });
-    setErrors(localizeErrors(found, t));
 
-    if (Object.keys(found).length > 0) {
-      setNotice({ type: 'error', text: t('auth.pleaseFix') });
+    setErrors(found);
+
+    if (Object.keys(found).length) {
+      setNotice({ type: 'error', key: 'auth.pleaseFix' });
+      focusFirstError(Object.keys(found));
       return;
     }
 
     setStatus('submitting');
+    setNotice(null);
+
     try {
-      // Update username first
-      await fetch('/api/auth/update-username', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: form.username.trim() }),
+      await updateUsername({ username: form.username.trim() });
+      await updatePassword({
+        newPassword: form.password,
+        confirmPassword: form.confirm,
       });
-
-      // Update password
-      await fetch('/api/auth/update-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: form.password, confirm: form.confirm }),
-      });
-
-      await refresh();
       navigate('/', { replace: true });
     } catch (err) {
       setStatus('idle');
-      setNotice({ type: 'error', text: err.message || t('googleSetup.failed') });
-      if (err.fields) setErrors(err.fields);
+      const fieldKeys = fieldErrorsToKeys(err.fields);
+      setErrors(fieldKeys);
+      if (Object.keys(fieldKeys).length) focusFirstError(Object.keys(fieldKeys));
+      setNotice({ type: 'error', key: authErrorToKey(err, 'setup') });
     }
   };
 
-  if (loading) {
+  if (!ready) {
     return (
       <AuthShell
         title={t('googleSetup.signingIn')}
@@ -103,15 +108,42 @@ export default function GoogleSetupPage() {
         subtitle={t('googleSetup.signInFirst')}
         eyebrow={t('googleSetup.google')}
         footer={
-          <Link to="/login" style={{ color: isDark ? '#38bdf8' : '#0ea5e9', fontWeight: 600, fontSize: '0.9rem' }}>
-            {t('googleSetup.backToLogin')}
-          </Link>
+          <div className="auth-footer-actions">
+            <Link to="/login" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+              {t('googleSetup.backToLogin')}
+            </Link>
+          </div>
         }
       >
         <AuthNotice type="info">{t('googleSetup.info')}</AuthNotice>
       </AuthShell>
     );
   }
+
+  if (user.has_password) {
+    return (
+      <AuthShell
+        title={t('googleSetup.alreadySetUp')}
+        subtitle={t('googleSetup.alreadySetUpBody')}
+        eyebrow={t('googleSetup.eyebrow')}
+        asideTitle={t('googleSetup.asideTitle')}
+        footer={
+          <div className="auth-footer-actions">
+            <Link to="/" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+              {t('googleSetup.goHome')}
+            </Link>
+            <Link to="/profile#security" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+              {t('auth.openSecurity')}
+            </Link>
+          </div>
+        }
+      >
+        <AuthNotice type="info">{t('googleSetup.alreadySetUpBody')}</AuthNotice>
+      </AuthShell>
+    );
+  }
+
+  const submitting = status === 'submitting';
 
   return (
     <AuthShell
@@ -120,9 +152,9 @@ export default function GoogleSetupPage() {
       eyebrow={t('googleSetup.eyebrow')}
       asideTitle={t('googleSetup.asideTitle')}
     >
-      {notice && <AuthNotice type={notice.type}>{notice.text}</AuthNotice>}
+      {notice && <AuthNotice type={notice.type}>{t(notice.key, notice.vars)}</AuthNotice>}
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate aria-busy={submitting}>
         <AuthField
           id="setup-username"
           label={t('googleSetup.username')}
@@ -131,9 +163,13 @@ export default function GoogleSetupPage() {
           onChange={setField('username')}
           placeholder={t('auth.usernamePlaceholder')}
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           maxLength={50}
-          error={errors.username}
-          disabled={status === 'submitting'}
+          hint={t('validation.usernameRule')}
+          error={errors.username ? t(errors.username) : undefined}
+          disabled={submitting}
+          inputRef={usernameRef}
         />
 
         <AuthField
@@ -144,9 +180,11 @@ export default function GoogleSetupPage() {
           onChange={setField('password')}
           placeholder={t('auth.passwordHint')}
           autoComplete="new-password"
-          error={errors.password}
-          disabled={status === 'submitting'}
+          error={errors.password ? t(errors.password) : undefined}
+          disabled={submitting}
+          inputRef={passwordRef}
         />
+        <PasswordStrength password={form.password} />
 
         <AuthField
           id="setup-confirm"
@@ -156,17 +194,18 @@ export default function GoogleSetupPage() {
           onChange={setField('confirm')}
           placeholder={t('auth.confirmPlaceholder')}
           autoComplete="new-password"
-          error={errors.confirm}
-          disabled={status === 'submitting'}
+          error={errors.confirm ? t(errors.confirm) : undefined}
+          disabled={submitting}
+          inputRef={confirmRef}
         />
 
         <button
           type="submit"
-          className="btn-primary"
-          disabled={status === 'submitting'}
-          style={{ width: '100%', padding: '0.8rem', fontSize: '1rem', borderRadius: '0.5rem', cursor: status === 'submitting' ? 'progress' : 'pointer' }}
+          className="auth-submit btn-primary"
+          disabled={submitting}
+          style={{ width: '100%' }}
         >
-          {status === 'submitting' ? t('common.saving') : t('googleSetup.completeSetup')}
+          {submitting ? t('common.saving') : t('googleSetup.completeSetup')}
         </button>
       </form>
     </AuthShell>

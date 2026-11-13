@@ -42,6 +42,8 @@ export const authApi = {
   login: (payload) => request('/auth/login', { method: 'POST', body: payload }),
   logout: () => request('/auth/logout', { method: 'POST' }),
   me: () => request('/auth/me'),
+  updatePassword: (payload) => request('/auth/update-password', { method: 'POST', body: payload }),
+  updateUsername: (payload) => request('/auth/update-username', { method: 'POST', body: payload }),
 };
 
 export const productApi = {

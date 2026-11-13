@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -7,7 +7,8 @@ import AuthField from '../components/auth/AuthField';
 import AuthNotice from '../components/auth/AuthNotice';
 import AuthShell from '../components/auth/AuthShell';
 import PasswordStrength from '../components/auth/PasswordStrength';
-import { localizeErrors, validateSignup } from '../auth/validation';
+import { validateSignup } from '../auth/validation';
+import { authErrorToKey, fieldErrorsToKeys } from '../auth/errors';
 
 const EMPTY_FORM = {
   first_name: '',
@@ -21,7 +22,7 @@ const EMPTY_FORM = {
 export default function SignUpPage() {
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const { register } = useAuth();
+  const { user, ready, register } = useAuth();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
 
@@ -29,6 +30,31 @@ export default function SignUpPage() {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [status, setStatus] = useState('idle');
+
+  const firstNameRef = useRef(null);
+  const lastNameRef = useRef(null);
+  const usernameRef = useRef(null);
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
+
+  const fieldRefs = {
+    first_name: firstNameRef,
+    last_name: lastNameRef,
+    username: usernameRef,
+    email: emailRef,
+    password: passwordRef,
+    confirm: confirmRef,
+  };
+
+  useEffect(() => {
+    if (ready && user) navigate('/', { replace: true });
+  }, [ready, user, navigate]);
+
+  const focusFirstError = (keys) => {
+    const first = keys.find(key => fieldRefs[key]?.current);
+    fieldRefs[first]?.current?.focus();
+  };
 
   const set = (key) => (e) => {
     const { value } = e.target;
@@ -43,10 +69,12 @@ export default function SignUpPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const found = validateSignup(form);
-    setErrors(localizeErrors(found, t));
+
+    setErrors(found);
 
     if (Object.keys(found).length) {
-      setNotice({ type: 'error', text: t('auth.pleaseFix') });
+      setNotice({ type: 'error', key: 'auth.pleaseFix' });
+      focusFirstError(Object.keys(found));
       return;
     }
 
@@ -64,10 +92,14 @@ export default function SignUpPage() {
       navigate('/', { replace: true });
     } catch (err) {
       setStatus('idle');
-      if (err.fields) setErrors(err.fields);
-      setNotice({ type: 'error', text: err.message });
+      const fieldKeys = fieldErrorsToKeys(err.fields);
+      setErrors(fieldKeys);
+      if (Object.keys(fieldKeys).length) focusFirstError(Object.keys(fieldKeys));
+      setNotice({ type: 'error', key: authErrorToKey(err, 'register') });
     }
   };
+
+  const submitting = status === 'submitting';
 
   return (
     <AuthShell
@@ -76,17 +108,19 @@ export default function SignUpPage() {
       eyebrow={t('auth.newAccount')}
       asideTitle={t('auth.signupAside')}
       footer={
-        <p style={{ textAlign: 'center', margin: 0, fontSize: '0.9rem' }}>
+        <p className="auth-footer-text">
           {t('auth.alreadyHaveAccount')}{' '}
-          <Link to="/login" style={{ color: isDark ? '#38bdf8' : '#0ea5e9', fontWeight: 600 }}>
+          <Link to="/login" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
             {t('common.logIn')}
           </Link>
         </p>
       }
     >
-      {notice && <AuthNotice type={notice.type}>{notice.text}</AuthNotice>}
+      {notice && <AuthNotice type={notice.type}>{t(notice.key, notice.vars)}</AuthNotice>}
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate aria-busy={submitting}>
+        <p className="auth-section-label">{t('auth.sectionDetails')}</p>
+
         <div className="auth-row">
           <AuthField
             id="signup-first-name"
@@ -96,9 +130,11 @@ export default function SignUpPage() {
             onChange={set('first_name')}
             placeholder={t('auth.firstNamePlaceholder')}
             autoComplete="given-name"
+            autoCapitalize="words"
             maxLength={50}
-            error={errors.first_name}
-            disabled={status === 'submitting'}
+            error={errors.first_name ? t(errors.first_name) : undefined}
+            disabled={submitting}
+            inputRef={firstNameRef}
           />
 
           <AuthField
@@ -109,9 +145,11 @@ export default function SignUpPage() {
             onChange={set('last_name')}
             placeholder={t('auth.lastNamePlaceholder')}
             autoComplete="family-name"
+            autoCapitalize="words"
             maxLength={50}
-            error={errors.last_name}
-            disabled={status === 'submitting'}
+            error={errors.last_name ? t(errors.last_name) : undefined}
+            disabled={submitting}
+            inputRef={lastNameRef}
           />
         </div>
 
@@ -123,10 +161,13 @@ export default function SignUpPage() {
           onChange={set('username')}
           placeholder={t('auth.usernamePlaceholder')}
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           maxLength={50}
-          hint={t('auth.passwordRule')}
-          error={errors.username}
-          disabled={status === 'submitting'}
+          hint={t('validation.usernameRule')}
+          error={errors.username ? t(errors.username) : undefined}
+          disabled={submitting}
+          inputRef={usernameRef}
         />
 
         <AuthField
@@ -138,10 +179,15 @@ export default function SignUpPage() {
           placeholder={t('auth.emailPlaceholder')}
           autoComplete="email"
           inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
           maxLength={100}
-          error={errors.email}
-          disabled={status === 'submitting'}
+          error={errors.email ? t(errors.email) : undefined}
+          disabled={submitting}
+          inputRef={emailRef}
         />
+
+        <p className="auth-section-label">{t('auth.sectionSecurity')}</p>
 
         <AuthField
           id="signup-password"
@@ -151,8 +197,9 @@ export default function SignUpPage() {
           onChange={set('password')}
           placeholder={t('auth.passwordHint')}
           autoComplete="new-password"
-          error={errors.password}
-          disabled={status === 'submitting'}
+          error={errors.password ? t(errors.password) : undefined}
+          disabled={submitting}
+          inputRef={passwordRef}
         />
         <PasswordStrength password={form.password} />
 
@@ -164,17 +211,18 @@ export default function SignUpPage() {
           onChange={set('confirm')}
           placeholder={t('auth.confirmPlaceholder')}
           autoComplete="new-password"
-          error={errors.confirm}
-          disabled={status === 'submitting'}
+          error={errors.confirm ? t(errors.confirm) : undefined}
+          disabled={submitting}
+          inputRef={confirmRef}
         />
 
         <button
           type="submit"
           className="auth-submit btn-primary"
-          disabled={status === 'submitting'}
-          style={{ width: '100%', padding: '0.8rem', fontSize: '1rem', borderRadius: '0.5rem' }}
+          disabled={submitting}
+          style={{ width: '100%' }}
         >
-          {status === 'submitting' ? t('auth.creatingAccount') : t('common.signUp')}
+          {submitting ? t('auth.creatingAccount') : t('common.signUp')}
         </button>
       </form>
     </AuthShell>

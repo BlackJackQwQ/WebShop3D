@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -6,12 +6,13 @@ import { useAuth } from '../auth/AuthContext';
 import AuthField from '../components/auth/AuthField';
 import AuthNotice from '../components/auth/AuthNotice';
 import AuthShell from '../components/auth/AuthShell';
-import { localizeErrors, validateLogin } from '../auth/validation';
+import { validateLogin } from '../auth/validation';
+import { authErrorToKey, fieldErrorsToKeys } from '../auth/errors';
 
 export default function LoginPage() {
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const { login } = useAuth();
+  const { user, ready, login } = useAuth();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
 
@@ -20,6 +21,19 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [status, setStatus] = useState('idle');
+
+  const identifierRef = useRef(null);
+  const passwordRef = useRef(null);
+  const fieldRefs = { identifier: identifierRef, password: passwordRef };
+
+  useEffect(() => {
+    if (ready && user) navigate('/', { replace: true });
+  }, [ready, user, navigate]);
+
+  const focusFirstError = (keys) => {
+    const first = keys.find(key => fieldRefs[key]?.current);
+    fieldRefs[first]?.current?.focus();
+  };
 
   const set = (key) => (e) => {
     const { value } = e.target;
@@ -31,10 +45,12 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const found = validateLogin(form);
-    setErrors(localizeErrors(found, t));
+
+    setErrors(found);
 
     if (Object.keys(found).length) {
-      setNotice({ type: 'error', text: t('auth.pleaseFix') });
+      setNotice({ type: 'error', key: 'auth.pleaseFix' });
+      focusFirstError(Object.keys(found));
       return;
     }
 
@@ -50,10 +66,14 @@ export default function LoginPage() {
       navigate('/', { replace: true });
     } catch (err) {
       setStatus('idle');
-      if (err.fields) setErrors(err.fields);
-      setNotice({ type: 'error', text: err.message });
+      const fieldKeys = fieldErrorsToKeys(err.fields);
+      setErrors(fieldKeys);
+      if (Object.keys(fieldKeys).length) focusFirstError(Object.keys(fieldKeys));
+      setNotice({ type: 'error', key: authErrorToKey(err, 'login') });
     }
   };
+
+  const submitting = status === 'submitting';
 
   return (
     <AuthShell
@@ -61,17 +81,17 @@ export default function LoginPage() {
       subtitle={t('auth.loginSubtitle')}
       eyebrow={t('auth.account')}
       footer={
-        <p style={{ textAlign: 'center', margin: 0, fontSize: '0.9rem' }}>
+        <p className="auth-footer-text">
           {t('auth.dontHaveAccount')}{' '}
-          <Link to="/signup" style={{ color: isDark ? '#38bdf8' : '#0ea5e9', fontWeight: 600 }}>
+          <Link to="/signup" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
             {t('common.signUp')}
           </Link>
         </p>
       }
     >
-      {notice && <AuthNotice type={notice.type}>{notice.text}</AuthNotice>}
+      {notice && <AuthNotice type={notice.type}>{t(notice.key, notice.vars)}</AuthNotice>}
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate aria-busy={submitting}>
         <AuthField
           id="login-identifier"
           label={t('auth.usernameOrEmail')}
@@ -80,9 +100,13 @@ export default function LoginPage() {
           onChange={set('identifier')}
           placeholder={t('auth.emailPlaceholder')}
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="next"
           maxLength={100}
-          error={errors.identifier}
-          disabled={status === 'submitting'}
+          error={errors.identifier ? t(errors.identifier) : undefined}
+          disabled={submitting}
+          inputRef={identifierRef}
         />
 
         <AuthField
@@ -93,31 +117,14 @@ export default function LoginPage() {
           onChange={set('password')}
           placeholder={t('auth.passwordPlaceholder')}
           autoComplete="current-password"
-          error={errors.password}
-          disabled={status === 'submitting'}
+          enterKeyHint="go"
+          error={errors.password ? t(errors.password) : undefined}
+          disabled={submitting}
+          inputRef={passwordRef}
         />
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
-            flexWrap: 'wrap',
-            margin: '0.25rem 0 1.1rem',
-          }}
-        >
-          <label
-            htmlFor="login-remember"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              fontSize: '0.82rem',
-              color: isDark ? '#cbd5e1' : '#475569',
-              cursor: 'pointer',
-            }}
-          >
+        <div className="auth-options">
+          <label htmlFor="login-remember" className="auth-remember">
             <input
               id="login-remember"
               type="checkbox"
@@ -128,44 +135,18 @@ export default function LoginPage() {
             {t('auth.rememberMe')}
           </label>
 
-          <button
-            type="button"
-            className="auth-link"
-            onClick={() =>
-              setNotice({
-                type: 'info',
-                text: t('auth.resetUnavailable'),
-              })
-            }
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              color: isDark ? '#38bdf8' : '#0ea5e9',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-          >
+          <Link to="/forgot-password" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
             {t('auth.forgotPassword')}
-          </button>
+          </Link>
         </div>
 
         <button
           type="submit"
-          className="btn-primary"
-          disabled={status === 'submitting'}
-          style={{
-            width: '100%',
-            opacity: status === 'submitting' ? 0.7 : 1,
-            cursor: status === 'submitting' ? 'progress' : 'pointer',
-            fontSize: '1rem',
-            padding: '0.8rem',
-            borderRadius: '0.5rem',
-          }}
+          className="auth-submit btn-primary"
+          disabled={submitting}
+          style={{ width: '100%' }}
         >
-          {status === 'submitting' ? t('auth.loggingIn') : t('common.logIn')}
+          {submitting ? t('auth.loggingIn') : t('common.logIn')}
         </button>
       </form>
     </AuthShell>

@@ -1,6 +1,6 @@
 # WebShop3D — Page & Feature Overview
 
-> Last updated: November 12, 2026
+> Last updated: November 13, 2026
 > Frontend: React 18 + Vite · Backend: PHP 8.2 + MySQL · Repo: `BlackJackQwQ/WebShop3D`
 
 ---
@@ -9,8 +9,8 @@
 
 | Item | Count |
 |---|---|
-| Page components | 11 |
-| Routes (including alias) | 12 |
+| Page components | 12 |
+| Routes (including alias) | 13 |
 | Roles | 3 (`user`, `admin`, `owner`) |
 | API routes | 15 |
 | Database tables used | 3 (`accounts`, `products`, `newsletter_subscribers`) |
@@ -27,6 +27,7 @@
 | `/cart` | `CartPage` | Public | Full cart review and quantity editing |
 | `/login` | `LoginPage` | Public | Sign in |
 | `/signup` | `SignUpPage` | Public | Create an account |
+| `/forgot-password` | `ForgotPasswordPage` | Public | Password-recovery guidance |
 | `/google-setup` | `GoogleSetupPage` | Signed-in Google user | Finish username/password setup |
 | `/profile` | `ProfilePage` | Any account | Account dashboard |
 | `/history` | `HistoryPage` | Any account | Order and activity history |
@@ -118,55 +119,79 @@
 
 ### 5. Login — `/login`
 
-**Layout:** `AuthShell` — brand/benefits rail + form card.
+**Layout:** Focused `AuthShell` — compact top bar with brand, language and theme controls, then a benefits rail + form card. `PrimaryNav` and `SecondaryNav` are hidden on this route.
 
 **What it has**
-- Username or email field
-- Password field
+- Username or email field with autocomplete and enter-key hint
+- Password field with show/hide toggle and Caps Lock warning
 - “Remember me” checkbox (on by default)
-- “Forgot password?” button (shows a notice that mail is not connected)
-- Inline validation and API error messages
-- Submit loading state
+- “Forgot password?” link to `/forgot-password`
+- Inline validation shown under the field and a summary error notice
+- Backend errors mapped onto translated messages (bad credentials, deactivated account, network failure)
+- Focus moves to the first invalid field after a failed submit
+- Submit loading state with `aria-busy`
 - Link to Sign Up
+- Redirects to `/` when already signed in
 
 **Data source:** Real API — `POST /api/auth/login`, then redirects to `/`.
 
 ---
 
-### 6. Sign Up — `/signup`
+### 6. Forgot Password — `/forgot-password`
 
-**Layout:** `AuthShell` — brand/benefits rail + registration form.
+**Layout:** Focused `AuthShell` — benefits rail + informational card.
 
 **What it has**
-- First name, last name
-- Username
+- Honest notice that automatic reset emails are not available because no mail backend is connected
+- Numbered steps for recovering access through the working flows
+- Signed-in users get a direct link to Profile → Security
+- Guests get a link back to Log In and a link back to the store
+- No email input and no submit button, because there is no reset-token backend
+
+**Data source:** None — static guidance only. Real password changes happen in Profile → Security (`/profile#security`) or Google Setup.
+
+---
+
+### 7. Sign Up — `/signup`
+
+**Layout:** Focused `AuthShell` — registration form split into “Your details” and “Security” groups.
+
+**What it has**
+- First name, last name in a responsive two-column row
+- Username with format hint
 - Email
-- Password + confirm password
-- Password strength meter
-- Inline field validation
-- Submit loading state
+- Password with show/hide toggle, strength meter and live requirements checklist
+- Confirm password with Caps Lock warning
+- Inline validation plus a summary error notice
+- Backend errors mapped onto translated messages (duplicate account, validation failures, network failure)
+- Focus moves to the first invalid field after a failed submit
+- Submit loading state with `aria-busy`
 - Link to Log In
+- Redirects to `/` when already signed in
 
 **Data source:** Real API — `POST /api/auth/register`, then redirects to `/`.
 
 ---
 
-### 7. Google Setup — `/google-setup`
+### 8. Google Setup — `/google-setup`
 
-**Layout:** `AuthShell` with three states: loading, setup required, and setup form.
+**Layout:** Focused `AuthShell` with four states: loading, setup required, already set up, and setup form.
 
 **What it has**
-- Session check with loading animation
+- Session check with a loading animation
 - “Setup required” state when not signed in
-- Username, password, and confirm-password form
+- “Account already set up” state when `has_password` is true, with links to the storefront and Profile → Security
+- Username, password, and confirm-password form with strength meter and requirements checklist
+- Username pre-filled from the signed-in account
 - Calls `POST /api/auth/update-username` and `POST /api/auth/update-password`
+- Mapped backend errors, first-invalid-field focus, and translated notices
 - Redirects home after completion
 
-**Note:** The Google button component exists (`GoogleAuthButton`), but it is not connected to Login/Sign Up yet.
+**Note:** The Google button component exists (`GoogleAuthButton`), but it is not connected to Login/Sign Up yet and no Google client ID is configured.
 
 ---
 
-### 8. Profile — `/profile`
+### 9. Profile — `/profile`
 
 **Layout:** `PageShell` wide → left rail + main dashboard column.
 
@@ -181,7 +206,7 @@
 - Orders list (name, date, order ID, status, price)
 - Wishlist
 - Addresses (Home, Office)
-- Security form — change password
+- Security panel — real change-password form with current password (hidden for Google-only accounts), strength meter, requirements checklist, inline validation and translated success/error notices
 - Preferences toggles (email, receipts, promotions, stock alerts)
 - Danger zone — log out
 
@@ -189,7 +214,7 @@
 
 ---
 
-### 9. History — `/history`
+### 10. History — `/history`
 
 **Layout:** `PageShell` + summary strip + filter toolbar + activity table.
 
@@ -204,7 +229,7 @@
 
 ---
 
-### 10. Admin / Owner Workspace — `/admin` and `/owner`
+### 11. Admin / Owner Workspace — `/admin` and `/owner`
 
 **Layout:** `PageShell` wide with role chip → sidebar section nav + active panel.
 
@@ -246,7 +271,7 @@ Built from `buildWorkspacePlan(role)`.
 
 ---
 
-### 11. 404 — `*`
+### 12. 404 — `*`
 
 **Layout:** `PageShell` + centered card.
 
@@ -263,8 +288,8 @@ Built from `buildWorkspacePlan(role)`.
 | Component | Role |
 |---|---|
 | `PageShell` | Standard page header (`eyebrow`, `title`, `subtitle`, `actions`) + content wrapper |
-| `AuthShell` | Two-column authentication layout |
-| `PrimaryNav` | Logo, search, catalog dropdown, live cart badge, language toggle, theme toggle, user menu |
+| `AuthShell` | Focused two-column authentication layout with brand, language and theme controls, benefits rail and footer slot |
+| `PrimaryNav` | Logo, search, catalog dropdown, live cart badge, language toggle, theme toggle, user menu (hidden on focused auth routes) |
 | `SecondaryNav` | Catalog / New Arrivals / Best Sellers (now link to catalog sort views) |
 | `SiteFooter` | Footer links and copyright |
 | `CartProvider` / `useCart` | Cart state persisted to `localStorage`, live count and subtotal |
@@ -281,15 +306,15 @@ Built from `buildWorkspacePlan(role)`.
 | `PromoBanner` | Mid-page campaign banner |
 | `RecentlyViewed` | Personal rail backed by `localStorage`, with a Clear action |
 | `NewsletterCta` | Email capture backed by the newsletter API |
-| `AuthField` | Labelled form input with error state |
+| `AuthField` | Labelled form input with hint, error state, password reveal toggle, Caps Lock warning, ref and autocomplete passthrough |
 | `AuthNotice` | Success / error / info message |
 | `AuthDivider` | Divider used in auth forms |
-| `PasswordStrength` | Password strength indicator |
+| `PasswordStrength` | Password strength indicator with a live requirements checklist |
 | `GoogleAuthButton` | Google sign-in button (not wired yet) |
 
 **Theme:** Persistent light/dark toggle via `ThemeContext`.
 
-**Language:** English and Vietnamese are supported in both themes. `LanguageProvider` (`frontend/src/i18n/LanguageContext.jsx`) exposes `t()`, `categoryLabel()`, `roleLabel()`, persists the choice to `localStorage`, defaults from the browser locale, and updates `<html lang>`. The toggle sits in `PrimaryNav` beside the theme toggle. Dictionaries live in `frontend/src/i18n/translations.js`. Prices use `Intl.NumberFormat` with the active locale (`en-US` / `vi-VN`) but remain USD. Catalogue product names and descriptions stay in their source language; categories, roles, validation messages and all UI copy are translated.
+**Language:** English and Vietnamese are supported in both themes. `LanguageProvider` (`frontend/src/i18n/LanguageContext.jsx`) exposes `t()`, `categoryLabel()`, `roleLabel()`, persists the choice to `localStorage`, defaults from the browser locale, and updates `<html lang>`. The toggle sits in `PrimaryNav` beside the theme toggle, and in the `AuthShell` top bar on focused auth routes. Dictionaries live in `frontend/src/i18n/translations.js`. Prices use `Intl.NumberFormat` with the active locale (`en-US` / `vi-VN`) but remain USD. Catalogue product names and descriptions stay in their source language; categories, roles, validation messages and all UI copy are translated.
 
 **Responsive:** Mobile, tablet, and desktop breakpoints across navigation, grids, tables, profile, workspace, auth, and 404 layouts.
 
@@ -305,6 +330,7 @@ Built from `buildWorkspacePlan(role)`.
 | `/cart` | ✅ | ✅ | ✅ | ✅ |
 | `/login` | ✅ | ✅ | ✅ | ✅ |
 | `/signup` | ✅ | ✅ | ✅ | ✅ |
+| `/forgot-password` | ✅ | ✅ | ✅ | ✅ |
 | `/google-setup` | ❌ | ✅ | ✅ | ✅ |
 | `/profile` | ❌ | ✅ | ✅ | ✅ |
 | `/history` | ❌ | ✅ | ✅ | ✅ |
@@ -321,7 +347,7 @@ Built from `buildWorkspacePlan(role)`.
 | POST | `/api/auth/register` | Public | Create account |
 | POST | `/api/auth/login` | Public | Sign in |
 | POST | `/api/auth/logout` | Any | Sign out |
-| GET | `/api/auth/me` | Any | Current session user |
+| GET | `/api/auth/me` | Any | Current session user, including a `has_password` flag (no hash is exposed) |
 | POST | `/api/auth/update-password` | Any | Change password |
 | POST | `/api/auth/update-username` | Any | Change username |
 | POST | `/api/auth/google` | Public | Google account sign-in/creation |

@@ -71,6 +71,17 @@ export function localizeErrors(errors, t) {
   return next;
 }
 
+export function passwordRequirements(password = '') {
+  const length = password.length >= 8;
+  const letterNumber = /[A-Za-z]/.test(password) && /\d/.test(password);
+
+  return {
+    length,
+    letterNumber,
+    valid: length && letterNumber,
+  };
+}
+
 const STRENGTH_KEYS = [
   'auth.strength.veryWeak',
   'auth.strength.weak',

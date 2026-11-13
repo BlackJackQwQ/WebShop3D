@@ -14,19 +14,35 @@ export default function AuthField({
   autoComplete,
   maxLength,
   inputMode,
+  autoCapitalize,
+  spellCheck,
+  enterKeyHint,
   disabled,
+  inputRef,
 }) {
   const { theme } = useTheme();
   const { t } = useLanguage();
   const isDark = theme === 'dark';
   const [revealed, setRevealed] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
 
   const isPassword = type === 'password';
   const inputType = isPassword && revealed ? 'text' : type;
-  const messageId = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  const showCaps = isPassword && capsLock;
+
+  const describedBy = [
+    error ? `${id}-error` : hint ? `${id}-hint` : null,
+    showCaps ? `${id}-caps` : null,
+  ].filter(Boolean).join(' ');
+
+  const trackCapsLock = (event) => {
+    if (typeof event.getModifierState === 'function') {
+      setCapsLock(event.getModifierState('CapsLock'));
+    }
+  };
 
   return (
-    <div style={{ marginBottom: '0.9rem' }}>
+    <div className="auth-field">
       <label
         htmlFor={id}
         style={{
@@ -42,18 +58,25 @@ export default function AuthField({
 
       <div style={{ position: 'relative', display: 'flex' }}>
         <input
+          ref={inputRef}
           id={id}
           name={id}
           type={inputType}
           value={value}
           onChange={onChange}
+          onKeyDown={trackCapsLock}
+          onKeyUp={trackCapsLock}
+          onBlur={() => setCapsLock(false)}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          autoCapitalize={autoCapitalize}
+          spellCheck={spellCheck}
+          enterKeyHint={enterKeyHint}
           maxLength={maxLength}
           inputMode={inputMode}
           disabled={disabled}
           aria-invalid={error ? 'true' : 'false'}
-          aria-describedby={messageId}
+          aria-describedby={describedBy || undefined}
           className={`auth-input${error ? ' auth-input--error' : ''}`}
           style={{
             width: '100%',
@@ -101,21 +124,20 @@ export default function AuthField({
       </div>
 
       {error ? (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: isDark ? '#f87171' : '#dc2626', lineHeight: 1.35 }}
-        >
+        <p id={`${id}-error`} role="alert" className="auth-error">
           {error}
         </p>
       ) : hint ? (
-        <p
-          id={`${id}-hint`}
-          style={{ margin: '0.35rem 0 0', fontSize: '0.75rem', color: '#64748b', lineHeight: 1.35 }}
-        >
+        <p id={`${id}-hint`} className="auth-hint">
           {hint}
         </p>
       ) : null}
+
+      {showCaps && (
+        <p id={`${id}-caps`} className="auth-caps" aria-live="polite">
+          {t('auth.capsLockOn')}
+        </p>
+      )}
     </div>
   );
 }

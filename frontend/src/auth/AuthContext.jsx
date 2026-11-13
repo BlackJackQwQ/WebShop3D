@@ -56,27 +56,23 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const updateUsername = useCallback(async (payload) => {
+    await authApi.updateUsername(payload);
+    await refresh();
+  }, [refresh]);
+
   const updatePassword = useCallback(async ({ currentPassword, newPassword, confirmPassword } = {}) => {
-    const res = await fetch('/api/auth/update-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        current_password: currentPassword ?? '',
-        password: newPassword ?? '',
-        confirm: confirmPassword ?? newPassword ?? '',
-      }),
+    await authApi.updatePassword({
+      current_password: currentPassword ?? '',
+      password: newPassword ?? '',
+      confirm: confirmPassword ?? newPassword ?? '',
     });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      throw new Error(data?.error?.message || 'Failed to update password');
-    }
     await refresh();
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ user, ready, login, register, logout, refresh, updatePassword }),
-    [user, ready, login, register, logout, refresh, updatePassword]
+    () => ({ user, ready, login, register, logout, refresh, updateUsername, updatePassword }),
+    [user, ready, login, register, logout, refresh, updateUsername, updatePassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

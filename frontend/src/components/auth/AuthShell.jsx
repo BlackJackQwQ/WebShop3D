@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -7,11 +8,13 @@ export default function AuthShell({
   eyebrow,
   asideTitle,
   asidePoints,
+  asideFooter,
   children,
   footer,
+  showChrome = true,
 }) {
-  const { theme } = useTheme();
-  const { t } = useLanguage();
+  const { theme, toggle } = useTheme();
+  const { t, language, toggleLanguage, currentLanguage } = useLanguage();
   const isDark = theme === 'dark';
 
   const points = asidePoints || [
@@ -26,6 +29,37 @@ export default function AuthShell({
 
   return (
     <main className="auth-page">
+      {showChrome && (
+        <header className="auth-topbar">
+          <Link to="/" className="auth-topbar__brand" aria-label={t('nav.home')}>
+            <img src="/Logo.png" alt="" style={{ height: '2rem', width: 'auto' }} />
+            <span>WebShop3D</span>
+          </Link>
+
+          <div className="auth-controls">
+            <button
+              type="button"
+              className="auth-control"
+              onClick={toggleLanguage}
+              aria-label={language === 'en' ? t('nav.switchToVietnamese') : t('nav.switchToEnglish')}
+              title={language === 'en' ? t('nav.switchToVietnamese') : t('nav.switchToEnglish')}
+            >
+              <span aria-hidden="true">🌐</span>
+              <span>{currentLanguage.short}</span>
+            </button>
+            <button
+              type="button"
+              className="auth-control"
+              onClick={toggle}
+              aria-label={t('nav.toggleTheme')}
+              title={t('nav.toggleTheme')}
+            >
+              {theme === 'light' ? '🌙' : '☀️'}
+            </button>
+          </div>
+        </header>
+      )}
+
       <div className="auth-shell">
         <aside
           className="auth-aside"
@@ -35,11 +69,6 @@ export default function AuthShell({
             color: fg,
           }}
         >
-          <div className="auth-brand">
-            <img src="/Logo.png" alt="" style={{ height: '2rem', width: 'auto' }} />
-            <strong style={{ fontSize: '1.15rem' }}>WebShop3D</strong>
-          </div>
-
           <div className="auth-aside-body">
             <h2 style={{ margin: '0 0 1rem', fontSize: '1.5rem', lineHeight: 1.25, letterSpacing: '-0.02em' }}>
               {asideTitle || t('auth.asideTitle')}
@@ -65,7 +94,7 @@ export default function AuthShell({
           </div>
 
           <p style={{ margin: 0, fontSize: '0.78rem', color: muted }}>
-            {t('auth.asideFooter')}
+            {asideFooter || t('auth.asideFooter')}
           </p>
         </aside>
 

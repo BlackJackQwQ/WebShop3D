@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import PageShell from '../components/layout/PageShell';
+import AuthField from '../components/auth/AuthField';
+import AuthNotice from '../components/auth/AuthNotice';
+import PasswordStrength from '../components/auth/PasswordStrength';
+import { passwordRequirements } from '../auth/validation';
+import { authErrorToKey, fieldErrorsToKeys } from '../auth/errors';
 
 const ORDERS = [
   { n: 'Wireless Headphones', d: 'Oct 24, 2025', id: '#ORD-001', statusKey: 'profile.delivered', p: '$189.99' },
@@ -57,7 +62,13 @@ export default function ProfilePage() {
   const insetBg = isDark ? '#0f172a' : '#f8fafc';
 
   const [pwd, setPwd] = useState({ current: '', new: '', confirm: '', submitting: false });
-  const [notice, setNotice] = useState({ msg: '', ok: true });
+  const [pwdErrors, setPwdErrors] = useState({});
+  const [notice, setNotice] = useState(null);
+
+  const currentPwdRef = useRef(null);
+  const newPwdRef = useRef(null);
+  const confirmPwdRef = useRef(null);
+  const hasPassword = user?.has_password === true;
 
   const panel = (id, title, body, style = {}) => (
     <section
@@ -86,41 +97,80 @@ export default function ProfilePage() {
     </section>
   );
 
-  const handlePasswordChange = async () => {
-    if (pwd.new !== pwd.confirm) {
-      setNotice({ msg: t('profile.passwordsNoMatch'), ok: false });
-      return;
+  const passwordRefs = {
+    current: currentPwdRef,
+    new: newPwdRef,
+    confirm: confirmPwdRef,
+  };
+
+  const focusFirstPasswordError = (keys) => {
+    const first = keys.find(key => passwordRefs[key]?.current);
+    passwordRefs[first]?.current?.focus();
+  };
+
+  const setPwdField = (key) => (event) => {
+    const value = event.target.value;
+    setPwd(p => ({ ...p, [key]: value }));
+    setPwdErrors(prev => ({
+      ...prev,
+      [key]: undefined,
+      ...(key === 'new' ? { confirm: undefined } : {}),
+    }));
+    setNotice(null);
+  };
+
+  const handlePasswordChange = async (event) => {
+    event.preventDefault();
+    const found = {};
+    const requirements = passwordRequirements(pwd.new);
+
+    if (hasPassword && !pwd.current) {
+      found.current = 'validation.currentPasswordRequired';
     }
-    if (pwd.new.length < 8 || !/[A-Za-z]/.test(pwd.new) || !/\d/.test(pwd.new)) {
-      setNotice({ msg: t('profile.passwordRule'), ok: false });
+    if (!pwd.new) {
+      found.new = 'validation.createPassword';
+    } else if (!requirements.length) {
+      found.new = 'validation.min8';
+    } else if (!requirements.letterNumber) {
+      found.new = 'validation.letterAndNumber';
+    }
+    if (!pwd.confirm) {
+      found.confirm = 'validation.reenterPassword';
+    } else if (pwd.confirm !== pwd.new) {
+      found.confirm = 'validation.passwordsNoMatch';
+    }
+
+    setPwdErrors(found);
+
+    if (Object.keys(found).length) {
+      setNotice({ type: 'error', key: 'auth.pleaseFix' });
+      focusFirstPasswordError(Object.keys(found));
       return;
     }
 
     setPwd(p => ({ ...p, submitting: true }));
+    setNotice(null);
+
     try {
       await updatePassword({
         currentPassword: pwd.current,
         newPassword: pwd.new,
         confirmPassword: pwd.confirm,
       });
-      setNotice({ msg: t('profile.updated'), ok: true });
+      setNotice({ type: 'success', key: 'profile.updated' });
       setPwd({ current: '', new: '', confirm: '', submitting: false });
-    } catch (e) {
-      setNotice({ msg: e.message || t('profile.failed'), ok: false });
+      setPwdErrors({});
+    } catch (err) {
+      const fieldKeys = fieldErrorsToKeys(err.fields);
+      const renamed = {};
+      Object.entries(fieldKeys).forEach(([field, key]) => {
+        renamed[field === 'current_password' ? 'current' : field === 'password' ? 'new' : field] = key;
+      });
+      setPwdErrors(renamed);
+      if (Object.keys(renamed).length) focusFirstPasswordError(Object.keys(renamed));
+      setNotice({ type: 'error', key: authErrorToKey(err, 'update') });
       setPwd(p => ({ ...p, submitting: false }));
     }
-  };
-
-  const inputStyle = {
-    width: '100%',
-    minWidth: 0,
-    padding: '0.7rem 0.85rem',
-    borderRadius: '0.4rem',
-    border: `1px solid ${border}`,
-    background: insetBg,
-    color: fg,
-    fontSize: '0.9rem',
-    fontFamily: 'inherit',
   };
 
   const listRowStyle = {
@@ -344,63 +394,57 @@ export default function ProfilePage() {
 
   const security = (
     <div>
-      <div className="profile-form-grid">
-        <input
-          placeholder={t('profile.currentPassword')}
-          type="password"
-          value={pwd.current}
-          onChange={e => setPwd(p => ({ ...p, current: e.target.value }))}
-          style={inputStyle}
-        />
-        <input
-          placeholder={t('profile.newPassword')}
+      {notice && <AuthNotice type={notice.type}>{t(notice.key, notice.vars)}</AuthNotice>}
+
+      <form className="profile-password-form" onSubmit={handlePasswordChange} noValidate aria-busy={pwd.submitting}>
+        {hasPassword && (
+          <AuthField
+            id="profile-current-password"
+            label={t('profile.currentPassword')}
+            type="password"
+            value={pwd.current}
+            onChange={setPwdField('current')}
+            autoComplete="current-password"
+            error={pwdErrors.current ? t(pwdErrors.current) : undefined}
+            disabled={pwd.submitting}
+            inputRef={currentPwdRef}
+          />
+        )}
+
+        <AuthField
+          id="profile-new-password"
+          label={t('profile.newPassword')}
           type="password"
           value={pwd.new}
-          onChange={e => setPwd(p => ({ ...p, new: e.target.value }))}
-          style={inputStyle}
+          onChange={setPwdField('new')}
+          autoComplete="new-password"
+          error={pwdErrors.new ? t(pwdErrors.new) : undefined}
+          disabled={pwd.submitting}
+          inputRef={newPwdRef}
         />
-        <input
-          placeholder={t('profile.confirmNewPassword')}
+        <PasswordStrength password={pwd.new} />
+
+        <AuthField
+          id="profile-confirm-password"
+          label={t('profile.confirmNewPassword')}
           type="password"
           value={pwd.confirm}
-          onChange={e => setPwd(p => ({ ...p, confirm: e.target.value }))}
-          style={inputStyle}
-        />
-        <button
+          onChange={setPwdField('confirm')}
+          autoComplete="new-password"
+          error={pwdErrors.confirm ? t(pwdErrors.confirm) : undefined}
           disabled={pwd.submitting}
-          onClick={handlePasswordChange}
-          style={{
-            padding: '0.7rem 1.25rem',
-            borderRadius: '0.4rem',
-            border: 'none',
-            background: '#6366f1',
-            color: '#fff',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            fontFamily: 'inherit',
-            cursor: pwd.submitting ? 'not-allowed' : 'pointer',
-            opacity: pwd.submitting ? 0.7 : 1,
-          }}
+          inputRef={confirmPwdRef}
+        />
+
+        <button
+          type="submit"
+          className="auth-submit btn-primary"
+          disabled={pwd.submitting}
+          style={{ width: '100%' }}
         >
           {pwd.submitting ? t('common.saving') : t('common.save')}
         </button>
-      </div>
-
-      {notice.msg && (
-        <div
-          style={{
-            marginTop: '0.75rem',
-            padding: '0.6rem 0.75rem',
-            borderRadius: '0.35rem',
-            backgroundColor: notice.ok ? '#dcfce7' : '#fee2e2',
-            color: notice.ok ? '#15803d' : '#b91c1c',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-          }}
-        >
-          {notice.msg}
-        </div>
-      )}
+      </form>
 
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
         <button disabled style={{ padding: '0.4rem 0.7rem', borderRadius: '9999px', border: `1px solid ${border}`, fontSize: '0.75rem', opacity: 0.6, cursor: 'not-allowed', background: 'transparent', color: muted }}>

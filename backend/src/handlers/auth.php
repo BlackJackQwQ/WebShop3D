@@ -14,6 +14,7 @@ function map_account(array $row): array
         'profile_picture' => $row['profile_picture'],
         'role' => $row['role'],
         'is_active' => (bool) $row['is_active'],
+        'has_password' => !empty($row['password_hash']),
         'created_at' => $row['created_at'],
         'last_login' => $row['last_login'],
     ];
@@ -22,7 +23,7 @@ function map_account(array $row): array
 function fetch_account(int $id): array
 {
     $stmt = db()->prepare(
-        'SELECT id, username, email, first_name, last_name, profile_picture, role, is_active, created_at, last_login
+        'SELECT id, username, email, password_hash, first_name, last_name, profile_picture, role, is_active, created_at, last_login
          FROM accounts
          WHERE id = ?
          LIMIT 1'
