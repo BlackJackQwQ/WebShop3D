@@ -1,6 +1,6 @@
 # WebShop3D — Page & Feature Overview
 
-> Last updated: November 13, 2026
+> Last updated: November 15, 2026
 > Frontend: React 18 + Vite · Backend: PHP 8.2 + MySQL · Repo: `BlackJackQwQ/WebShop3D`
 
 ---
@@ -12,8 +12,8 @@
 | Page components | 12 |
 | Routes (including alias) | 13 |
 | Roles | 3 (`user`, `admin`, `owner`) |
-| API routes | 15 |
-| Database tables used | 3 (`accounts`, `products`, `newsletter_subscribers`) |
+| API routes | 21 |
+| Database tables used | 4 (`accounts`, `products`, `categories`, `newsletter_subscribers`) |
 
 ---
 
@@ -57,11 +57,11 @@
 - Recently viewed: personal rail driven by `localStorage`, hidden until the shopper views a product, with a Clear action
 - Newsletter signup backed by `POST /api/newsletter` with loading, success, already-subscribed and failure states
 - Loading skeletons and empty states for each product section
-- Demo/error notice with a Retry action whenever live products cannot be loaded
+- Error notice with a Retry action whenever live products cannot be loaded
 - Section headers with “see all” links into filtered catalog views
 - Quick view modal on every product card: image, description, rating, price, discount, add to cart and product link
 
-**Data source:** `useCatalog` loads `GET /api/products` and exposes `source`, `error` and `reload()`. When the database is empty it falls back to the shared demo catalog in `frontend/src/data/catalog.js`; when the API is unreachable it also shows a retry notice. Demo products include prices, compare-at prices, categories, ratings and sales counts.
+**Data source:** `useCatalog` loads `GET /api/products` and exposes `error` and `reload()`. The storefront never substitutes sample products: an empty database renders empty sections, and an unreachable API shows the retry notice. Categories come from `GET /api/categories` through `CategoryProvider`.
 
 ---
 
@@ -70,18 +70,18 @@
 **Layout:** Page header + category sidebar + results area.
 
 **What it has**
-- Category sidebar: All, Audio, Keyboards, Monitors, Accessories, Storage, Cameras, with live counts
+- Category sidebar: All plus every live category from the API, with live counts
 - Availability summary: in stock, on sale, new arrivals
-- URL-driven filters: `?category=`, `?q=`, `?sort=`
+- URL-driven filters: `?category=` (slug), `?q=`, `?sort=`
 - Sort control: featured, newest, best selling, biggest discount, price low/high
 - Active-filter bar with “Clear filters”
 - Product grid using the shared `ProductCard` component with product links and add to cart
 - Search results from the primary nav land here
 - Responsive single-column layout on mobile
 - Loading skeleton and empty state with a reset action
-- Demo/error notice with Retry when the live catalogue is unavailable
+- Error notice with Retry when the live catalogue is unavailable
 
-**Data source:** Same `useCatalog` hook and shared demo catalog, with a visible notice instead of a silent fallback.
+**Data source:** Same `useCatalog` hook (`GET /api/products`) and live categories from `CategoryProvider`. Empty results show an empty state; no sample products are substituted.
 
 ---
 
@@ -90,8 +90,8 @@
 **Layout:** `PageShell` wide → two-column media + info, followed by a related-products rail.
 
 **What it has**
-- Loads `GET /api/products/{id}` and falls back to the matching demo product
-- Image, category, name, rating, review count, price, compare-at price and discount badge
+- Loads `GET /api/products/{id}`; a missing or unreachable product shows the not-found state
+- Image (uploaded file or URL, with logo fallback), translated category label, name, rating, review count, price, compare-at price and discount badge
 - Stock badge, description and three service highlights (shipping, returns, checkout)
 - Quantity stepper, add to cart with “Added” confirmation, and link to the full cart
 - Loading skeleton and a “Product not found” state with a back-to-catalog action
@@ -231,43 +231,70 @@
 
 ### 11. Admin / Owner Workspace — `/admin` and `/owner`
 
-**Layout:** `PageShell` wide with role chip → sidebar section nav + active panel.
+**Layout:** `PageShell` wide with refresh + role chip → sidebar section nav + account card and storefront links → active panel.
 
 Built from `buildWorkspacePlan(role)`.
 
 #### Admin plan
 - Overview
 - Products
+- Categories
 
 #### Owner plan
 - Overview
 - Products
+- Categories
 - Accounts & Roles
 
 #### Overview panel
-- Workspace plan summary
-- Quick actions: Manage products, Manage accounts (owner), View catalog
-- Stats: Products, Categories, Average price, Catalogue value, Accounts (owner)
-- Capability checklist
-- Latest products list
+- Workspace plan summary with exact product/category counts and last refresh time
+- Quick actions: Manage products, Manage categories, Manage accounts (owner), View catalog
+- KPI cards: Products, On sale, Featured, Average price, Catalogue value, Units sold, Average rating, Accounts (owner, with active count)
+- Products by category bars — click a category to open the product panel pre-filtered
+- Top sellers ranked by lifetime units sold — click a product to find it in the product panel
+- Recently added products with creation date — click to find it in the product panel
+- Capability checklist, including Manage categories for both staff roles
+- Live-API snapshot note
 
 #### Products panel
-- Product table: thumbnail, name, ID, category, price
-- Inline editor: name, price, category, image URL
-- Save / cancel
-- Loading skeleton and empty state
+- Summary strip: total, on sale, featured, categories
+- Quick filter chips with counts: All products, On sale, Featured, Uncategorised
+- Toolbar: search by name or ID, category filter, sort (newest, name, price, sales, rating), clear filters
+- Result range note (“Showing X–Y of N products”)
+- Product table: thumbnail, name (links to storefront page), ID, category, price, sales, featured/discount badges
+- Row actions: View (storefront product page), Edit and Delete
+- “Add product” and “Manage categories” actions in the panel header
+- Create form: name, price, compare-at price, category (live API list), description, image and featured flag
+- Inline editor: product ID header with storefront link, name, price, compare-at price, category select, description, image and featured flag
+- Image support: paste a URL or upload a JPEG/PNG/WebP/GIF (max 5 MB), live preview, remove action and logo fallback
+- Delete confirmation with an inline notice; products referenced by an order are blocked
+- Save validation: required name, price must be 0 or greater, optional compare-at price must be 0 or greater (inline error messages)
+- Pagination: page-size selector (12 / 24 / 48), numbered pages, previous/next, page status
+- Page resets to 1 when search, filters, sort or page size change
+- Save / cancel, loading skeleton, empty and no-match states
 - “View catalog” link
 
+#### Categories panel
+- Summary strip: total, in use, unused
+- Search field and result range note
+- Category rows: English name, Vietnamese name (or “Not set”), slug, description and product count
+- Create/edit form: English name (required), Vietnamese name, description; the slug is generated from the English name and stays stable after creation
+- Rename sync: changing the English name updates matching product rows in the same transaction
+- Delete confirmation; categories still used by products are blocked with a count and a link to the filtered product list
+- Permission: Admin and Owner can manage categories
+
 #### Accounts & Roles panel (owner only)
+- Summary strip: total, active, staff, inactive
+- Role filter chips (All / User / Admin / Owner) with counts
 - Account search
-- Avatar initials, display name, username, email
+- Avatar initials, display name, username, last login, email and join date
 - Role selector: `user`, `admin`, `owner`
 - Active/Inactive status badge
 - Activate / Deactivate action
 - Self-protection: cannot change your own role or deactivate yourself
 - Backend prevents removing the last active owner
 
-**Data source:** Real API + MySQL (`/api/products`, `/api/accounts`).
+**Data source:** Real API + MySQL (`/api/products`, `/api/categories`, `/api/accounts`). The header Refresh action reloads products, categories and (for owners) accounts, so the storefront navigation and product forms pick up edits immediately.
 
 ---
 
@@ -300,7 +327,10 @@ Built from `buildWorkspacePlan(role)`.
 | `QuickViewProvider` / `QuickViewModal` | App-wide product quick view dialog with keyboard and backdrop close, add to cart and product link |
 | `SectionHeader` | Home section eyebrow, title, subtitle and link or button action |
 | `SectionState` | Loading skeleton, empty state and error/retry state for product sections |
-| `DataNotice` | Demo/error banner with Retry used on Home and Catalog |
+| `DataNotice` | Error banner with Retry used on Home and Catalog |
+| `CategoryProvider` / `useCategories` | Loads `GET /api/categories` once, exposes labels (`label`, `nameFor`, `slugFor`) and a `reload()` promise; falls back to built-in categories for navigation only |
+| `ProductsPanel` | Workspace product table, filters, create/edit forms, image upload and delete confirmation |
+| `CategoriesPanel` | Workspace category list, create/edit form, rename sync and blocked deletes |
 | `CategoryGrid` | Shop-by-category cards with icons and live counts |
 | `ValuePropsStrip` | Shipping / returns / checkout / support strip |
 | `PromoBanner` | Mid-page campaign banner |
@@ -314,7 +344,7 @@ Built from `buildWorkspacePlan(role)`.
 
 **Theme:** Persistent light/dark toggle via `ThemeContext`.
 
-**Language:** English and Vietnamese are supported in both themes. `LanguageProvider` (`frontend/src/i18n/LanguageContext.jsx`) exposes `t()`, `categoryLabel()`, `roleLabel()`, persists the choice to `localStorage`, defaults from the browser locale, and updates `<html lang>`. The toggle sits in `PrimaryNav` beside the theme toggle, and in the `AuthShell` top bar on focused auth routes. Dictionaries live in `frontend/src/i18n/translations.js`. Prices use `Intl.NumberFormat` with the active locale (`en-US` / `vi-VN`) but remain USD. Catalogue product names and descriptions stay in their source language; categories, roles, validation messages and all UI copy are translated.
+**Language:** English and Vietnamese are supported in both themes. `LanguageProvider` (`frontend/src/i18n/LanguageContext.jsx`) exposes `t()`, `categoryLabel()`, `roleLabel()`, persists the choice to `localStorage`, defaults from the browser locale, and updates `<html lang>`. The toggle sits in `PrimaryNav` beside the theme toggle, and in the `AuthShell` top bar on focused auth routes. Dictionaries live in `frontend/src/i18n/translations.js`. Prices use `Intl.NumberFormat` with the active locale (`en-US` / `vi-VN`) but remain USD. Catalogue product names and descriptions stay in their source language; categories (English and Vietnamese names), roles, validation messages and all UI copy are translated.
 
 **Responsive:** Mobile, tablet, and desktop breakpoints across navigation, grids, tables, profile, workspace, auth, and 404 layouts.
 
@@ -351,10 +381,16 @@ Built from `buildWorkspacePlan(role)`.
 | POST | `/api/auth/update-password` | Any | Change password |
 | POST | `/api/auth/update-username` | Any | Change username |
 | POST | `/api/auth/google` | Public | Google account sign-in/creation |
-| GET | `/api/products` | Public | List/search products |
+| GET | `/api/products` | Public | List/search products (`q`, `category` slug, `limit`, `offset`) |
 | GET | `/api/products/{id}` | Public | Single product detail |
+| POST | `/api/products/create` | Admin/Owner | Create product |
 | POST | `/api/products/update` | Admin/Owner | Edit product |
-| POST | `/api/products/delete` | Admin/Owner | Delete product |
+| POST | `/api/products/delete` | Admin/Owner | Delete product (blocked while referenced by an order) |
+| POST | `/api/products/upload-image` | Admin/Owner | Multipart image upload (`file`), returns the stored `/uploads/...` URL |
+| GET | `/api/categories` | Public | List categories with product counts |
+| POST | `/api/categories/create` | Admin/Owner | Create category |
+| POST | `/api/categories/update` | Admin/Owner | Update category; renames sync product rows |
+| POST | `/api/categories/delete` | Admin/Owner | Delete category (blocked while products use it) |
 | GET | `/api/accounts` | Owner | List accounts |
 | POST | `/api/accounts/update` | Owner | Change role / active status |
 | POST | `/api/newsletter` | Public | Subscribe an email to the newsletter |
@@ -369,11 +405,14 @@ Built from `buildWorkspacePlan(role)`.
 | Password change | ✅ Real |
 | Product edit in workspace | ✅ Real (database) |
 | Product list in workspace | ✅ Real (database) |
+| Product create/delete in workspace | ✅ Real (delete blocked while ordered) |
+| Product image upload | ✅ Real (`/uploads`, JPEG/PNG/WebP/GIF, max 5 MB) |
+| Category create/edit/delete in workspace | ✅ Real (rename syncs products, delete blocked while in use) |
 | Owner account/role management | ✅ Real (database) |
-| Home products | 🟢 API-backed with demo fallback and a visible retry notice |
-| Catalog products | 🟢 API-backed with demo fallback and a visible retry notice |
-| Product detail | 🟢 Real API with demo fallback for demo-only products |
-| Product sections (featured, deals, new, best) | ✅ Derived from shared catalog selectors |
+| Home products | ✅ Real API; empty database → empty sections, failure → retry notice |
+| Catalog products | ✅ Real API with URL filters, search and sort |
+| Product detail | ✅ Real API; missing product → not-found state |
+| Product sections (featured, deals, new, best) | ✅ Derived from live product fields |
 | Recently viewed | ✅ Real (localStorage), with Clear |
 | Product quick view | ✅ Real (shared catalog data, keyboard + backdrop close) |
 | Cart drawer, cart page and nav badge | ✅ Real (localStorage, per-device) |
@@ -391,10 +430,8 @@ Built from `buildWorkspacePlan(role)`.
 
 ## Known gaps / next steps
 
-1. Seed or create products in MySQL so the API path replaces the demo catalogue.
-2. Add checkout and persisted orders behind the cart.
-3. Connect History and Profile data to the backend.
-4. Wire up real Google OAuth.
-5. Add backend fields for deals, featured flags, ratings and stock so the Home selectors use real values.
-6. Replace the single catalogue image placeholder with per-product media.
-7. Deploy the frontend to a host (for example Cloudflare Pages) and move the PHP API to a PHP-capable host.
+1. Add checkout and persisted orders behind the cart.
+2. Connect History and Profile data to the backend.
+3. Wire up real Google OAuth.
+4. Add stock and deal flags so availability and deal badges come from stored data.
+5. Deploy the frontend to a host (for example Cloudflare Pages) and move the PHP API to a PHP-capable host.

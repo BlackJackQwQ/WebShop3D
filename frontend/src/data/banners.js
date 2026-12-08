@@ -15,13 +15,13 @@ export const banners = [
     id: 3,
     copy: 'hero.slides.s3',
     img: '/Banner_3.png',
-    url: '/catalog?category=Keyboards',
+    url: '/catalog?category=filament',
   },
   {
     id: 4,
     copy: 'hero.slides.s4',
     img: '/Banner_4.png',
-    url: '/catalog?category=Cameras',
+    url: '/catalog?category=printed-items',
   },
   {
     id: 5,

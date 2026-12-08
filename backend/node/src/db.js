@@ -1,0 +1,175 @@
+import mysql from 'mysql2/promise';
+import { config } from './config.js';
+
+// dateStrings keeps DATETIME columns as "2026-09-08 15:09:24", exactly as
+// PHP/PDO returned them. The frontend relies on that format.
+export const pool = mysql.createPool({
+  host: config.db.host,
+  port: config.db.port,
+  database: config.db.name,
+  user: config.db.user,
+  password: config.db.pass,
+  charset: 'utf8mb4',
+  dateStrings: true,
+  waitForConnections: true,
+  connectionLimit: 8,
+  queueLimit: 0,
+});
+
+export async function query(sql, params = []) {
+  const [rows] = await pool.query(sql, params);
+  return rows;
+}
+
+export async function queryOne(sql, params = []) {
+  const rows = await query(sql, params);
+  return rows[0] ?? null;
+}
+
+export async function execute(sql, params = []) {
+  const [result] = await pool.execute(sql, params);
+  return result;
+}
+
+async function columnExists(table, column) {
+  const rows = await query(
+    `SELECT 1 FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?
+      LIMIT 1`,
+    [table, column]
+  );
+  return rows.length > 0;
+}
+
+async function ensureColumn(table, column, definition) {
+  if (await columnExists(table, column)) return;
+  await pool.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`);
+}
+
+/**
+ * Extend the legacy orders/order_items tables in place.
+ *
+ * The original shop schema already had orders(order_id, account_id,
+ * total_amount, status) and order_items(order_id, product_id, quantity,
+ * price_at_purchase). We keep those columns for compatibility and add the
+ * checkout fields the storefront needs.
+ */
+async function ensureOrderSchema() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS orders (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NULL,
+      total_amount DECIMAL(10,2) NULL,
+      status VARCHAR(50) NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      subtotal_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+      shipping_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+      payment_method VARCHAR(20) NOT NULL DEFAULT 'cod',
+      payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid',
+      currency CHAR(3) NOT NULL DEFAULT 'USD',
+      full_name VARCHAR(100) NOT NULL DEFAULT '',
+      email VARCHAR(100) NOT NULL DEFAULT '',
+      phone VARCHAR(30) NOT NULL DEFAULT '',
+      address_line1 VARCHAR(255) NOT NULL DEFAULT '',
+      address_line2 VARCHAR(255) NULL,
+      city VARCHAR(100) NOT NULL DEFAULT '',
+      region VARCHAR(100) NULL,
+      postal_code VARCHAR(20) NULL,
+      country VARCHAR(100) NOT NULL DEFAULT '',
+      notes VARCHAR(1000) NULL,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_orders_account (account_id),
+      KEY idx_orders_status (status)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await ensureColumn('orders', 'account_id', 'INT UNSIGNED NULL');
+  await ensureColumn('orders', 'total_amount', 'DECIMAL(10,2) NULL');
+  await ensureColumn('orders', 'status', 'VARCHAR(50) NULL');
+  await ensureColumn('orders', 'created_at', 'TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP');
+  await ensureColumn('orders', 'subtotal_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+  await ensureColumn('orders', 'shipping_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+  await ensureColumn('orders', 'payment_method', "VARCHAR(20) NOT NULL DEFAULT 'cod'");
+  await ensureColumn('orders', 'payment_status', "VARCHAR(20) NOT NULL DEFAULT 'unpaid'");
+  await ensureColumn('orders', 'currency', "CHAR(3) NOT NULL DEFAULT 'USD'");
+  await ensureColumn('orders', 'full_name', "VARCHAR(100) NOT NULL DEFAULT ''");
+  await ensureColumn('orders', 'email', "VARCHAR(100) NOT NULL DEFAULT ''");
+  await ensureColumn('orders', 'phone', "VARCHAR(30) NOT NULL DEFAULT ''");
+  await ensureColumn('orders', 'address_line1', "VARCHAR(255) NOT NULL DEFAULT ''");
+  await ensureColumn('orders', 'address_line2', 'VARCHAR(255) NULL');
+  await ensureColumn('orders', 'city', "VARCHAR(100) NOT NULL DEFAULT ''");
+  await ensureColumn('orders', 'region', 'VARCHAR(100) NULL');
+  await ensureColumn('orders', 'postal_code', 'VARCHAR(20) NULL');
+  await ensureColumn('orders', 'country', "VARCHAR(100) NOT NULL DEFAULT ''");
+  await ensureColumn('orders', 'notes', 'VARCHAR(1000) NULL');
+  await ensureColumn(
+    'orders',
+    'updated_at',
+    'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'
+  );
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS order_items (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      order_id INT UNSIGNED NULL,
+      product_id INT UNSIGNED NULL,
+      quantity INT NULL,
+      price_at_purchase DECIMAL(10,2) NULL,
+      product_name VARCHAR(100) NOT NULL DEFAULT '',
+      product_image VARCHAR(255) NULL,
+      line_total DECIMAL(10,2) NOT NULL DEFAULT 0,
+      PRIMARY KEY (id),
+      KEY idx_order_items_order (order_id),
+      KEY idx_order_items_product (product_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await ensureColumn('order_items', 'order_id', 'INT UNSIGNED NULL');
+  await ensureColumn('order_items', 'product_id', 'INT UNSIGNED NULL');
+  await ensureColumn('order_items', 'quantity', 'INT NULL');
+  await ensureColumn('order_items', 'price_at_purchase', 'DECIMAL(10,2) NULL');
+  await ensureColumn('order_items', 'product_name', "VARCHAR(100) NOT NULL DEFAULT ''");
+  await ensureColumn('order_items', 'product_image', 'VARCHAR(255) NULL');
+  await ensureColumn('order_items', 'line_total', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+}
+
+export async function ensureTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS node_sessions (
+      id CHAR(64) NOT NULL,
+      account_id INT UNSIGNED NOT NULL,
+      expires DATETIME NOT NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_node_sessions_account (account_id),
+      KEY idx_node_sessions_expires (expires)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await ensureOrderSchema();
+}
+
+export async function health() {
+  try {
+    const accounts = await queryOne('SELECT COUNT(*) AS n FROM accounts');
+    const products = await queryOne('SELECT COUNT(*) AS n FROM products');
+    return {
+      connected: true,
+      name: config.db.name,
+      accounts: Number(accounts?.n ?? 0),
+      products: Number(products?.n ?? 0),
+    };
+  } catch (error) {
+    console.error('[api] health check failed:', error.message);
+    return {
+      connected: false,
+      error: 'MySQL is not reachable. Check the database service and DB_* settings.',
+    };
+  }
+}
+
+export async function closePool() {
+  await pool.end();
+}

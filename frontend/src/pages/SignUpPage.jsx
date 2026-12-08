@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
@@ -24,7 +24,12 @@ export default function SignUpPage() {
   const { t } = useLanguage();
   const { user, ready, register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const isDark = theme === 'dark';
+
+  const from = typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+    ? location.state.from
+    : '/';
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -48,8 +53,8 @@ export default function SignUpPage() {
   };
 
   useEffect(() => {
-    if (ready && user) navigate('/', { replace: true });
-  }, [ready, user, navigate]);
+    if (ready && user) navigate(from, { replace: true });
+  }, [ready, user, navigate, from]);
 
   const focusFirstError = (keys) => {
     const first = keys.find(key => fieldRefs[key]?.current);
@@ -89,7 +94,7 @@ export default function SignUpPage() {
         email: form.email.trim(),
         password: form.password,
       });
-      navigate('/', { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       setStatus('idle');
       const fieldKeys = fieldErrorsToKeys(err.fields);
@@ -110,7 +115,7 @@ export default function SignUpPage() {
       footer={
         <p className="auth-footer-text">
           {t('auth.alreadyHaveAccount')}{' '}
-          <Link to="/login" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+          <Link to="/login" state={{ from: location.state?.from }} className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
             {t('common.logIn')}
           </Link>
         </p>

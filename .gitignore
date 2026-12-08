@@ -12,9 +12,18 @@ frontend/dist/
 !.env.example
 backend/config.local.php
 
+# Local credential notes — never commit
+CREDENTIALS*.md
+CREDENTIALS*.txt
+*.secret
+*.secrets
+
 # Logs
 *.log
 error_log
+
+# Uploaded product images (runtime data)
+backend/public/uploads/
 
 # Editor / OS
 .DS_Store

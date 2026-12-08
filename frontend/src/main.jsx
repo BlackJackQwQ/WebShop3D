@@ -5,6 +5,7 @@ import { ThemeProvider } from './theme/ThemeContext';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { AuthProvider } from './auth/AuthContext';
 import { CartProvider } from './cart/CartContext';
+import { CategoryProvider } from './categories/CategoryContext';
 import './index.css';
 import App from './App';
 
@@ -12,13 +13,15 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ThemeProvider>
       <LanguageProvider>
-        <BrowserRouter>
-          <CartProvider>
-            <AuthProvider>
-              <App />
-            </AuthProvider>
-          </CartProvider>
-        </BrowserRouter>
+        <CategoryProvider>
+          <BrowserRouter>
+            <CartProvider>
+              <AuthProvider>
+                <App />
+              </AuthProvider>
+            </CartProvider>
+          </BrowserRouter>
+        </CategoryProvider>
       </LanguageProvider>
     </ThemeProvider>
   </React.StrictMode>

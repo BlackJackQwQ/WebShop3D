@@ -3,6 +3,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { formatPrice } from '../data/catalog';
 import { useCart } from '../cart/CartContext';
+import { orderTotal, shippingFeeFor } from '../orders/pricing';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageShell from '../components/layout/PageShell';
 
@@ -13,6 +14,9 @@ export default function CartPage() {
   const isDark = theme === 'dark';
 
   useDocumentTitle(t('cart.title'));
+
+  const shipping = shippingFeeFor(subtotal);
+  const total = orderTotal(subtotal);
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
   const muted = isDark ? '#94a3b8' : '#64748b';
@@ -105,16 +109,18 @@ export default function CartPage() {
             </div>
             <div className="cart-summary-row">
               <span style={{ color: muted }}>{t('cart.shipping')}</span>
-              <strong style={{ color: fg }}>{subtotal >= 50 ? t('cart.free') : t('cart.freeOver')}</strong>
+              <strong style={{ color: fg }}>
+                {shipping === 0 ? t('cart.free') : formatPrice(shipping, language)}
+              </strong>
             </div>
             <div className="cart-summary-row cart-summary-row--total" style={{ borderColor: border }}>
               <span style={{ color: fg }}>{t('cart.total')}</span>
-              <strong style={{ color: fg }}>{formatPrice(subtotal, language)}</strong>
+              <strong style={{ color: fg }}>{formatPrice(total, language)}</strong>
             </div>
 
-            <button type="button" className="btn-primary" disabled style={{ backgroundColor: accent, color: '#ffffff' }}>
+            <Link to="/checkout" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
               {t('cart.checkout')}
-            </button>
+            </Link>
             <p className="cart-note" style={{ color: muted }}>{t('cart.checkoutNote')}</p>
             <Link to="/catalog" className="btn-secondary" style={{ borderColor: border, color: fg }}>
               {t('cart.continue')}

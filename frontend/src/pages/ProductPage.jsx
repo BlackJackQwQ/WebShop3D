@@ -4,11 +4,11 @@ import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { productApi } from '../api/client';
 import {
-  DEMO_PRODUCTS,
   discountPercent,
   formatPrice,
   mapApiProduct,
 } from '../data/catalog';
+import { useCategories } from '../categories/CategoryContext';
 import { recordView } from '../hooks/useRecentlyViewed';
 import { useCart } from '../cart/CartContext';
 import useCatalog from '../hooks/useCatalog';
@@ -20,7 +20,8 @@ import SectionHeader from '../components/home/SectionHeader';
 export default function ProductPage() {
   const { id } = useParams();
   const { theme } = useTheme();
-  const { t, language, categoryLabel } = useLanguage();
+  const { t, language } = useLanguage();
+  const { label: categoryLabel } = useCategories();
   const { add } = useCart();
   const { products } = useCatalog();
   const isDark = theme === 'dark';
@@ -67,8 +68,7 @@ export default function ProductPage() {
       })
       .catch(() => {
         if (cancelled) return;
-        const fallback = DEMO_PRODUCTS.find(product => product.id === productId) || null;
-        setState({ product: fallback, loading: false, notFound: !fallback });
+        setState({ product: null, loading: false, notFound: true });
       });
 
     return () => { cancelled = true; };
@@ -231,7 +231,7 @@ export default function ProductPage() {
           <SectionHeader
             eyebrow={t('categoryGrid.eyebrow')}
             title={t('productDetail.related')}
-            action={{ to: `/catalog?category=${encodeURIComponent(product.category)}`, label: t('productDetail.seeCategory') }}
+            action={{ to: `/catalog?category=${encodeURIComponent(product.categorySlug || product.category || '')}`, label: t('productDetail.seeCategory') }}
           />
           <ProductRail products={related} />
         </section>

@@ -1,21 +1,23 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { CATEGORIES, selectCategoryCounts } from '../../data/catalog';
+import { useCategories } from '../../categories/CategoryContext';
+import { selectCategoryCounts } from '../../data/catalog';
 import SectionHeader from './SectionHeader';
 
 const CATEGORY_ICONS = {
-  Audio: '🎧',
-  Keyboards: '⌨️',
-  Monitors: '🖥️',
-  Accessories: '🖱️',
-  Storage: '💾',
-  Cameras: '📷',
+  Printers: '🖨️',
+  Filament: '🧵',
+  Resin: '🧪',
+  Accessories: '🛠️',
+  'Parts & Upgrades': '⚙️',
+  'Printed Items': '🏺',
 };
 
 export default function CategoryGrid({ products, loading = false }) {
   const { theme } = useTheme();
-  const { t, categoryLabel } = useLanguage();
+  const { t } = useLanguage();
+  const { categories, label } = useCategories();
   const isDark = theme === 'dark';
 
   const fg = isDark ? '#e2e8f0' : '#0f172a';
@@ -24,7 +26,7 @@ export default function CategoryGrid({ products, loading = false }) {
   const accent = isDark ? '#38bdf8' : '#0ea5e9';
   const accentSoft = isDark ? '#0c4a6e' : '#e0f2fe';
 
-  const counts = selectCategoryCounts(products);
+  const counts = selectCategoryCounts(products, categories.map(category => category.name_en));
 
   return (
     <section className="home-section" aria-label={t('categoryGrid.aria')}>
@@ -36,21 +38,21 @@ export default function CategoryGrid({ products, loading = false }) {
       />
 
       <div className="category-grid">
-        {CATEGORIES.map(name => (
+        {categories.map(category => (
           <Link
-            key={name}
+            key={category.slug}
             className="category-card"
-            to={`/catalog?category=${encodeURIComponent(name)}`}
+            to={`/catalog?category=${encodeURIComponent(category.slug)}`}
             style={{ borderColor: border, backgroundColor: isDark ? '#1e293b' : '#ffffff', color: fg }}
           >
             <span className="category-card__mark" aria-hidden="true" style={{ backgroundColor: accentSoft, color: accent }}>
-              {CATEGORY_ICONS[name] || '🛍️'}
+              {CATEGORY_ICONS[category.name_en] || '🛍️'}
             </span>
-            <span className="category-card__name">{categoryLabel(name)}</span>
+            <span className="category-card__name">{label(category.name_en)}</span>
             <span className="category-card__count" style={{ color: muted }}>
               {loading
                 ? t('common.loading')
-                : t('categoryGrid.productCount', { count: counts[name] || 0 })}
+                : t('categoryGrid.productCount', { count: counts[category.name_en] || 0 })}
             </span>
           </Link>
         ))}

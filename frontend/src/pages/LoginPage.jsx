@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
@@ -14,7 +14,12 @@ export default function LoginPage() {
   const { t } = useLanguage();
   const { user, ready, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const isDark = theme === 'dark';
+
+  const from = typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+    ? location.state.from
+    : '/';
 
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [remember, setRemember] = useState(true);
@@ -27,8 +32,8 @@ export default function LoginPage() {
   const fieldRefs = { identifier: identifierRef, password: passwordRef };
 
   useEffect(() => {
-    if (ready && user) navigate('/', { replace: true });
-  }, [ready, user, navigate]);
+    if (ready && user) navigate(from, { replace: true });
+  }, [ready, user, navigate, from]);
 
   const focusFirstError = (keys) => {
     const first = keys.find(key => fieldRefs[key]?.current);
@@ -63,7 +68,7 @@ export default function LoginPage() {
         password: form.password,
         remember,
       });
-      navigate('/', { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       setStatus('idle');
       const fieldKeys = fieldErrorsToKeys(err.fields);
@@ -83,7 +88,7 @@ export default function LoginPage() {
       footer={
         <p className="auth-footer-text">
           {t('auth.dontHaveAccount')}{' '}
-          <Link to="/signup" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+          <Link to="/signup" state={{ from: location.state?.from }} className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
             {t('common.signUp')}
           </Link>
         </p>

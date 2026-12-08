@@ -4,13 +4,14 @@ import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
-import { CATEGORIES } from '../data/catalog';
+import { useCategories } from '../categories/CategoryContext';
 
 export default function PrimaryNav() {
   const { theme, toggle } = useTheme();
-  const { t, language, toggleLanguage, categoryLabel, currentLanguage } = useLanguage();
+  const { t, language, toggleLanguage, currentLanguage } = useLanguage();
   const { user, ready, logout } = useAuth();
   const { count, openCart } = useCart();
+  const { categories, label: categoryLabel } = useCategories();
   const navigate = useNavigate();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -18,9 +19,9 @@ export default function PrimaryNav() {
 
   const catalogLinks = [
     { label: t('nav.allProducts'), to: '/catalog' },
-    ...CATEGORIES.map(name => ({
-      label: categoryLabel(name),
-      to: `/catalog?category=${encodeURIComponent(name)}`,
+    ...categories.map(category => ({
+      label: categoryLabel(category.name_en),
+      to: `/catalog?category=${encodeURIComponent(category.slug)}`,
     })),
   ];
 

@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useTheme } from '../theme/ThemeContext';
 
 export const PRODUCT_CATEGORIES = [
-  'Audio',
-  'Keyboards',
-  'Monitors',
+  'Printers',
+  'Filament',
+  'Resin',
   'Accessories',
-  'Storage',
-  'Cameras',
+  'Parts & Upgrades',
+  'Printed Items',
 ];
 
 const ALL_CATEGORIES = ['All', ...PRODUCT_CATEGORIES];

@@ -1,26 +1,28 @@
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 
-export default function DataNotice({ error, onRetry }) {
+/**
+ * Error banner shown when the live catalogue cannot be loaded. The storefront
+ * never swaps in sample products, so this is the only catalogue fallback.
+ */
+export default function DataNotice({ onRetry }) {
   const { theme } = useTheme();
   const { t } = useLanguage();
   const isDark = theme === 'dark';
 
-  const border = error
-    ? (isDark ? '#7f1d1d' : '#fecaca')
-    : (isDark ? '#92400e' : '#fde68a');
-  const background = error
-    ? (isDark ? '#450a0a' : '#fef2f2')
-    : (isDark ? '#451a03' : '#fffbeb');
-  const color = error
-    ? (isDark ? '#fecaca' : '#991b1b')
-    : (isDark ? '#fde68a' : '#92400e');
+  const border = isDark ? '#7f1d1d' : '#fecaca';
+  const background = isDark ? '#450a0a' : '#fef2f2';
+  const color = isDark ? '#fecaca' : '#991b1b';
 
   return (
-    <div className="data-notice" role={error ? 'alert' : 'status'} style={{ borderColor: border, backgroundColor: background, color }}>
+    <div
+      className="data-notice"
+      role="alert"
+      style={{ borderColor: border, backgroundColor: background, color }}
+    >
       <div>
-        <strong>{t(error ? 'home.demoErrorTitle' : 'home.demoTitle')}</strong>
-        <p>{t(error ? 'home.demoErrorText' : 'home.demoText')}</p>
+        <strong>{t('home.demoErrorTitle')}</strong>
+        <p>{t('home.demoErrorText')}</p>
       </div>
       <button
         type="button"

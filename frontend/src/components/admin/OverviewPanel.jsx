@@ -1,19 +1,51 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useCategories } from '../../categories/CategoryContext';
 import { formatPrice } from '../../data/catalog';
 
-function StatCard({ label, value, palette }) {
+const STAT_TONES = {
+  accent: '#0ea5e9',
+  sale: '#22c55e',
+  spotlight: '#f59e0b',
+  rating: '#a855f7',
+  sold: '#6366f1',
+};
+
+function StatCard({ label, value, hint, icon, tone = 'accent', palette }) {
+  const color = palette.isDark
+    ? { ...STAT_TONES, accent: '#38bdf8' }[tone] || palette.accent
+    : STAT_TONES[tone] || palette.accent;
+
   return (
     <div
       className="panel overview-stat"
       style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
     >
-      <span className="overview-stat-label" style={{ color: palette.muted }}>
-        {label}
-      </span>
+      <div className="overview-stat-top">
+        <span
+          className="overview-stat-icon"
+          aria-hidden="true"
+          style={{
+            color,
+            backgroundColor: palette.isDark
+              ? 'rgba(148, 163, 184, 0.14)'
+              : 'rgba(148, 163, 184, 0.16)',
+          }}
+        >
+          {icon}
+        </span>
+        <span className="overview-stat-label" style={{ color: palette.muted }}>
+          {label}
+        </span>
+      </div>
       <strong className="overview-stat-value" style={{ color: palette.fg }}>
         {value}
       </strong>
+      {hint && (
+        <span className="overview-stat-hint" style={{ color: palette.muted }}>
+          {hint}
+        </span>
+      )}
     </div>
   );
 }
@@ -24,50 +56,209 @@ export default function OverviewPanel({
   products = [],
   loading = false,
   accountCount = null,
+  activeAccountCount = null,
+  updatedAt = null,
   onNavigate,
+  onFocusCategory,
 }) {
-  const { t, roleLabel, categoryLabel } = useLanguage();
-  const categories = new Set(products.map(p => p.category).filter(Boolean));
+  const { t, language, roleLabel } = useLanguage();
+  const { categories, label: categoryLabel } = useCategories();
+  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+
   const totalValue = products.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
   const averagePrice = products.length ? totalValue / products.length : 0;
+  const onSaleCount = products.filter(
+    p => Number(p.compare_at_price) > Number(p.price)
+  ).length;
+  const featuredCount = products.filter(p => Boolean(Number(p.is_featured))).length;
+  const soldTotal = products.reduce((sum, p) => sum + (Number(p.sales_count) || 0), 0);
+  const reviewTotal = products.reduce((sum, p) => sum + (Number(p.review_count) || 0), 0);
+
+  const ratings = products.map(p => Number(p.rating)).filter(value => value > 0);
+  const averageRating = ratings.length
+    ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length
+    : null;
+
+  const categoryRows = (() => {
+    const counts = new Map();
+    products.forEach(product => {
+      const name = product.category || t('overview.uncategorised');
+      counts.set(name, (counts.get(name) || 0) + 1);
+    });
+    return [...counts.entries()]
+      .map(([name, count]) => ({
+        name,
+        count,
+        share: products.length ? (count / products.length) * 100 : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+  })();
+
+  const topSellers = [...products]
+    .sort((a, b) => (Number(b.sales_count) || 0) - (Number(a.sales_count) || 0))
+    .slice(0, 5);
+
+  const recentAdditions = [...products]
+    .sort((a, b) => {
+      const left = new Date(String(b.created_at || '').replace(' ', 'T')).getTime();
+      const right = new Date(String(a.created_at || '').replace(' ', 'T')).getTime();
+      return (Number.isFinite(left) ? left : 0) - (Number.isFinite(right) ? right : 0);
+    })
+    .slice(0, 5);
+
+  const formatDate = value => {
+    if (!value) return '—';
+    const date = new Date(String(value).replace(' ', 'T'));
+    if (Number.isNaN(date.getTime())) return '—';
+    return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date);
+  };
+
+  const updatedLabel = updatedAt
+    ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
+        new Date(updatedAt)
+      )
+    : null;
 
   const stats = [
-    [t('overview.products'), loading ? '—' : String(products.length)],
-    [t('overview.categories'), loading ? '—' : String(categories.size)],
-    [t('overview.avgPrice'), loading ? '—' : formatPrice(averagePrice)],
-    [t('overview.catalogueValue'), loading ? '—' : formatPrice(totalValue)],
+    {
+      id: 'products',
+      label: t('overview.products'),
+      value: loading ? '—' : String(products.length),
+      hint: t('overview.productsHint', { count: categoryRows.length }),
+      icon: '▣',
+      tone: 'accent',
+    },
+    {
+      id: 'sale',
+      label: t('overview.onSale'),
+      value: loading ? '—' : String(onSaleCount),
+      hint: t('overview.onSaleHint', { count: onSaleCount }),
+      icon: '%',
+      tone: 'sale',
+    },
+    {
+      id: 'featured',
+      label: t('overview.featured'),
+      value: loading ? '—' : String(featuredCount),
+      hint: t('overview.featuredHint', { count: featuredCount }),
+      icon: '★',
+      tone: 'spotlight',
+    },
+    {
+      id: 'avgPrice',
+      label: t('overview.avgPrice'),
+      value: loading ? '—' : formatPrice(averagePrice, language),
+      hint: t('overview.avgPriceHint'),
+      icon: '$',
+      tone: 'accent',
+    },
+    {
+      id: 'catalogue',
+      label: t('overview.catalogueValue'),
+      value: loading ? '—' : formatPrice(totalValue, language),
+      hint: t('overview.catalogueHint'),
+      icon: '∑',
+      tone: 'accent',
+    },
+    {
+      id: 'sold',
+      label: t('overview.unitsSold'),
+      value: loading ? '—' : soldTotal.toLocaleString(locale),
+      hint: t('overview.unitsSoldHint'),
+      icon: '⇪',
+      tone: 'sold',
+    },
+    {
+      id: 'rating',
+      label: t('overview.avgRating'),
+      value: loading || averageRating === null ? '—' : averageRating.toFixed(1),
+      hint: t('overview.ratingHint', { count: reviewTotal.toLocaleString(locale) }),
+      icon: '☆',
+      tone: 'rating',
+    },
   ];
 
   if (accountCount !== null) {
-    stats.push([t('overview.accounts'), String(accountCount)]);
+    stats.push({
+      id: 'accounts',
+      label: t('overview.accounts'),
+      value: String(accountCount),
+      hint:
+        activeAccountCount !== null
+          ? t('overview.activeAccountsHint', {
+              active: activeAccountCount,
+              total: accountCount,
+            })
+          : t('overview.accountsHint'),
+      icon: '◎',
+      tone: 'sold',
+    });
   }
 
   const capabilities = [
     ['viewDashboard', 'overview.capabilitiesList.viewDashboard'],
     ['manageProducts', 'overview.capabilitiesList.manageProducts'],
+    ['manageCategories', 'overview.capabilitiesList.manageCategories'],
     ['manageAccounts', 'overview.capabilitiesList.manageAccounts'],
   ];
 
   const quickActions = [
-    plan.capabilities.manageProducts && { id: 'products', label: t('overview.manageProducts') },
-    plan.capabilities.manageAccounts && { id: 'accounts', label: t('overview.manageAccounts') },
+    plan.capabilities.manageProducts && {
+      id: 'products',
+      label: t('overview.manageProducts'),
+      icon: '▣',
+    },
+    plan.capabilities.manageCategories && {
+      id: 'categories',
+      label: t('overview.manageCategories'),
+      icon: '▤',
+    },
+    plan.capabilities.manageAccounts && {
+      id: 'accounts',
+      label: t('overview.manageAccounts'),
+      icon: '◎',
+    },
   ].filter(Boolean);
+
+  const hasProducts = !loading && products.length > 0;
 
   return (
     <div className="overview-panel">
       <section
-        className="panel overview-summary"
+        className="panel overview-hero"
         style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
       >
-        <div className="panel-head">
-          <div>
-            <h2 className="panel-title" style={{ color: palette.fg }}>
-              {t('overview.plan')}
-            </h2>
-            <p className="overview-copy" style={{ color: palette.muted }}>
-              {plan.summary}
-            </p>
+        <div className="overview-hero-main">
+          <span className="overview-eyebrow" style={{ color: palette.accent }}>
+            {t('overview.plan')}
+          </span>
+          <p className="overview-copy" style={{ color: palette.muted }}>
+            {plan.summary}
+          </p>
+          <div className="overview-meta">
+            <span
+              className="overview-meta-chip"
+              style={{ backgroundColor: palette.insetBg, borderColor: palette.border, color: palette.muted }}
+            >
+              <strong style={{ color: palette.fg }}>{loading ? '—' : products.length}</strong>{' '}
+              {t('overview.products').toLowerCase()}
+            </span>
+            <span
+              className="overview-meta-chip"
+              style={{ backgroundColor: palette.insetBg, borderColor: palette.border, color: palette.muted }}
+            >
+              <strong style={{ color: palette.fg }}>{loading ? '—' : categories.length}</strong>{' '}
+              {t('overview.categories').toLowerCase()}
+            </span>
+            {updatedLabel && (
+              <span className="overview-meta-text" style={{ color: palette.muted }}>
+                {t('overview.updatedAt', { time: updatedLabel })}
+              </span>
+            )}
           </div>
+        </div>
+
+        <div className="overview-hero-side">
           <span
             className="workspace-role-chip"
             style={{
@@ -77,45 +268,253 @@ export default function OverviewPanel({
           >
             {roleLabel(plan.role)}
           </span>
-        </div>
-
-        {quickActions.length > 0 && (
           <div className="overview-actions">
             {quickActions.map(action => (
               <button
                 key={action.id}
                 type="button"
-                className="btn-primary"
-                onClick={() => onNavigate?.(action.id)}
+                className="btn-primary overview-action"
+                onClick={() =>
+                  action.id === 'products' && onFocusCategory
+                    ? onFocusCategory({})
+                    : onNavigate?.(action.id)
+                }
               >
+                <span aria-hidden="true">{action.icon}</span>
                 {action.label}
               </button>
             ))}
-            <Link
-              to="/catalog"
-              className="btn-secondary"
-              style={{ color: palette.fg, borderColor: palette.border }}
-            >
-              {t('overview.viewCatalog')}
-            </Link>
           </div>
-        )}
+          <Link
+            to="/catalog"
+            className="overview-catalog-link"
+            style={{ color: palette.accent }}
+          >
+            {t('overview.viewCatalog')} →
+          </Link>
+        </div>
       </section>
 
       <div className="overview-grid">
-        {stats.map(([label, value]) => (
-          <StatCard key={label} label={label} value={value} palette={palette} />
+        {stats.map(stat => (
+          <StatCard key={stat.id} {...stat} palette={palette} />
         ))}
       </div>
 
       <div className="overview-split">
         <section
-          className="panel"
+          className="panel overview-section"
           style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
         >
-          <h2 className="panel-title" style={{ color: palette.fg }}>
-            {t('overview.capabilities')}
-          </h2>
+          <div className="panel-head overview-panel-head">
+            <div>
+              <h2 className="panel-title" style={{ color: palette.fg }}>
+                {t('overview.categoryBreakdown')}
+              </h2>
+              <p className="overview-section-sub" style={{ color: palette.muted }}>
+                {t('overview.categoryBreakdownHint')}
+              </p>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="overview-bars" aria-label={t('overview.loadingProducts')}>
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className="overview-bar-row overview-bar-row--skeleton">
+                  <span className="admin-skeleton" style={{ maxWidth: '45%' }} />
+                  <span className="admin-skeleton" style={{ width: '100%' }} />
+                  <span className="admin-skeleton" style={{ maxWidth: '1.5rem' }} />
+                </div>
+              ))}
+            </div>
+          ) : categoryRows.length === 0 ? (
+            <p className="overview-empty" style={{ color: palette.muted }}>
+              {t('overview.noData')}
+            </p>
+          ) : (
+            <div className="overview-bars">
+              {categoryRows.map(row => {
+                const known = categories.some(category => category.name_en === row.name);
+                return (
+                  <button
+                    key={row.name}
+                    type="button"
+                    className="overview-bar-row"
+                    onClick={() => known && onFocusCategory?.({ category: row.name })}
+                    disabled={!known}
+                    style={{ color: palette.fg }}
+                  >
+                    <span className="overview-bar-label">
+                      {known ? categoryLabel(row.name) : row.name}
+                    </span>
+                    <span
+                      className="overview-bar-track"
+                      style={{ backgroundColor: palette.insetBg, borderColor: palette.border }}
+                    >
+                      <span
+                        className="overview-bar-fill"
+                        style={{
+                          width: `${Math.max(row.share, 2)}%`,
+                          backgroundColor: palette.accent,
+                        }}
+                      />
+                    </span>
+                    <span className="overview-bar-count" style={{ color: palette.muted }}>
+                      {row.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section
+          className="panel overview-section"
+          style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
+        >
+          <div className="panel-head overview-panel-head">
+            <div>
+              <h2 className="panel-title" style={{ color: palette.fg }}>
+                {t('overview.topSellers')}
+              </h2>
+              <p className="overview-section-sub" style={{ color: palette.muted }}>
+                {t('overview.topSellersHint')}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary overview-link"
+              onClick={() => onFocusCategory?.({})}
+              style={{ color: palette.fg, borderColor: palette.border }}
+            >
+              {t('overview.open')}
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="overview-sellers" aria-label={t('overview.loadingProducts')}>
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className="overview-seller-row">
+                  <span className="admin-skeleton" style={{ maxWidth: '60%' }} />
+                </div>
+              ))}
+            </div>
+          ) : topSellers.length === 0 ? (
+            <p className="overview-empty" style={{ color: palette.muted }}>
+              {t('overview.empty')}
+            </p>
+          ) : (
+            <ol className="overview-sellers">
+              {topSellers.map((product, index) => (
+                <li key={product.id}>
+                  <button
+                    type="button"
+                    className="overview-seller-row"
+                    onClick={() => onFocusCategory?.({ search: product.name })}
+                    style={{ color: palette.fg }}
+                  >
+                    <span
+                      className="overview-rank"
+                      style={{
+                        color: index < 3 ? palette.accent : palette.muted,
+                        backgroundColor: palette.insetBg,
+                        borderColor: palette.border,
+                      }}
+                      aria-hidden="true"
+                    >
+                      {index + 1}
+                    </span>
+                    <span className="overview-seller-text">
+                      <span className="overview-seller-name">{product.name}</span>
+                      <span className="overview-seller-meta" style={{ color: palette.muted }}>
+                        {t('overview.units', {
+                          count: (Number(product.sales_count) || 0).toLocaleString(locale),
+                        })}
+                      </span>
+                    </span>
+                    <span className="overview-seller-price" style={{ color: palette.accent }}>
+                      {formatPrice(product.price, language)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
+
+      <div className="overview-split">
+        <section
+          className="panel overview-section"
+          style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
+        >
+          <div className="panel-head overview-panel-head">
+            <div>
+              <h2 className="panel-title" style={{ color: palette.fg }}>
+                {t('overview.recentAdditions')}
+              </h2>
+              <p className="overview-section-sub" style={{ color: palette.muted }}>
+                {t('overview.recentAdditionsHint')}
+              </p>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="overview-recent" aria-label={t('overview.loadingProducts')}>
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="overview-recent-row">
+                  <span className="admin-skeleton" style={{ width: '60%' }} />
+                </div>
+              ))}
+            </div>
+          ) : recentAdditions.length === 0 ? (
+            <p className="overview-empty" style={{ color: palette.muted }}>
+              {t('overview.empty')}
+            </p>
+          ) : (
+            <ul className="overview-recent">
+              {recentAdditions.map(product => (
+                <li key={product.id}>
+                  <button
+                    type="button"
+                    className="overview-recent-row"
+                    onClick={() => onFocusCategory?.({ search: product.name })}
+                    style={{ borderColor: palette.border, color: palette.fg }}
+                  >
+                    <span className="overview-recent-name">{product.name}</span>
+                    <span className="overview-recent-meta" style={{ color: palette.muted }}>
+                      {product.category
+                        ? categoryLabel(product.category)
+                        : t('overview.uncategorised')}
+                    </span>
+                    <span className="overview-recent-date" style={{ color: palette.muted }}>
+                      {formatDate(product.created_at)}
+                    </span>
+                    <span className="overview-recent-price" style={{ color: palette.accent }}>
+                      {formatPrice(product.price, language)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section
+          className="panel overview-section"
+          style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
+        >
+          <div className="panel-head overview-panel-head">
+            <div>
+              <h2 className="panel-title" style={{ color: palette.fg }}>
+                {t('overview.capabilities')}
+              </h2>
+              <p className="overview-section-sub" style={{ color: palette.muted }}>
+                {t('overview.capabilitiesHint')}
+              </p>
+            </div>
+          </div>
           <ul className="capability-list">
             {capabilities.map(([key, copyKey]) => {
               const enabled = Boolean(plan.capabilities[key]);
@@ -146,57 +545,17 @@ export default function OverviewPanel({
               );
             })}
           </ul>
-        </section>
 
-        <section
-          className="panel"
-          style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
-        >
-          <div className="panel-head">
-            <h2 className="panel-title" style={{ color: palette.fg }}>
-              {t('overview.latestProducts')}
-            </h2>
-            <Link
-              to="/catalog"
-              className="btn-secondary overview-link"
-              style={{ color: palette.fg, borderColor: palette.border }}
+          {hasProducts && (
+            <div
+              className="overview-catalogue-note"
+              style={{ backgroundColor: palette.insetBg, borderColor: palette.border }}
             >
-              {t('overview.open')}
-            </Link>
-          </div>
-
-          {loading ? (
-            <div className="overview-recent" aria-label={t('overview.loadingProducts')}>
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="overview-recent-row">
-                  <span className="admin-skeleton" style={{ width: '60%' }} />
-                </div>
-              ))}
+              <span style={{ color: palette.muted }}>{t('overview.snapshotNote')}</span>
+              <Link to="/catalog" style={{ color: palette.accent }}>
+                {t('overview.viewCatalog')} →
+              </Link>
             </div>
-          ) : products.length === 0 ? (
-            <p className="overview-empty" style={{ color: palette.muted }}>
-              {t('overview.empty')}
-            </p>
-          ) : (
-            <ul className="overview-recent">
-              {products.slice(0, 5).map(product => (
-                <li
-                  key={product.id}
-                  className="overview-recent-row"
-                  style={{ borderColor: palette.border }}
-                >
-                  <span className="overview-recent-name" style={{ color: palette.fg }}>
-                    {product.name}
-                  </span>
-                  <span className="overview-recent-meta" style={{ color: palette.muted }}>
-                    {product.category ? categoryLabel(product.category) : t('overview.uncategorised')}
-                  </span>
-                  <span className="overview-recent-price" style={{ color: palette.accent }}>
-                    {formatPrice(product.price)}
-                  </span>
-                </li>
-              ))}
-            </ul>
           )}
         </section>
       </div>

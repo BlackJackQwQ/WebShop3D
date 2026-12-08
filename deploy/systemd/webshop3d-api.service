@@ -1,0 +1,23 @@
+[Unit]
+Description=WebShop3D Node API
+Documentation=https://github.com/BlackJackQwQ/WebShop3D
+After=network.target mariadb.service
+Wants=mariadb.service
+
+[Service]
+Type=simple
+User=deploy
+Group=www-data
+WorkingDirectory=/var/www/webshop3d/backend/node
+EnvironmentFile=/etc/webshop3d/api.env
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

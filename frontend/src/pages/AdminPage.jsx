@@ -3,17 +3,21 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
-import { productApi, accountApi } from '../api/client';
+import { productApi, accountApi, orderApi } from '../api/client';
+import { useCategories } from '../categories/CategoryContext';
 import PageShell from '../components/layout/PageShell';
 import { buildWorkspacePlan } from '../admin/workspacePlan';
 import OverviewPanel from '../components/admin/OverviewPanel';
 import ProductsPanel from '../components/admin/ProductsPanel';
+import CategoriesPanel from '../components/admin/CategoriesPanel';
+import OrdersPanel from '../components/admin/OrdersPanel';
 import AccountsPanel from '../components/admin/AccountsPanel';
 
 export default function AdminPage() {
   const { theme } = useTheme();
   const { t, roleLabel } = useLanguage();
   const { user, ready } = useAuth();
+  const { reload: reloadCategories } = useCategories();
   const isDark = theme === 'dark';
 
   const plan = useMemo(() => (user ? buildWorkspacePlan(user.role, t) : null), [user, t]);
@@ -23,9 +27,15 @@ export default function AdminPage() {
   const [productsLoading, setProductsLoading] = useState(true);
   const [accounts, setAccounts] = useState([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [productFocus, setProductFocus] = useState({ category: '', search: '', nonce: 0 });
 
   const canViewProducts = Boolean(plan?.capabilities.viewDashboard || plan?.capabilities.manageProducts);
+  const canManageOrders = Boolean(plan?.capabilities.manageOrders);
   const canManageAccounts = Boolean(plan?.capabilities.manageAccounts);
 
   const palette = {
@@ -45,8 +55,9 @@ export default function AdminPage() {
   const loadProducts = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setProductsLoading(true);
     try {
-      const data = await productApi.list({ limit: 50 });
+      const data = await productApi.list({ limit: 100 });
       setProducts(data.items || []);
+      setLastUpdated(Date.now());
     } catch (err) {
       setNotice({ type: 'error', text: err.message || t('workspace.loadProductsFailed') });
     } finally {
@@ -66,10 +77,49 @@ export default function AdminPage() {
     }
   }, [t]);
 
+  const loadOrders = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setOrdersLoading(true);
+    try {
+      const data = await orderApi.adminList({ limit: 100 });
+      setOrders(data.items || []);
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Failed to load orders.' });
+    } finally {
+      if (!silent) setOrdersLoading(false);
+    }
+  }, []);
+
+  const refreshAll = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const jobs = [reloadCategories()];
+      if (canViewProducts) jobs.push(loadProducts({ silent: true }));
+      if (canManageOrders) jobs.push(loadOrders({ silent: true }));
+      if (canManageAccounts) jobs.push(loadAccounts({ silent: true }));
+      await Promise.all(jobs);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [canViewProducts, canManageOrders, canManageAccounts, loadProducts, loadOrders, loadAccounts, reloadCategories]);
+
+  const focusProducts = useCallback((focus = {}) => {
+    setProductFocus(current => ({
+      category: focus.category || '',
+      search: focus.search || '',
+      nonce: current.nonce + 1,
+    }));
+    setActive('products');
+  }, []);
+
   useEffect(() => {
     if (!canViewProducts) return;
     loadProducts();
   }, [canViewProducts, loadProducts]);
+
+  useEffect(() => {
+    if (!canManageOrders) return;
+    loadOrders();
+  }, [canManageOrders, loadOrders]);
 
   useEffect(() => {
     if (!canManageAccounts) return;
@@ -154,9 +204,29 @@ export default function AdminPage() {
       title={plan.title}
       subtitle={plan.subtitle}
       actions={
-        <span className="workspace-role-chip" style={{ backgroundColor: palette.isDark ? '#334155' : '#e2e8f0', color: palette.muted }}>
-          {roleLabel(plan.role)}
-        </span>
+        <div className="workspace-head-actions">
+          <button
+            type="button"
+            className="btn-secondary workspace-refresh"
+            onClick={refreshAll}
+            disabled={refreshing}
+            style={{ color: palette.fg, borderColor: palette.border }}
+          >
+            <span
+              aria-hidden="true"
+              className={`workspace-refresh-icon${refreshing ? ' is-spinning' : ''}`}
+            >
+              ↻
+            </span>
+            {refreshing ? t('workspace.refreshing') : t('workspace.refresh')}
+          </button>
+          <span
+            className="workspace-role-chip"
+            style={{ backgroundColor: palette.isDark ? '#334155' : '#e2e8f0', color: palette.muted }}
+          >
+            {roleLabel(plan.role)}
+          </span>
+        </div>
       }
     >
       {notice && (
@@ -234,6 +304,22 @@ export default function AdminPage() {
             <span className="workspace-side-role" style={{ color: palette.accent }}>
               {t('workspace.roleWorkspace', { role: roleLabel(plan.role) })}
             </span>
+            <div className="workspace-side-links">
+              <Link
+                to="/catalog"
+                className="workspace-side-link"
+                style={{ color: palette.accent }}
+              >
+                {t('workspace.viewStorefront')}
+              </Link>
+              <Link
+                to="/"
+                className="workspace-side-link"
+                style={{ color: palette.muted }}
+              >
+                {t('workspace.backHome')}
+              </Link>
+            </div>
           </div>
         </aside>
 
@@ -245,7 +331,14 @@ export default function AdminPage() {
               products={products}
               loading={productsLoading}
               accountCount={canManageAccounts && !accountsLoading ? accounts.length : null}
+              activeAccountCount={
+                canManageAccounts && !accountsLoading
+                  ? accounts.filter(account => account.is_active).length
+                  : null
+              }
+              updatedAt={lastUpdated}
               onNavigate={setActive}
+              onFocusCategory={focusProducts}
             />
           )}
 
@@ -254,8 +347,29 @@ export default function AdminPage() {
               palette={palette}
               products={products}
               loading={productsLoading}
+              focus={productFocus}
               onRefresh={loadProducts}
               onNotice={setNotice}
+              onManageCategories={() => setActive('categories')}
+            />
+          )}
+
+          {activeSection === 'categories' && (
+            <CategoriesPanel
+              palette={palette}
+              onNotice={setNotice}
+              onRefresh={loadProducts}
+              onFocusProducts={focusProducts}
+            />
+          )}
+
+          {activeSection === 'orders' && canManageOrders && (
+            <OrdersPanel
+              palette={palette}
+              orders={orders}
+              loading={ordersLoading}
+              onReload={loadOrders}
+              notify={(type, text) => setNotice({ type, text })}
             />
           )}
 

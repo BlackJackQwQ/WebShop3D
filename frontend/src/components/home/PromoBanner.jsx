@@ -27,7 +27,7 @@ export default function PromoBanner() {
           <h2 style={{ color: fg }}>{t('promo.title')}</h2>
           <p style={{ color: muted }}>{t('promo.text')}</p>
           <div className="promo-banner__actions">
-            <Link to="/catalog?category=Keyboards" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+            <Link to="/catalog?category=filament" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
               {t('promo.browseKeyboards')}
             </Link>
             <Link to="/catalog" className="btn-secondary" style={{ borderColor: isDark ? '#475569' : '#cbd5e1', color: fg }}>

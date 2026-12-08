@@ -75,6 +75,11 @@ try {
         newsletter_subscribe();
     }
 
+    if ($path === '/products/create' && $method === 'POST') {
+        require_once __DIR__ . '/../src/handlers/products-admin.php';
+        products_create();
+    }
+
     if ($path === '/products/update' && $method === 'POST') {
         require_once __DIR__ . '/../src/handlers/products-admin.php';
         products_update();
@@ -83,6 +88,31 @@ try {
     if ($path === '/products/delete' && $method === 'POST') {
         require_once __DIR__ . '/../src/handlers/products-admin.php';
         products_delete();
+    }
+
+    if ($path === '/products/upload-image' && $method === 'POST') {
+        require_once __DIR__ . '/../src/handlers/products-admin.php';
+        products_upload_image();
+    }
+
+    if ($path === '/categories' && $method === 'GET') {
+        require_once __DIR__ . '/../src/handlers/categories.php';
+        categories_list();
+    }
+
+    if ($path === '/categories/create' && $method === 'POST') {
+        require_once __DIR__ . '/../src/handlers/categories.php';
+        categories_create();
+    }
+
+    if ($path === '/categories/update' && $method === 'POST') {
+        require_once __DIR__ . '/../src/handlers/categories.php';
+        categories_update();
+    }
+
+    if ($path === '/categories/delete' && $method === 'POST') {
+        require_once __DIR__ . '/../src/handlers/categories.php';
+        categories_delete();
     }
 
     if ($path === '/auth/update-password' && $method === 'POST') {

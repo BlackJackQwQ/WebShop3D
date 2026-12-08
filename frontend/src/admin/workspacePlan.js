@@ -13,6 +13,20 @@ const SECTIONS = {
     icon: '▣',
     roles: ['admin', 'owner'],
   },
+  categories: {
+    id: 'categories',
+    labelKey: 'workspace.sections.categories.label',
+    descriptionKey: 'workspace.sections.categories.description',
+    icon: '▤',
+    roles: ['admin', 'owner'],
+  },
+  orders: {
+    id: 'orders',
+    labelKey: 'workspace.sections.orders.label',
+    descriptionKey: 'workspace.sections.orders.description',
+    icon: '◫',
+    roles: ['admin', 'owner'],
+  },
   accounts: {
     id: 'accounts',
     labelKey: 'workspace.sections.accounts.label',
@@ -68,6 +82,8 @@ export function buildWorkspacePlan(role, t = key => key) {
     capabilities: {
       viewDashboard: ids.has('overview'),
       manageProducts: ids.has('products'),
+      manageCategories: ids.has('categories'),
+      manageOrders: ids.has('orders'),
       manageAccounts: ids.has('accounts'),
     },
   };

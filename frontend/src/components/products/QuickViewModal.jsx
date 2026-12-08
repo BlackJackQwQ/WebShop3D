@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useCategories } from '../../categories/CategoryContext';
 import { discountPercent, formatPrice } from '../../data/catalog';
 import { useCart } from '../../cart/CartContext';
 
 export default function QuickViewModal({ product, onClose }) {
   const { theme } = useTheme();
-  const { t, language, categoryLabel } = useLanguage();
+  const { t, language } = useLanguage();
+  const { label: categoryLabel } = useCategories();
   const { add } = useCart();
   const isDark = theme === 'dark';
   const closeRef = useRef(null);

@@ -9,16 +9,20 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+async function request(path, { method = 'GET', body, formData } = {}) {
   let response;
 
+  const options = { method, credentials: 'same-origin' };
+
+  if (formData) {
+    options.body = formData;
+  } else if (body) {
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify(body);
+  }
+
   try {
-    response = await fetch(`${BASE_URL}${path}`, {
-      method,
-      credentials: 'same-origin',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    response = await fetch(`${BASE_URL}${path}`, options);
   } catch {
     throw new ApiError('Cannot reach the API. Start the PHP server on port 8080, then try again.', 0);
   }
@@ -56,11 +60,46 @@ export const productApi = {
     return request(`/products?${params.toString()}`);
   },
   get: (id) => request(`/products/${encodeURIComponent(id)}`),
+  create: (payload) => request('/products/create', { method: 'POST', body: payload }),
   update: (payload) => request('/products/update', { method: 'POST', body: payload }),
+  remove: (id) => request('/products/delete', { method: 'POST', body: { id } }),
+  uploadImage: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request('/products/upload-image', { method: 'POST', formData });
+  },
+};
+
+export const categoryApi = {
+  list: () => request('/categories'),
+  create: (payload) => request('/categories/create', { method: 'POST', body: payload }),
+  update: (payload) => request('/categories/update', { method: 'POST', body: payload }),
+  remove: (id) => request('/categories/delete', { method: 'POST', body: { id } }),
 };
 
 export const newsletterApi = {
   subscribe: (email) => request('/newsletter', { method: 'POST', body: { email } }),
+};
+
+export const orderApi = {
+  create: (payload) => request('/orders', { method: 'POST', body: payload }),
+  list: ({ limit = 20, offset = 0 } = {}) => {
+    const params = new URLSearchParams();
+    params.set('limit', String(limit));
+    params.set('offset', String(offset));
+    return request(`/orders?${params.toString()}`);
+  },
+  get: (id) => request(`/orders/${encodeURIComponent(id)}`),
+  adminList: ({ limit = 50, offset = 0, status = '', search = '' } = {}) => {
+    const params = new URLSearchParams();
+    params.set('limit', String(limit));
+    params.set('offset', String(offset));
+    if (status) params.set('status', status);
+    if (search) params.set('search', search);
+    return request(`/admin/orders?${params.toString()}`);
+  },
+  adminUpdate: (id, payload) =>
+    request(`/admin/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload }),
 };
 
 export const accountApi = {

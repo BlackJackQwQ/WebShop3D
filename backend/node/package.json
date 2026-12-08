@@ -1,0 +1,21 @@
+{
+  "name": "webshop3d-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Node.js replacement for the WebShop3D PHP API. 1:1 contract port.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5",
+    "multer": "^2.0.2"
+  }
+}

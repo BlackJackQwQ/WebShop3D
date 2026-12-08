@@ -15,7 +15,7 @@ import useCatalog from '../hooks/useCatalog';
 
 export default function HomePage() {
   const { t } = useLanguage();
-  const { products, loading, source, error, reload } = useCatalog();
+  const { products, loading, error, reload } = useCatalog();
 
   useDocumentTitle(t('home.metaTitle'));
 
@@ -24,9 +24,9 @@ export default function HomePage() {
       <HeroBanner />
 
       <div className="home-content">
-        {!loading && source === 'demo' && (
+        {!loading && error && (
           <div className="home-shell home-shell--notice">
-            <DataNotice error={Boolean(error)} onRetry={reload} />
+            <DataNotice error onRetry={reload} />
           </div>
         )}
         <div className="home-shell"><ValuePropsStrip /></div>

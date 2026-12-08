@@ -26,15 +26,42 @@ export default function AccountsPanel({
   onRefresh,
   onNotice,
 }) {
-  const { t, roleLabel } = useLanguage();
+  const { t, language, roleLabel } = useLanguage();
   const [query, setQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [savingId, setSavingId] = useState(null);
+  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+
+  const counts = useMemo(() => {
+    const byRole = { user: 0, admin: 0, owner: 0 };
+    let active = 0;
+    accounts.forEach(account => {
+      if (byRole[account.role] != null) byRole[account.role] += 1;
+      if (account.is_active) active += 1;
+    });
+    return {
+      total: accounts.length,
+      active,
+      inactive: accounts.length - active,
+      staff: byRole.admin + byRole.owner,
+      byRole,
+    };
+  }, [accounts]);
+
+  const filters = [
+    { id: 'all', label: t('adminAccounts.filterAll'), count: counts.total },
+    { id: 'user', label: roleLabel('user'), count: counts.byRole.user },
+    { id: 'admin', label: roleLabel('admin'), count: counts.byRole.admin },
+    { id: 'owner', label: roleLabel('owner'), count: counts.byRole.owner },
+  ];
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return accounts;
 
     return accounts.filter(account => {
+      if (roleFilter !== 'all' && account.role !== roleFilter) return false;
+      if (!needle) return true;
+
       const haystack = [
         account.username,
         account.email,
@@ -48,7 +75,18 @@ export default function AccountsPanel({
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [accounts, query, roleLabel]);
+  }, [accounts, query, roleFilter, roleLabel]);
+
+  const formatDate = value => {
+    if (!value) return null;
+    const date = new Date(String(value).replace(' ', 'T'));
+    if (Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).format(date);
+  };
 
   const updateAccount = async (account, patch) => {
     setSavingId(account.id);
@@ -61,6 +99,11 @@ export default function AccountsPanel({
     } finally {
       setSavingId(null);
     }
+  };
+
+  const resetFilters = () => {
+    setQuery('');
+    setRoleFilter('all');
   };
 
   const inputStyle = {
@@ -101,6 +144,67 @@ export default function AccountsPanel({
         />
       </div>
 
+      <div className="admin-summary">
+        {[
+          [t('adminAccounts.summaryTotal'), loading ? '—' : counts.total],
+          [t('adminAccounts.summaryActive'), loading ? '—' : counts.active],
+          [t('adminAccounts.summaryStaff'), loading ? '—' : counts.staff],
+          [t('adminAccounts.summaryInactive'), loading ? '—' : counts.inactive],
+        ].map(([label, value]) => (
+          <div
+            key={label}
+            className="admin-summary-card"
+            style={{ backgroundColor: palette.insetBg, borderColor: palette.border }}
+          >
+            <span className="admin-summary-label" style={{ color: palette.muted }}>
+              {label}
+            </span>
+            <strong className="admin-summary-value" style={{ color: palette.fg }}>
+              {value}
+            </strong>
+          </div>
+        ))}
+      </div>
+
+      <div className="account-toolbar">
+        <div className="account-filters" role="group" aria-label={t('adminAccounts.filterAria')}>
+          {filters.map(filter => {
+            const isActive = roleFilter === filter.id;
+            return (
+              <button
+                key={filter.id}
+                type="button"
+                className={`account-filter${isActive ? ' is-active' : ''}`}
+                aria-pressed={isActive}
+                onClick={() => setRoleFilter(filter.id)}
+                style={{
+                  color: isActive ? palette.accent : palette.muted,
+                  borderColor: isActive ? palette.accent : palette.border,
+                  backgroundColor: isActive
+                    ? palette.isDark
+                      ? 'rgba(56, 189, 248, 0.16)'
+                      : 'rgba(14, 165, 233, 0.12)'
+                    : 'transparent',
+                }}
+              >
+                {filter.label}
+                <span className="account-filter-count" style={{ color: palette.muted }}>
+                  {filter.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <span className="admin-toolbar-note" style={{ color: palette.muted }}>
+          {loading
+            ? t('adminAccounts.loadingAccounts')
+            : t('adminAccounts.showing', {
+                shown: filtered.length,
+                total: accounts.length,
+              })}
+        </span>
+      </div>
+
       <div className="account-table">
         <div className="account-table-head" style={{ color: palette.muted, borderColor: palette.border }}>
           <span>{t('adminAccounts.account')}</span>
@@ -123,12 +227,19 @@ export default function AccountsPanel({
         ) : filtered.length === 0 ? (
           <div className="workspace-empty" style={{ color: palette.muted }}>
             {accounts.length === 0 ? t('adminAccounts.empty') : t('adminAccounts.noMatch')}
+            {accounts.length > 0 && (
+              <button type="button" className="admin-empty-reset" onClick={resetFilters}>
+                {t('adminAccounts.clearFilters')}
+              </button>
+            )}
           </div>
         ) : (
           filtered.map(account => {
             const isSelf = account.id === currentUserId;
             const busy = savingId === account.id;
             const active = Boolean(account.is_active);
+            const lastLogin = formatDate(account.last_login);
+            const joined = formatDate(account.created_at);
 
             return (
               <div
@@ -160,12 +271,23 @@ export default function AccountsPanel({
                     <div className="account-username" style={{ color: palette.muted }}>
                       @{account.username}
                     </div>
+                    <div className="account-meta" style={{ color: palette.muted }}>
+                      {t('adminAccounts.lastLogin')}:{' '}
+                      {lastLogin || t('adminAccounts.never')}
+                    </div>
                   </div>
                 </div>
 
-                <span className="account-email" style={{ color: palette.muted }}>
-                  {account.email}
-                </span>
+                <div className="account-email-cell">
+                  <span className="account-email" style={{ color: palette.muted }}>
+                    {account.email}
+                  </span>
+                  {joined && (
+                    <span className="account-meta" style={{ color: palette.muted }}>
+                      {t('adminAccounts.joined', { date: joined })}
+                    </span>
+                  )}
+                </div>
 
                 <div className="account-role">
                   <select
