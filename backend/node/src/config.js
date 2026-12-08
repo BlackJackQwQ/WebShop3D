@@ -36,5 +36,14 @@ export const config = {
   uploadDir: process.env.UPLOAD_DIR || path.join(backendDir, 'public', 'uploads', 'products'),
   uploadMaxBytes: 5 * 1024 * 1024,
 
-  allowedOrigins: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  allowedOrigins: [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'https://webshop3d.io.vn',
+    ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean) : []),
+  ],
 };
+
+if (process.env.NODE_ENV === 'production' && config.session.secret === 'dev-only-change-me') {
+  console.warn('[security] SESSION_SECRET is using the default dev value in production!');
+}
