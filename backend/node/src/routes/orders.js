@@ -1,6 +1,6 @@
 import express from 'express';
 import { pool, query, queryOne } from '../db.js';
-import { requireAdmin, accountRole } from '../auth.js';
+import { requireAdmin } from '../auth.js';
 import {
   route, sendJson, fail, body, field, toInt, charLength, isValidEmail,
 } from '../http.js';
