@@ -48,7 +48,10 @@ export default function ProductCard({ product, rank }) {
         color: fg,
       }}
     >
-      <div className="product-card__media">
+      <div
+        className="product-card__media"
+        style={{ backgroundColor: isDark ? '#0f172a' : '#f8fafc' }}
+      >
         <Link to={to} onClick={saveView} aria-label={t('product.viewAria', { name: product.name })}>
           <img src={product.image} alt={product.name} loading="lazy" />
         </Link>
@@ -87,13 +90,17 @@ export default function ProductCard({ product, rank }) {
 
         <button
           type="button"
-          className="product-card__add"
+          className={`product-card__add${added ? ' product-card__add--added' : ''}`}
           onClick={() => {
             add(product);
             setAdded(true);
           }}
           aria-label={t('cart.addNamed', { name: product.name })}
-          style={{ borderColor: border, color: fg }}
+          style={
+            added
+              ? { borderColor: accent, backgroundColor: accent, color: '#ffffff' }
+              : { borderColor: border, color: fg }
+          }
         >
           {added ? t('cart.added') : t('cart.add')}
         </button>

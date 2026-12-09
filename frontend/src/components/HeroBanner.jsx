@@ -94,8 +94,9 @@ export default function HeroBanner() {
         borderRadius: '0.75rem',
         width: 'calc(100% - 2rem)',
         maxWidth: '1200px',
-        margin: '2rem auto 0',
-        minHeight: '280px',
+        margin: '1.25rem auto 0',
+        minHeight: '360px',
+        border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
         backgroundColor: isDark ? '#0f172a' : '#f8fafc',
       }}
     >
