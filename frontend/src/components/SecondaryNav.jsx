@@ -189,7 +189,7 @@ export default function SecondaryNav() {
             color: muted,
           }}
         >
-          <span>Free shipping $50+</span>
+          <span>{language === 'vi' ? 'Miễn phí vận chuyển từ $50' : 'Free shipping $50+'}</span>
           {user && (
             <Link
               to="/history"
@@ -199,7 +199,7 @@ export default function SecondaryNav() {
                 fontWeight: 600,
               }}
             >
-              {t('nav.orders', 'Orders')}
+              {language === 'vi' ? 'Đơn hàng' : 'Orders'}
             </Link>
           )}
         </div>
