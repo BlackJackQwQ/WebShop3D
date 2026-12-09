@@ -5,6 +5,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
 import { useCategories } from '../categories/CategoryContext';
+import { SearchIcon, CartIcon, GlobeIcon, MoonIcon, SunIcon, ChevronDownIcon } from './icons/FlatIcons';
 
 export default function PrimaryNav() {
   const { theme, toggle } = useTheme();
@@ -128,9 +129,9 @@ export default function PrimaryNav() {
             type="submit"
             className="btn-secondary"
             aria-label={t('nav.search')}
-            style={searchButtonStyle}
+            style={{ ...searchButtonStyle, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            🔍
+            <SearchIcon size={16} />
           </button>
           <div style={{ position: 'relative' }}>
             <button
@@ -139,9 +140,10 @@ export default function PrimaryNav() {
               onClick={() => setCatalogOpen(o => !o)}
               aria-expanded={catalogOpen}
               aria-haspopup="true"
-              style={catalogButtonStyle}
+              style={{ ...catalogButtonStyle, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
             >
-              {t('nav.catalog')} ▼
+              <span>{t('nav.catalog')}</span>
+              <ChevronDownIcon size={14} />
             </button>
             {catalogOpen && (
               <div
@@ -202,7 +204,7 @@ export default function PrimaryNav() {
           gap: '0.25rem',
         }}
       >
-        🛒
+        <CartIcon size={19} />
         {count > 0 && (
           <span
             aria-hidden="true"
@@ -247,7 +249,7 @@ export default function PrimaryNav() {
             letterSpacing: '0.04em',
           }}
         >
-          <span aria-hidden="true">🌐</span>
+          <GlobeIcon size={15} />
           <span>{currentLanguage.short}</span>
         </button>
 
@@ -257,7 +259,10 @@ export default function PrimaryNav() {
           aria-label={t('nav.toggleTheme')}
           title={t('nav.toggleTheme')}
           style={{
-            padding: '0.4rem 0.75rem',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0.45rem 0.65rem',
             borderRadius: '0.4rem',
             border: `1px solid ${navBorder}`,
             backgroundColor: controlBg,
@@ -265,7 +270,7 @@ export default function PrimaryNav() {
             cursor: 'pointer',
           }}
         >
-          {theme === 'light' ? '🌙' : '☀️'}
+          {theme === 'light' ? <MoonIcon size={16} /> : <SunIcon size={16} />}
         </button>
 
         {ready &&

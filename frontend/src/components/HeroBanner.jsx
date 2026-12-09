@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { banners } from '../data/banners';
+import { ChevronLeftIcon, ChevronRightIcon, PlayIcon, PauseIcon } from './icons/FlatIcons';
 
 const AUTOPLAY_MS = 5000;
 const SWIPE_THRESHOLD = 40;
@@ -215,11 +216,11 @@ export default function HeroBanner() {
           top: '50%',
           left: '1rem',
           transform: 'translateY(-50%)',
-          width: '2.75rem',
-          height: '2.75rem',
-          borderRadius: '50%',
+          width: '2.5rem',
+          height: '2.5rem',
+          borderRadius: '0.5rem',
           border: '1px solid rgba(255,255,255,0.2)',
-          background: 'rgba(255,255,255,0.1)',
+          background: 'rgba(15,23,42,0.55)',
           color: '#fff',
           cursor: 'pointer',
           display: 'flex',
@@ -227,10 +228,9 @@ export default function HeroBanner() {
           justifyContent: 'center',
           zIndex: 5,
           backdropFilter: 'blur(4px)',
-          fontWeight: 700,
         }}
       >
-        ←
+        <ChevronLeftIcon size={20} />
       </button>
       <button
         type="button"
@@ -242,11 +242,11 @@ export default function HeroBanner() {
           top: '50%',
           right: '1rem',
           transform: 'translateY(-50%)',
-          width: '2.75rem',
-          height: '2.75rem',
-          borderRadius: '50%',
+          width: '2.5rem',
+          height: '2.5rem',
+          borderRadius: '0.5rem',
           border: '1px solid rgba(255,255,255,0.2)',
-          background: 'rgba(255,255,255,0.1)',
+          background: 'rgba(15,23,42,0.55)',
           color: '#fff',
           cursor: 'pointer',
           display: 'flex',
@@ -254,10 +254,9 @@ export default function HeroBanner() {
           justifyContent: 'center',
           zIndex: 5,
           backdropFilter: 'blur(4px)',
-          fontWeight: 700,
         }}
       >
-        →
+        <ChevronRightIcon size={20} />
       </button>
 
       {/* Pause / play */}
@@ -270,11 +269,11 @@ export default function HeroBanner() {
           position: 'absolute',
           right: '1rem',
           bottom: '1rem',
-          width: '2.25rem',
-          height: '2.25rem',
-          borderRadius: '50%',
-          border: '1px solid rgba(255,255,255,0.25)',
-          background: 'rgba(15,23,42,0.45)',
+          width: '2rem',
+          height: '2rem',
+          borderRadius: '0.4rem',
+          border: '1px solid rgba(255,255,255,0.2)',
+          background: 'rgba(15,23,42,0.55)',
           color: '#fff',
           cursor: 'pointer',
           display: 'flex',
@@ -282,22 +281,22 @@ export default function HeroBanner() {
           justifyContent: 'center',
           zIndex: 6,
           backdropFilter: 'blur(4px)',
-          fontSize: '0.8rem',
         }}
       >
-        {paused ? '▶' : '⏸'}
+        {paused ? <PlayIcon size={13} /> : <PauseIcon size={13} />}
       </button>
 
-      {/* Dots */}
+      {/* Pill pagination */}
       <div
         className="hero-dots"
         style={{
           position: 'absolute',
-          bottom: '1rem',
+          bottom: '1.15rem',
           left: '50%',
           transform: 'translateX(-50%)',
           display: 'flex',
-          gap: '0.5rem',
+          alignItems: 'center',
+          gap: '0.4rem',
           zIndex: 5,
         }}
       >
@@ -309,13 +308,14 @@ export default function HeroBanner() {
             aria-label={t('hero.goTo', { number: i + 1 })}
             aria-current={i === currentSlide ? 'true' : undefined}
             style={{
-              width: '0.65rem',
-              height: '0.65rem',
-              borderRadius: '50%',
+              width: i === currentSlide ? '1.4rem' : '0.45rem',
+              height: '0.45rem',
+              padding: 0,
+              borderRadius: '9999px',
               border: 'none',
-              background: i === currentSlide ? '#ffffff' : 'rgba(255,255,255,0.4)',
+              background: i === currentSlide ? '#ffffff' : 'rgba(255,255,255,0.45)',
               cursor: 'pointer',
-              transition: reducedMotion ? 'none' : 'background 0.2s',
+              transition: reducedMotion ? 'none' : 'width 0.2s ease, background 0.2s ease',
             }}
           />
         ))}

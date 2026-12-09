@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import ProductCard from './ProductCard';
+import { ChevronLeftIcon, ChevronRightIcon } from '../icons/FlatIcons';
 
 export default function ProductRail({ products, ranked = false }) {
   const { t } = useLanguage();
@@ -61,7 +62,7 @@ export default function ProductRail({ products, ranked = false }) {
           onClick={() => scrollBy(-1)}
           aria-label={t('product.scrollLeft')}
         >
-          ←
+          <ChevronLeftIcon size={18} />
         </button>
       )}
 
@@ -85,7 +86,7 @@ export default function ProductRail({ products, ranked = false }) {
           onClick={() => scrollBy(1)}
           aria-label={t('product.scrollRight')}
         >
-          →
+          <ChevronRightIcon size={18} />
         </button>
       )}
     </div>

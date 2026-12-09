@@ -7,6 +7,7 @@ import { discountPercent, formatPrice } from '../../data/catalog';
 import { recordView } from '../../hooks/useRecentlyViewed';
 import { useCart } from '../../cart/CartContext';
 import { useQuickView } from './QuickViewContext';
+import { StarIcon } from '../icons/FlatIcons';
 
 export default function ProductCard({ product, rank }) {
   const { theme } = useTheme();
@@ -84,8 +85,9 @@ export default function ProductCard({ product, rank }) {
           )}
         </div>
 
-        <span className="product-card__rating" style={{ color: muted }}>
-          ★ {Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}
+        <span className="product-card__rating" style={{ color: muted, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+          <span style={{ color: '#f59e0b', display: 'inline-flex' }}><StarIcon size={12} /></span>
+          <span>{Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}</span>
         </span>
 
         <button

@@ -4,14 +4,15 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useCategories } from '../../categories/CategoryContext';
 import { selectCategoryCounts } from '../../data/catalog';
 import SectionHeader from './SectionHeader';
+import { PrinterIcon, SpoolIcon, DropletIcon, WrenchIcon, CogIcon, CubeIcon } from '../icons/FlatIcons';
 
 const CATEGORY_ICONS = {
-  Printers: '🖨️',
-  Filament: '🧵',
-  Resin: '🧪',
-  Accessories: '🛠️',
-  'Parts & Upgrades': '⚙️',
-  'Printed Items': '🏺',
+  Printers: <PrinterIcon />,
+  Filament: <SpoolIcon />,
+  Resin: <DropletIcon />,
+  Accessories: <WrenchIcon />,
+  'Parts & Upgrades': <CogIcon />,
+  'Printed Items': <CubeIcon />,
 };
 
 export default function CategoryGrid({ products, loading = false }) {
@@ -46,7 +47,7 @@ export default function CategoryGrid({ products, loading = false }) {
             style={{ borderColor: border, backgroundColor: isDark ? '#1e293b' : '#ffffff', color: fg }}
           >
             <span className="category-card__mark" aria-hidden="true" style={{ backgroundColor: accentSoft, color: accent }}>
-              {CATEGORY_ICONS[category.name_en] || '🛍️'}
+              {CATEGORY_ICONS[category.name_en] || <CubeIcon />}
             </span>
             <span className="category-card__name">{label(category.name_en)}</span>
             <span className="category-card__count" style={{ color: muted }}>
