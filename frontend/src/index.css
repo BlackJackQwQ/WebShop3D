@@ -2694,3 +2694,45 @@ html[data-theme='light'] img[src="/Logo.png"] { filter: invert(1); }
 [data-theme="dark"] .home-page .product-card:hover {
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
 }
+
+/* ================= HOME PAGE ELEMENT REFINEMENTS ================= */
+.home-section .section-header {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.home-page .product-card {
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.home-page .product-card__add {
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.home-page .product-card__add:hover {
+  background-color: #0ea5e9;
+  border-color: #0ea5e9;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .home-page .product-card__add:hover {
+  background-color: #38bdf8;
+  border-color: #38bdf8;
+  color: #0f172a;
+}
+
+.home-page .category-card,
+.home-page .value-prop-item {
+  border-radius: 0.5rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.home-page .category-card:hover {
+  border-color: #0ea5e9;
+}
+
+[data-theme="dark"] .home-page .category-card:hover {
+  border-color: #38bdf8;
+}
