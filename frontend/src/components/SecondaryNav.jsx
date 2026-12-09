@@ -2,15 +2,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useCategories } from '../categories/CategoryContext';
-import { useAuth } from '../auth/AuthContext';
-import { useCart } from '../cart/CartContext';
 
 export default function SecondaryNav() {
   const { theme } = useTheme();
   const { t, language } = useLanguage();
   const { categories } = useCategories();
-  const { user } = useAuth();
-  const { itemCount } = useCart();
   const { pathname, search } = useLocation();
 
   const isDark = theme === 'dark';
@@ -46,7 +42,7 @@ export default function SecondaryNav() {
           margin: '0 auto',
           padding: '0.5rem 1rem',
           display: 'grid',
-          gridTemplateColumns: '1fr auto auto',
+          gridTemplateColumns: '1fr auto',
           alignItems: 'center',
           gap: '1rem',
         }}
@@ -95,7 +91,7 @@ export default function SecondaryNav() {
           })}
         </div>
 
-        {/* Center: Discovery / sort links */}
+        {/* Right: Discovery / sort links */}
         <div
           style={{
             display: 'flex',
@@ -123,42 +119,6 @@ export default function SecondaryNav() {
               </Link>
             );
           })}
-        </div>
-
-        {/* Right: Store utility links (Orders + Cart count) */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '1rem',
-            borderLeft: `1px solid ${border}`,
-            paddingLeft: '1rem',
-            whiteSpace: 'nowrap',
-            fontSize: '0.875rem',
-          }}
-        >
-          {user && (
-            <Link
-              to="/history"
-              style={{
-                color: pathname === '/history' ? accent : fg,
-                textDecoration: 'none',
-                fontWeight: 600,
-              }}
-            >
-              {language === 'vi' ? 'Đơn hàng' : 'Orders'}
-            </Link>
-          )}
-          <Link
-            to="/cart"
-            style={{
-              color: pathname === '/cart' ? accent : fg,
-              textDecoration: 'none',
-              fontWeight: 600,
-            }}
-          >
-            {language === 'vi' ? `Giỏ hàng (${itemCount})` : `Cart (${itemCount})`}
-          </Link>
         </div>
       </div>
     </nav>
