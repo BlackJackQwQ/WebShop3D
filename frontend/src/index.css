@@ -4831,3 +4831,102 @@ html[data-theme='light'] img[src="/Logo.png"] {
 .notfound-actions {
   align-items: center;
 }
+
+/* ================= MODERN FULL-WIDTH CATALOG ================= */
+.catalog-modern {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.catalog-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 0.6rem;
+}
+
+.catalog-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.catalog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 34px;
+  padding: 0 0.75rem;
+  border: 1px solid;
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.catalog-chip__count {
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.85rem;
+  border-top: 1px solid;
+}
+
+.catalog-search-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 240px;
+  max-width: 360px;
+  height: 38px;
+  padding: 0 0.75rem;
+  border: 1px solid;
+  border-radius: 0.4rem;
+  box-sizing: border-box;
+}
+
+.catalog-search-wrap input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.catalog-controls__right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.catalog-select {
+  height: 38px;
+  padding: 0 0.7rem;
+  border: 1px solid;
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.catalog-count {
+  font-size: 0.82rem;
+  font-weight: 500;
+  margin-left: 0.25rem;
+  white-space: nowrap;
+}
