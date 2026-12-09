@@ -6,6 +6,7 @@ import { useCart } from '../cart/CartContext';
 import { orderTotal, shippingFeeFor } from '../orders/pricing';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageShell from '../components/layout/PageShell';
+import ShippingProgress from '../components/cart/ShippingProgress';
 
 export default function CartPage() {
   const { theme } = useTheme();
@@ -99,6 +100,7 @@ export default function CartPage() {
 
           <aside className="cart-summary panel" style={{ backgroundColor: surface, borderColor: border }}>
             <h2 className="panel-title" style={{ color: fg }}>{t('cart.summary')}</h2>
+            <ShippingProgress subtotal={subtotal} />
             <div className="cart-summary-row">
               <span style={{ color: muted }}>{t('cart.itemsLabel')}</span>
               <strong style={{ color: fg }}>{t('cart.itemCount', { count })}</strong>

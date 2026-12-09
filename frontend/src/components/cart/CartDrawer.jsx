@@ -4,6 +4,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { formatPrice } from '../../data/catalog';
 import { useCart } from '../../cart/CartContext';
+import ShippingProgress from './ShippingProgress';
 
 export default function CartDrawer() {
   const { theme } = useTheme();
@@ -88,6 +89,9 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
+            <div style={{ padding: '0.75rem 1rem 0' }}>
+              <ShippingProgress subtotal={subtotal} />
+            </div>
             <ul className="cart-drawer__items">
               {items.map(item => (
                 <li key={item.id} className="cart-line" style={{ borderColor: border }}>

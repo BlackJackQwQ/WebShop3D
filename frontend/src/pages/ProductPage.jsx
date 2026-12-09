@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { productApi } from '../api/client';
@@ -16,9 +16,11 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageShell from '../components/layout/PageShell';
 import ProductRail from '../components/products/ProductRail';
 import SectionHeader from '../components/home/SectionHeader';
+import { StarIcon, TruckIcon, RotateCcwIcon, ShieldCheckIcon, ChevronLeftIcon } from '../components/icons/FlatIcons';
 
 export default function ProductPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { theme } = useTheme();
   const { t, language } = useLanguage();
   const { label: categoryLabel } = useCategories();
@@ -128,9 +130,9 @@ export default function ProductPage() {
   const { product } = state;
   const discount = discountPercent(product);
   const highlights = [
-    { title: t('product.shipsIn'), text: t('product.fromWarehouse') },
-    { title: t('product.returns'), text: t('product.noQuestions') },
-    { title: t('product.secureCheckout'), text: t('product.encrypted') },
+    { icon: <TruckIcon size={16} />, title: t('product.shipsIn'), text: t('product.fromWarehouse') },
+    { icon: <RotateCcwIcon size={16} />, title: t('product.returns'), text: t('product.noQuestions') },
+    { icon: <ShieldCheckIcon size={16} />, title: t('product.secureCheckout'), text: t('product.encrypted') },
   ];
 
   return (
@@ -140,12 +142,43 @@ export default function ProductPage() {
       title={product.name}
       actions={
         <Link to="/catalog" className="btn-secondary" style={{ borderColor: border, color: fg }}>
-          ← {t('productDetail.back')}
+          <ChevronLeftIcon size={16} />
+          <span>{t('productDetail.back')}</span>
         </Link>
       }
     >
+      <nav
+        aria-label="Breadcrumb"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.45rem',
+          fontSize: '0.8rem',
+          color: muted,
+          marginBottom: '1.15rem',
+        }}
+      >
+        <Link to="/" style={{ color: muted, textDecoration: 'none' }}>{language === 'vi' ? 'Trang chủ' : 'Home'}</Link>
+        <span>/</span>
+        <Link to="/catalog" style={{ color: muted, textDecoration: 'none' }}>{t('secondaryNav.catalog')}</Link>
+        {product.category && (
+          <>
+            <span>/</span>
+            <Link
+              to={`/catalog?category=${encodeURIComponent(product.categorySlug || product.category)}`}
+              style={{ color: muted, textDecoration: 'none' }}
+            >
+              {categoryLabel(product.category)}
+            </Link>
+          </>
+        )}
+        <span>/</span>
+        <span style={{ color: fg, fontWeight: 500 }}>{product.name}</span>
+      </nav>
+
       <div className="product-detail">
-        <div className="product-detail__media" style={{ backgroundColor: surface, borderColor: border }}>
+        <div className="product-detail__media" style={{ backgroundColor: isDark ? '#0f172a' : '#f8fafc', borderColor: border }}>
           <img src={product.image} alt={product.name} />
           {discount > 0 && (
             <span className="product-detail__badge" style={{ backgroundColor: accent }}>-{discount}%</span>
@@ -153,8 +186,9 @@ export default function ProductPage() {
         </div>
 
         <div className="product-detail__info">
-          <span className="quickview__rating" style={{ color: muted }}>
-            ★ {Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}
+          <span className="quickview__rating" style={{ color: muted, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+            <span style={{ color: '#f59e0b', display: 'inline-flex' }}><StarIcon size={14} /></span>
+            <span>{Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}</span>
           </span>
 
           <div className="product-detail__price">
@@ -173,8 +207,11 @@ export default function ProductPage() {
 
           <div className="quickview__highlights">
             {highlights.map(item => (
-              <div key={item.title} className="quickview__highlight" style={{ borderColor: border }}>
-                <strong style={{ color: fg }}>{item.title}</strong>
+              <div key={item.title} className="quickview__highlight" style={{ borderColor: border, backgroundColor: surface }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: accent, marginBottom: '0.15rem' }}>
+                  {item.icon}
+                  <strong style={{ color: fg }}>{item.title}</strong>
+                </div>
                 <span style={{ color: muted }}>{item.text}</span>
               </div>
             ))}
@@ -210,12 +247,20 @@ export default function ProductPage() {
               }}
               style={{ backgroundColor: accent, color: '#ffffff' }}
             >
-              {t('cart.add')}
+              {added ? t('cart.added') : t('cart.add')}
             </button>
 
-            <span className="product-detail__added" role="status" style={{ color: isDark ? '#86efac' : '#15803d' }}>
-              {added ? t('cart.added') : ''}
-            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                add(product, quantity);
+                navigate('/checkout');
+              }}
+              style={{ borderColor: border, color: fg }}
+            >
+              {language === 'vi' ? 'Mua ngay' : 'Buy now'}
+            </button>
           </div>
 
           <p className="cart-note" style={{ color: muted }}>

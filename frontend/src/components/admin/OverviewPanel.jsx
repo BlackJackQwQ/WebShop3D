@@ -54,6 +54,7 @@ export default function OverviewPanel({
   palette,
   plan,
   products = [],
+  orders = [],
   loading = false,
   accountCount = null,
   activeAccountCount = null,
@@ -213,6 +214,11 @@ export default function OverviewPanel({
       label: t('overview.manageCategories'),
       icon: '▤',
     },
+    plan.capabilities.manageOrders && {
+      id: 'orders',
+      label: language === 'vi' ? 'Quản lý đơn hàng' : 'Manage orders',
+      icon: '◫',
+    },
     plan.capabilities.manageAccounts && {
       id: 'accounts',
       label: t('overview.manageAccounts'),
@@ -249,6 +255,25 @@ export default function OverviewPanel({
             >
               <strong style={{ color: palette.fg }}>{loading ? '—' : categories.length}</strong>{' '}
               {t('overview.categories').toLowerCase()}
+            </span>
+            <span
+              className="overview-meta-chip"
+              style={{ backgroundColor: palette.insetBg, borderColor: palette.border, color: palette.muted }}
+            >
+              <strong style={{ color: palette.fg }}>{orders.length}</strong>{' '}
+              {language === 'vi' ? 'đơn hàng' : 'orders'}
+              {orders.filter(o => o.status === 'pending').length > 0 && (
+                <> ({orders.filter(o => o.status === 'pending').length} {language === 'vi' ? 'chờ xử lý' : 'pending'})</>
+              )}
+            </span>
+            <span
+              className="overview-meta-chip"
+              style={{ backgroundColor: palette.insetBg, borderColor: palette.border, color: palette.muted }}
+            >
+              <strong style={{ color: palette.fg }}>
+                {formatPrice(orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + (Number(o.total) || 0), 0), language)}
+              </strong>{' '}
+              {language === 'vi' ? 'doanh thu' : 'revenue'}
             </span>
             {updatedLabel && (
               <span className="overview-meta-text" style={{ color: palette.muted }}>

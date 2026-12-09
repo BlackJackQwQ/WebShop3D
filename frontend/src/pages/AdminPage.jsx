@@ -330,6 +330,7 @@ export default function AdminPage() {
               plan={plan}
               products={products}
               loading={productsLoading}
+              orders={orders}
               accountCount={canManageAccounts && !accountsLoading ? accounts.length : null}
               activeAccountCount={
                 canManageAccounts && !accountsLoading
