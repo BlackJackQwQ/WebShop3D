@@ -1,47 +1,204 @@
-import { Link } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useCategories } from '../categories/CategoryContext';
+import { useAuth } from '../auth/AuthContext';
 
 export default function SecondaryNav() {
   const { theme } = useTheme();
-  const { t } = useLanguage();
+  const { t, categoryLabel } = useLanguage();
+  const { categories } = useCategories();
+  const { user } = useAuth();
+  const { pathname, search } = useLocation();
+  const [catOpen, setCatOpen] = useState(false);
+  const menuRef = useRef(null);
+
   const isDark = theme === 'dark';
+  const border = isDark ? '#334155' : '#e2e8f0';
+  const bg = isDark ? '#0f172a' : '#f1f5f9';
+  const panelBg = isDark ? '#1e293b' : '#ffffff';
+  const fg = isDark ? '#e2e8f0' : '#0f172a';
+  const muted = isDark ? '#94a3b8' : '#64748b';
+  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+
+  const currentSort = new URLSearchParams(search).get('sort');
+
   const sections = [
-    { label: t('secondaryNav.catalog'), to: '/catalog' },
-    { label: t('secondaryNav.newArrivals'), to: '/catalog?sort=newest' },
-    { label: t('secondaryNav.bestSellers'), to: '/catalog?sort=best' },
+    { id: 'catalog', label: t('secondaryNav.catalog'), to: '/catalog', sort: null },
+    { id: 'newest', label: t('secondaryNav.newArrivals'), to: '/catalog?sort=newest', sort: 'newest' },
+    { id: 'best', label: t('secondaryNav.bestSellers'), to: '/catalog?sort=best', sort: 'best' },
   ];
+
+  useEffect(() => {
+    setCatOpen(false);
+  }, [pathname, search]);
+
+  useEffect(() => {
+    if (!catOpen) return undefined;
+    const onDocClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setCatOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [catOpen]);
 
   return (
     <nav
       className="secondary-nav"
       aria-label={t('secondaryNav.aria')}
       style={{
-        display: 'flex',
         width: '100%',
+        backgroundColor: bg,
+        borderBottom: `1px solid ${border}`,
         fontFamily: 'inherit',
       }}
     >
-      {sections.map(({ label, to }) => (
-        <Link
-          key={label}
-          to={to}
+      <div
+        style={{
+          maxWidth: '1280px',
+          margin: '0 auto',
+          padding: '0 1rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '1rem',
+          flexWrap: 'wrap',
+          minHeight: '44px',
+        }}
+      >
+        {/* Left: Categories dropdown */}
+        <div ref={menuRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            aria-expanded={catOpen}
+            onClick={() => setCatOpen((open) => !open)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.45rem 0.75rem',
+              backgroundColor: 'transparent',
+              color: fg,
+              border: `1px solid ${border}`,
+              borderRadius: '0.375rem',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              cursor: 'pointer',
+            }}
+          >
+            <span>☰</span>
+            <span>{t('nav.categories', 'Categories')}</span>
+            <span style={{ fontSize: '0.7rem', color: muted }}>{catOpen ? '▲' : '▼'}</span>
+          </button>
+
+          {catOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 4px)',
+                left: 0,
+                minWidth: '220px',
+                backgroundColor: panelBg,
+                border: `1px solid ${border}`,
+                borderRadius: '0.5rem',
+                boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+                padding: '0.35rem',
+                zIndex: 50,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <Link
+                to="/catalog"
+                style={{
+                  padding: '0.5rem 0.75rem',
+                  color: fg,
+                  textDecoration: 'none',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  borderBottom: `1px solid ${border}`,
+                }}
+              >
+                {t('secondaryNav.catalog')}
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat.slug}
+                  to={`/catalog?category=${encodeURIComponent(cat.slug)}`}
+                  style={{
+                    padding: '0.45rem 0.75rem',
+                    color: fg,
+                    textDecoration: 'none',
+                    fontSize: '0.875rem',
+                    borderRadius: '0.25rem',
+                  }}
+                >
+                  {categoryLabel(cat)}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Center: Primary store sections */}
+        <div
           style={{
-            flex: 1,
-            textAlign: 'center',
-            padding: '0.75rem 1rem',
-            backgroundColor: isDark ? '#0f172a' : '#f1f5f9',
-            color: isDark ? '#e2e8f0' : '#0f172a',
-            textDecoration: 'none',
-            borderRight: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
-            borderBottom: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
-            fontWeight: 600,
-            transition: 'background-color 0.2s',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1.5rem',
+            flexWrap: 'wrap',
           }}
         >
-          {label}
-        </Link>
-      ))}
+          {sections.map(({ id, label, to, sort }) => {
+            const isActive = pathname === '/catalog' && (sort ? currentSort === sort : !currentSort);
+            return (
+              <Link
+                key={id}
+                to={to}
+                aria-current={isActive ? 'page' : undefined}
+                style={{
+                  padding: '0.65rem 0.25rem',
+                  color: isActive ? accent : fg,
+                  borderBottom: `2px solid ${isActive ? accent : 'transparent'}`,
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                  fontSize: '0.9rem',
+                }}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Right: Quick utility / shipping info */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem',
+            fontSize: '0.8rem',
+            color: muted,
+          }}
+        >
+          <span>Free shipping $50+</span>
+          {user && (
+            <Link
+              to="/history"
+              style={{
+                color: fg,
+                textDecoration: 'none',
+                fontWeight: 600,
+              }}
+            >
+              {t('nav.orders', 'Orders')}
+            </Link>
+          )}
+        </div>
+      </div>
     </nav>
   );
 }
