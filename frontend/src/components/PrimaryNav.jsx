@@ -469,7 +469,6 @@ function btnStyle(isDark, primary = false) {
     fontWeight: 600,
     whiteSpace: 'nowrap',
     cursor: 'pointer',
-    fontWeight: 500,
     transition: 'filter 0.15s ease, transform 0.05s ease, background-color 0.15s ease',
   };
 }

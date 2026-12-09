@@ -12,7 +12,7 @@ export default function OrdersPanel({
   onReload,
   notify,
 }) {
-  const { t } = useLanguage();
+  const { language } = useLanguage();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [busyId, setBusyId] = useState(null);
@@ -73,7 +73,7 @@ export default function OrdersPanel({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('workspace.orders.searchPlaceholder', 'Search ORD-00001, name, email...')}
+            placeholder={language === 'vi' ? 'Tìm ORD-00001, tên, email...' : 'Search ORD-00001, name, email...'}
             style={{ ...controlStyle, minWidth: '220px' }}
           />
           <select
@@ -81,7 +81,7 @@ export default function OrdersPanel({
             onChange={(e) => setStatusFilter(e.target.value)}
             style={controlStyle}
           >
-            <option value="all">{t('workspace.orders.allStatuses', 'All statuses')}</option>
+            <option value="all">{language === 'vi' ? 'Tất cả trạng thái' : 'All statuses'}</option>
             {ORDER_STATUSES.map((status) => (
               <option key={status} value={status}>
                 {status.charAt(0).toUpperCase() + status.slice(1)}

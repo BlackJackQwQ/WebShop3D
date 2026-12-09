@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { GlobeIcon, MoonIcon, SunIcon } from '../icons/FlatIcons';
 
 export default function AuthShell({
   title,
@@ -43,8 +44,9 @@ export default function AuthShell({
               onClick={toggleLanguage}
               aria-label={language === 'en' ? t('nav.switchToVietnamese') : t('nav.switchToEnglish')}
               title={language === 'en' ? t('nav.switchToVietnamese') : t('nav.switchToEnglish')}
+              style={{ height: '36px', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
             >
-              <span aria-hidden="true">🌐</span>
+              <GlobeIcon size={15} />
               <span>{currentLanguage.short}</span>
             </button>
             <button
@@ -53,8 +55,9 @@ export default function AuthShell({
               onClick={toggle}
               aria-label={t('nav.toggleTheme')}
               title={t('nav.toggleTheme')}
+              style={{ width: '36px', height: '36px', padding: 0, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
-              {theme === 'light' ? '🌙' : '☀️'}
+              {theme === 'light' ? <MoonIcon size={16} /> : <SunIcon size={16} />}
             </button>
           </div>
         </header>

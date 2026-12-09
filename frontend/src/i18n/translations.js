@@ -624,6 +624,10 @@ const en = {
         label: 'Categories',
         description: 'Create, rename and retire the categories products use.',
       },
+      orders: {
+        label: 'Orders',
+        description: 'Review customer orders and update fulfillment and payment status.',
+      },
       accounts: {
         label: 'Accounts & Roles',
         description: 'Manage people, roles and account access.',
@@ -651,6 +655,10 @@ const en = {
       manageCategories: {
         label: 'Manage categories',
         description: 'Create, rename and delete product categories.',
+      },
+      manageOrders: {
+        label: 'Manage orders',
+        description: 'Review customer orders and update order or payment status.',
       },
       manageAccounts: {
         label: 'Manage accounts',
@@ -1462,6 +1470,10 @@ const vi = {
         label: 'Danh mục',
         description: 'Tạo, đổi tên và loại bỏ các danh mục sản phẩm.',
       },
+      orders: {
+        label: 'Đơn hàng',
+        description: 'Xem đơn hàng khách đặt và cập nhật trạng thái giao hàng, thanh toán.',
+      },
       accounts: {
         label: 'Tài khoản & Vai trò',
         description: 'Quản lý người dùng, vai trò và quyền truy cập tài khoản.',
@@ -1489,6 +1501,10 @@ const vi = {
       manageCategories: {
         label: 'Quản lý danh mục',
         description: 'Tạo, đổi tên và xóa danh mục sản phẩm.',
+      },
+      manageOrders: {
+        label: 'Quản lý đơn hàng',
+        description: 'Xem đơn hàng và cập nhật trạng thái xử lý hoặc thanh toán.',
       },
       manageAccounts: {
         label: 'Quản lý tài khoản',
