@@ -5,7 +5,10 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
 import { useCategories } from '../categories/CategoryContext';
-import { SearchIcon, CartIcon, GlobeIcon, MoonIcon, SunIcon, ChevronDownIcon } from './icons/FlatIcons';
+import {
+  SearchIcon, CartIcon, GlobeIcon, MoonIcon, SunIcon, ChevronDownIcon,
+  WrenchIcon, UserIcon, ClockIcon, LogOutIcon,
+} from './icons/FlatIcons';
 
 export default function PrimaryNav() {
   const { theme, toggle } = useTheme();
@@ -62,22 +65,29 @@ export default function PrimaryNav() {
 
   const leftStyle = { display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.25rem' };
   const centerStyle = { display: 'flex', alignItems: 'center', flex: 1, maxWidth: '600px', margin: '0 auto' };
-  const rightStyle = { display: 'flex', alignItems: 'center', gap: '1rem' };
+  const rightStyle = { display: 'flex', alignItems: 'center', gap: '0.5rem' };
 
   const inputStyle = {
     flex: 1,
     minWidth: 0,
-    padding: '0.6rem 1rem',
-    borderRadius: '0.5rem 0 0 0.5rem',
+    height: '38px',
+    boxSizing: 'border-box',
+    padding: '0 0.85rem',
+    borderRadius: '0.4rem 0 0 0.4rem',
     border: `1px solid ${fieldBorder}`,
     borderRight: 'none',
     backgroundColor: fieldBg,
     color: fieldColor,
+    fontSize: '0.875rem',
     outline: 'none',
   };
 
   const searchButtonStyle = {
-    padding: '0.6rem 0.85rem',
+    height: '38px',
+    minHeight: '38px',
+    width: '38px',
+    padding: 0,
+    boxSizing: 'border-box',
     borderRadius: 0,
     borderLeft: 'none',
     borderColor: fieldBorder,
@@ -86,12 +96,17 @@ export default function PrimaryNav() {
   };
 
   const catalogButtonStyle = {
-    padding: '0.6rem 1rem',
-    borderRadius: '0 0.5rem 0.5rem 0',
+    height: '38px',
+    minHeight: '38px',
+    padding: '0 0.85rem',
+    boxSizing: 'border-box',
+    borderRadius: '0 0.4rem 0.4rem 0',
     borderLeft: 'none',
     borderColor: fieldBorder,
     backgroundColor: controlBg,
     color: fieldColor,
+    fontSize: '0.85rem',
+    fontWeight: 600,
   };
 
   const submitSearch = (event) => {
@@ -192,16 +207,18 @@ export default function PrimaryNav() {
         aria-label={t('cart.openCount', { count })}
         style={{
           position: 'relative',
-          padding: '0.5rem 0.75rem',
+          width: '38px',
+          height: '38px',
+          padding: 0,
+          boxSizing: 'border-box',
           borderRadius: '0.4rem',
           border: `1px solid ${navBorder}`,
-          backgroundColor: 'transparent',
+          backgroundColor: controlBg,
           color: isDark ? '#e2e8f0' : '#0f172a',
           cursor: 'pointer',
-          fontSize: '1.2rem',
-          display: 'flex',
+          display: 'inline-flex',
           alignItems: 'center',
-          gap: '0.25rem',
+          justifyContent: 'center',
         }}
       >
         <CartIcon size={19} />
@@ -235,10 +252,13 @@ export default function PrimaryNav() {
           aria-label={language === 'en' ? t('nav.switchToVietnamese') : t('nav.switchToEnglish')}
           title={language === 'en' ? t('nav.switchToVietnamese') : t('nav.switchToEnglish')}
           style={{
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: '0.35rem',
-            padding: '0.4rem 0.7rem',
+            height: '38px',
+            padding: '0 0.7rem',
+            boxSizing: 'border-box',
             borderRadius: '0.4rem',
             border: `1px solid ${navBorder}`,
             backgroundColor: controlBg,
@@ -262,7 +282,10 @@ export default function PrimaryNav() {
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '0.45rem 0.65rem',
+            width: '38px',
+            height: '38px',
+            padding: 0,
+            boxSizing: 'border-box',
             borderRadius: '0.4rem',
             border: `1px solid ${navBorder}`,
             backgroundColor: controlBg,
@@ -285,17 +308,19 @@ export default function PrimaryNav() {
               <button
                 onClick={() => setUserDropdownOpen(o => !o)}
                 style={{
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  padding: '0.4rem 0.75rem 0.4rem 0.4rem',
-                  borderRadius: '0.5rem',
+                  height: '38px',
+                  padding: '0 0.7rem 0 0.35rem',
+                  boxSizing: 'border-box',
+                  borderRadius: '0.4rem',
                   border: `1px solid ${navBorder}`,
                   backgroundColor: controlBg,
                   color: isDark ? '#e2e8f0' : '#0f172a',
                   cursor: 'pointer',
                   fontWeight: 500,
-                  fontSize: '0.9rem',
+                  fontSize: '0.85rem',
                 }}
                 aria-expanded={userDropdownOpen}
                 aria-haspopup="true"
@@ -356,7 +381,8 @@ export default function PrimaryNav() {
                         fontWeight: 600,
                       }}
                     >
-                      🛠 {t('nav.workspace')}
+                      <WrenchIcon size={15} />
+                      <span>{t('nav.workspace')}</span>
                     </button>
                   )}
                   <button
@@ -375,7 +401,8 @@ export default function PrimaryNav() {
                       fontSize: '0.85rem',
                     }}
                   >
-                    👤 {t('nav.profile')}
+                    <UserIcon size={15} />
+                    <span>{t('nav.profile')}</span>
                   </button>
                   <button
                     onClick={() => { navigate('/history'); setUserDropdownOpen(false); }}
@@ -393,7 +420,8 @@ export default function PrimaryNav() {
                       fontSize: '0.85rem',
                     }}
                   >
-                    🕒 {t('nav.history')}
+                    <ClockIcon size={15} />
+                    <span>{t('nav.history')}</span>
                   </button>
                   <hr style={{ margin: '0.25rem 0', border: 'none', borderTop: `1px solid ${isDark ? '#334155' : '#cbd5e1'}` }} />
                   <button
@@ -413,7 +441,8 @@ export default function PrimaryNav() {
                       fontWeight: 500,
                     }}
                   >
-                    🚪 {t('nav.logOut')}
+                    <LogOutIcon size={15} />
+                    <span>{t('nav.logOut')}</span>
                   </button>
                 </div>
               )}
@@ -426,11 +455,19 @@ export default function PrimaryNav() {
 
 function btnStyle(isDark, primary = false) {
   return {
-    padding: '0.4rem 0.75rem',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '38px',
+    padding: '0 0.85rem',
+    boxSizing: 'border-box',
     borderRadius: '0.4rem',
-    border: `1px solid ${isDark ? '#475569' : '#cbd5e1'}`,
+    border: `1px solid ${primary ? (isDark ? '#38bdf8' : '#0ea5e9') : (isDark ? '#475569' : '#cbd5e1')}`,
     backgroundColor: primary ? (isDark ? '#38bdf8' : '#0ea5e9') : (isDark ? '#1e293b' : '#ffffff'),
     color: primary ? '#ffffff' : (isDark ? '#e2e8f0' : '#0f172a'),
+    fontSize: '0.85rem',
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
     cursor: 'pointer',
     fontWeight: 500,
     transition: 'filter 0.15s ease, transform 0.05s ease, background-color 0.15s ease',
