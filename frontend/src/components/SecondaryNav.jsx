@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 
 export default function SecondaryNav() {
   const { theme } = useTheme();
-  const { t, categoryLabel } = useLanguage();
+  const { t, language } = useLanguage();
   const { categories } = useCategories();
   const { user } = useAuth();
   const { pathname, search } = useLocation();
@@ -90,7 +90,7 @@ export default function SecondaryNav() {
             }}
           >
             <span>☰</span>
-            <span>{t('nav.categories', 'Categories')}</span>
+            <span>{language === 'vi' ? 'Danh mục' : 'Categories'}</span>
             <span style={{ fontSize: '0.7rem', color: muted }}>{catOpen ? '▲' : '▼'}</span>
           </button>
 
@@ -124,21 +124,26 @@ export default function SecondaryNav() {
               >
                 {t('secondaryNav.catalog')}
               </Link>
-              {categories.map((cat) => (
-                <Link
-                  key={cat.slug}
-                  to={`/catalog?category=${encodeURIComponent(cat.slug)}`}
-                  style={{
-                    padding: '0.45rem 0.75rem',
-                    color: fg,
-                    textDecoration: 'none',
-                    fontSize: '0.875rem',
-                    borderRadius: '0.25rem',
-                  }}
-                >
-                  {categoryLabel(cat)}
-                </Link>
-              ))}
+              {(categories || []).map((cat) => {
+                const slug = cat?.slug || cat?.id || '';
+                const label = (language === 'vi' ? cat?.name_vi : cat?.name_en) || cat?.name || slug;
+                if (!slug) return null;
+                return (
+                  <Link
+                    key={slug}
+                    to={`/catalog?category=${encodeURIComponent(slug)}`}
+                    style={{
+                      padding: '0.45rem 0.75rem',
+                      color: fg,
+                      textDecoration: 'none',
+                      fontSize: '0.875rem',
+                      borderRadius: '0.25rem',
+                    }}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
             </div>
           )}
         </div>
