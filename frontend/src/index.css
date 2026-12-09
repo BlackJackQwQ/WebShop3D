@@ -2664,3 +2664,33 @@ html[data-theme='light'] img[src="/Logo.png"] { filter: invert(1); }
 
 /* Focus outline for checkout panels (dark theme friendly) */
 .checkout-page :focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+
+/* ================= HOME PAGE VISUAL POLISH ================= */
+.home-page {
+  padding-bottom: 2.5rem;
+}
+
+.home-content {
+  gap: 0.5rem;
+}
+
+.home-content > .home-shell + .home-shell {
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.home-section .section-header {
+  margin-bottom: 1.25rem;
+}
+
+.home-page .product-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.home-page .product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .home-page .product-card:hover {
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+}
