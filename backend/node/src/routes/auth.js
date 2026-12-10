@@ -8,6 +8,7 @@ import {
 } from '../auth.js';
 import { config } from '../config.js';
 import { createRateLimiter, clientIp, identifierKey } from '../rate-limit.js';
+import { verifyGoogleCredential } from '../google.js';
 
 const loginIpLimiter = createRateLimiter({
   windowMs: config.rateLimit.login.windowMs,
@@ -166,6 +167,13 @@ export function authRouter() {
     sendJson(res, { user });
   }));
 
+  // Issues/refreshes the readable double-submit cookie used by the frontend.
+  // The token is random, not secret: the cookie must be readable by JS, and the
+  // server only needs to see the same value in the header and the cookie.
+  router.get('/auth/csrf', route(async (req, res) => {
+    sendJson(res, { csrf_token: req.csrfToken });
+  }));
+
   router.post('/auth/update-password', route(async (req, res) => {
     const data = await body(req);
     const current = data.current_password === undefined || data.current_password === null ? '' : String(data.current_password);
@@ -217,16 +225,20 @@ export function authRouter() {
     googleLimiter.check(ipKey, res);
     googleLimiter.hit(ipKey);
 
-    const email = field(data, 'email');
-    const firstName = field(data, 'first_name');
-    const lastName = field(data, 'last_name');
+    // Only a Google-verified ID token is trusted. Client-supplied email/name
+    // fields are ignored so an attacker cannot sign in as another user.
+    const profile = await verifyGoogleCredential(data.credential);
+    const email = profile.email;
+    const firstName = profile.firstName;
+    const lastName = profile.lastName;
 
-    if (email === '' || !isValidEmail(email)) {
+    if (!isValidEmail(email) || byteLength(email) > 100) {
       fail('Invalid email from Google.', 422, { email: 'Invalid email.' });
     }
 
     const existing = await accountRepo.findByEmail(email);
     if (existing) {
+      if (!Number(existing.is_active)) fail('This account has been deactivated.', 403);
       req.accountId = Number(existing.id);
       await req.regenerateSession();
       await accountRepo.touchLastLogin(existing.id);

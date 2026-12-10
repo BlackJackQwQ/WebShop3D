@@ -328,6 +328,7 @@ The imported database still contains the local test accounts:
 - [ ] Reloading `/catalog?category=filament` does not 404
 - [ ] Login/logout works over HTTPS; the session survives a refresh
 - [ ] 11 failed logins for one account return `429` with `Retry-After` (rate limit)
+- [ ] `sudo fail2ban-client status webshop3d-nginx-limit-req` shows the jail active (edge layer, section 15)
 - [ ] A `user` account cannot open `/admin`; admin/owner can
 - [ ] Product create/edit/delete works
 - [ ] Category create/rename/delete works; blocked deletes return `409`
@@ -419,3 +420,77 @@ Never edit production data only through phpMyAdmin without capturing the SQL.
 | PHP `500` with no detail | Expected in production. Check `/var/log/php8.3-fpm.log` and the Nginx error log. |
 | Actions deploy cannot write files | `deploy` must own `/var/www/webshop3d`; recheck `chown deploy:www-data`. |
 | Products/categories revert after a deploy | The database is separate from Git; deploy does not touch it. Restore/seed intentionally. |
+
+---
+
+## 15. Edge rate limiting and fail2ban
+
+The Node API already throttles login failures per IP and per account. This
+optional layer stops scripted floods *before* they reach Node and lets fail2ban
+block repeat offenders at the firewall.
+
+It installs three files:
+
+| Source | Destination |
+|---|---|
+| `deploy/nginx/webshop3d-ratelimit.conf` | `/etc/nginx/conf.d/webshop3d-ratelimit.conf` (http context: `map` + `limit_req_zone`) |
+| `deploy/nginx/webshop3d-ratelimit-server.conf` | `/etc/nginx/snippets/webshop3d-ratelimit.conf` (included in the HTTPS server block) |
+| `deploy/fail2ban/webshop3d-limit.conf` | `/etc/fail2ban/jail.d/webshop3d-limit.conf` |
+
+`limit_req` only counts `/api/auth/login`, `/api/auth/register`,
+`/api/auth/google` and `/api/newsletter`; every other URI gets an empty key and
+is not limited.
+
+### 15.1 Apply
+
+The Deploy workflow only syncs `frontend/` and `backend/`, so run this from a
+checkout on the server (or copy the `deploy/` folder over SSH):
+
+```bash
+cd /var/www/webshop3d
+sudo git pull --ff-only
+sudo bash deploy/apply-edge-hardening.sh
+```
+
+The script is idempotent, takes a timestamped backup under
+`/var/lib/webshop3d-edge/`, validates with `nginx -t`, reloads Nginx, loads the
+jail and checks `fail2ban-client status`. **If any step fails it restores the
+previous files automatically.** It needs `sudo`; the deploy user cannot edit
+`/etc` directly.
+
+### 15.2 Verify
+
+```bash
+sudo nginx -t
+sudo bash deploy/apply-edge-hardening.sh status
+sudo fail2ban-client status webshop3d-nginx-limit-req
+```
+
+Send a short burst from a **test IP** (20 rapid bad logins should produce a few
+`429`s and eventually a fail2ban ban — do not run this from the address you use
+for SSH unless you are ready to unban it):
+
+```bash
+for i in $(seq 1 20); do
+  curl -s -o /dev/null -w '%{http_code}\n' \
+    -X POST https://webshop3d.io.vn/api/auth/login \
+    -H 'Content-Type: application/json' \
+    -d '{"identifier":"nobody","password":"Wrong1234"}'
+done
+```
+
+Unban a test address with:
+
+```bash
+sudo fail2ban-client set webshop3d-nginx-limit-req unbanip 203.0.113.10
+```
+
+### 15.3 Rollback
+
+```bash
+sudo bash deploy/apply-edge-hardening.sh rollback
+```
+
+This restores the most recent backup, removes the new files, and reloads Nginx
+and fail2ban. Pass a backup directory to roll back further:
+`sudo bash deploy/apply-edge-hardening.sh rollback /var/lib/webshop3d-edge/20261210-120000`.

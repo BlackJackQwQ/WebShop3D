@@ -4,7 +4,7 @@ import { sessionRepo } from './models/index.js';
 
 const COOKIE = config.session.name;
 
-function parseCookies(header = '') {
+export function parseCookies(header = '') {
   const result = {};
   for (const part of header.split(';')) {
     const index = part.indexOf('=');
@@ -22,7 +22,7 @@ function cookieValue(req) {
   return parseCookies(req.headers.cookie)[COOKIE] ?? null;
 }
 
-function isSecure(req) {
+export function isSecure(req) {
   const forwarded = req.headers['x-forwarded-proto'];
   if (typeof forwarded === 'string' && forwarded.split(',')[0].trim() === 'https') return true;
   return Boolean(req.secure || req.socket?.encrypted);

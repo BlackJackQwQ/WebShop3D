@@ -1,4 +1,7 @@
 const BASE_URL = '/api';
+const CSRF_COOKIE = 'webshop3d_csrf';
+const CSRF_HEADER = 'X-CSRF-Token';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export class ApiError extends Error {
   constructor(message, status = 0, fields = null) {
@@ -9,25 +12,70 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, formData } = {}) {
-  let response;
+function readCookie(name) {
+  if (typeof document === 'undefined' || !document.cookie) return null;
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(';')) {
+    const value = part.trim();
+    if (value.startsWith(prefix)) return decodeURIComponent(value.slice(prefix.length));
+  }
+  return null;
+}
 
-  const options = { method, credentials: 'same-origin' };
+let csrfInflight = null;
+
+async function fetchCsrfToken() {
+  if (!csrfInflight) {
+    csrfInflight = request('/auth/csrf', { retry: false })
+      .then((data) => data?.csrf_token || readCookie(CSRF_COOKIE))
+      .finally(() => { csrfInflight = null; });
+  }
+  return csrfInflight;
+}
+
+async function csrfToken({ refresh = false } = {}) {
+  if (!refresh) {
+    const existing = readCookie(CSRF_COOKIE);
+    if (existing) return existing;
+  }
+  return fetchCsrfToken();
+}
+
+async function request(path, { method = 'GET', body, formData, retry = true } = {}) {
+  const verb = String(method).toUpperCase();
+  const unsafe = !SAFE_METHODS.has(verb);
+  const options = { method: verb, credentials: 'same-origin' };
+  const headers = {};
 
   if (formData) {
     options.body = formData;
   } else if (body) {
-    options.headers = { 'Content-Type': 'application/json' };
+    headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
   }
 
+  if (unsafe) {
+    const token = await csrfToken();
+    if (token) headers[CSRF_HEADER] = token;
+  }
+
+  if (Object.keys(headers).length) options.headers = headers;
+
+  let response;
   try {
     response = await fetch(`${BASE_URL}${path}`, options);
   } catch {
-    throw new ApiError('Cannot reach the API. Start the PHP server on port 8080, then try again.', 0);
+    throw new ApiError('Cannot reach the API. Check that the server is running, then try again.', 0);
   }
 
   const data = await response.json().catch(() => null);
+
+  // A stale/expired CSRF cookie is rare, but recover once instead of asking the
+  // user to reload the whole SPA.
+  if (response.status === 403 && unsafe && retry && /csrf token/i.test(data?.error?.message || '')) {
+    await csrfToken({ refresh: true });
+    return request(path, { method: verb, body, formData, retry: false });
+  }
 
   if (!response.ok) {
     const error = data?.error;

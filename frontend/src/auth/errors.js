@@ -37,6 +37,12 @@ const MESSAGE_KEYS = {
   'Passwords do not match.': 'validation.passwordsNoMatch',
   'Please fix the highlighted fields.': 'auth.pleaseFix',
   'Failed to complete setup.': 'googleSetup.failed',
+  'Invalid or missing CSRF token.': 'auth.errorCsrf',
+  'Cross-site request blocked.': 'auth.errorCsrf',
+  'Google credential is required.': 'auth.errorGoogle',
+  'Google sign-in could not be verified.': 'auth.errorGoogle',
+  'Google account email is not verified.': 'auth.errorGoogle',
+  'Google sign-in is not configured.': 'auth.errorGoogle',
 };
 
 const STATUS_KEYS = {

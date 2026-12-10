@@ -40,6 +40,12 @@ export const config = {
   uploadDir: process.env.UPLOAD_DIR || path.join(backendDir, 'public', 'uploads', 'products'),
   uploadMaxBytes: 5 * 1024 * 1024,
 
+  // Google Identity Services. When unset, /api/auth/google fails closed with
+  // 503 instead of trusting a client-supplied email address.
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+  },
+
   // Application-level throttling. Counters live in this Node process; Nginx or
   // fail2ban can add a network-level layer later. All limits are overridable so
   // staging/CI can be looser without touching code.
@@ -72,6 +78,7 @@ export const config = {
     'http://localhost:5173',
     'http://127.0.0.1:5173',
     'https://webshop3d.io.vn',
+    'https://www.webshop3d.io.vn',
     ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean) : []),
   ],
 };
@@ -82,4 +89,8 @@ if (process.env.NODE_ENV === 'production' && config.session.secret === 'dev-only
 
 if (process.env.NODE_ENV === 'production' && !config.rateLimit.enabled) {
   console.warn('[security] RATE_LIMIT_DISABLED=1 is set in production; login throttling is off!');
+}
+
+if (process.env.NODE_ENV === 'production' && config.google.clientId === '') {
+  console.warn('[security] GOOGLE_CLIENT_ID is not set; /api/auth/google will reject sign-ins.');
 }

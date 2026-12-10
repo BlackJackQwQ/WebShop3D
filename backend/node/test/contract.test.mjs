@@ -3,11 +3,18 @@ import assert from 'node:assert/strict';
 
 const API = (process.env.API_URL || 'http://127.0.0.1:3000/api').replace(/\/$/, '');
 
-async function call(path, { method = 'GET', body, cookie, headers = {} } = {}) {
-  const options = { method, headers: { ...headers } };
+async function call(path, { method = 'GET', body, cookie, headers = {}, csrf = true } = {}) {
+  const verb = String(method).toUpperCase();
+  const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(verb);
+  const options = { method: verb, headers: { ...headers } };
   if (body !== undefined) {
     options.headers['Content-Type'] = 'application/json';
     options.body = typeof body === 'string' ? body : JSON.stringify(body);
+  }
+  if (unsafe && csrf) {
+    const pair = await csrfPair();
+    if (pair.token) options.headers['X-CSRF-Token'] = pair.token;
+    if (pair.cookie) cookie = [cookie, pair.cookie].filter(Boolean).join('; ');
   }
   if (cookie) options.headers.Cookie = cookie;
   const response = await fetch(`${API}${path}`, options);
@@ -17,10 +24,26 @@ async function call(path, { method = 'GET', body, cookie, headers = {} } = {}) {
   return { status: response.status, data, headers: response.headers };
 }
 
-function cookieFrom(response) {
+function cookieValueFrom(response, name) {
   const raw = response.headers.getSetCookie?.() ?? [];
-  const session = raw.find((value) => value.startsWith('webshop3d_session='));
-  return session ? session.split(';')[0] : null;
+  const found = raw.find((value) => value.startsWith(`${name}=`));
+  return found ? found.split(';')[0] : null;
+}
+
+function cookieFrom(response) {
+  return cookieValueFrom(response, 'webshop3d_session');
+}
+
+let csrfPairCache = null;
+async function csrfPair() {
+  if (csrfPairCache) return csrfPairCache;
+  const response = await fetch(`${API}/auth/csrf`);
+  const data = await response.json().catch(() => null);
+  csrfPairCache = {
+    token: data?.csrf_token ?? null,
+    cookie: cookieValueFrom(response, 'webshop3d_csrf'),
+  };
+  return csrfPairCache;
 }
 
 describe('PHP contract parity', () => {
@@ -122,6 +145,42 @@ describe('PHP contract parity', () => {
     const options = await fetch(`${API}/health`, { method: 'OPTIONS' });
     assert.equal(options.status, 204);
   });
+
+  test('CSRF endpoint issues a matching readable cookie', async () => {
+    const { status, data, headers } = await call('/auth/csrf', { csrf: false });
+    assert.equal(status, 200);
+    assert.match(data.csrf_token, /^[a-f0-9]{64}$/);
+    assert.equal(
+      cookieValueFrom({ headers }, 'webshop3d_csrf'),
+      `webshop3d_csrf=${data.csrf_token}`
+    );
+  });
+
+  test('cross-site mutations are blocked before the handler runs', async () => {
+    const response = await call('/newsletter', {
+      method: 'POST',
+      body: { email: 'victim@example.com' },
+      headers: { Origin: 'https://evil.example' },
+      csrf: false,
+    });
+    assert.equal(response.status, 403);
+    assert.deepEqual(response.data, { error: { message: 'Cross-site request blocked.' } });
+  });
+
+  test('Google sign-in ignores client profile fields without a credential', async () => {
+    const response = await call('/auth/google', {
+      method: 'POST',
+      body: { email: 'victim@example.com', first_name: 'Victim', last_name: 'User' },
+      csrf: false,
+    });
+    assert.equal(response.status, 422);
+    assert.deepEqual(response.data, {
+      error: {
+        message: 'Google credential is required.',
+        fields: { credential: 'Sign in with Google again.' },
+      },
+    });
+  });
 });
 
 // Mutating calls are opt-in so this suite is safe to run against production.
@@ -130,6 +189,31 @@ if (process.env.RUN_MUTATIONS === '1') {
   const password = process.env.TEST_PASSWORD || 'admin';
 
   describe('session + authenticated contract (mutations enabled)', () => {
+    test('authenticated mutations reject a missing or wrong CSRF token', async () => {
+      const login = await call('/auth/login', {
+        method: 'POST', body: { identifier: username, password },
+      });
+      assert.equal(login.status, 200, JSON.stringify(login.data));
+      const cookie = cookieFrom(login);
+
+      const missing = await call('/auth/logout', { method: 'POST', cookie, csrf: false });
+      assert.equal(missing.status, 403);
+      assert.deepEqual(missing.data, { error: { message: 'Invalid or missing CSRF token.' } });
+
+      const wrong = await call('/auth/logout', {
+        method: 'POST',
+        cookie,
+        headers: { 'X-CSRF-Token': '0'.repeat(64) },
+        csrf: false,
+      });
+      assert.equal(wrong.status, 403);
+      assert.deepEqual(wrong.data, { error: { message: 'Invalid or missing CSRF token.' } });
+
+      const allowed = await call('/auth/logout', { method: 'POST', cookie });
+      assert.equal(allowed.status, 200);
+      assert.deepEqual(allowed.data, { ok: true });
+    });
+
     test('login sets webshop3d_session and /auth/me works', async () => {
       const login = await call('/auth/login', {
         method: 'POST', body: { identifier: username, password, remember: true },

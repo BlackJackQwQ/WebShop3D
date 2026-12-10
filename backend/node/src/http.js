@@ -77,12 +77,11 @@ export function toInt(value) {
 /** CORS: local dev origins only, with credentials. */
 export function corsMiddleware(req, res, next) {
   const origin = req.headers.origin || '';
-  const isLocalhost = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-  if (origin && (configAllowed(origin) || isLocalhost)) {
+  if (origin && isAllowedOrigin(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
     res.setHeader('Vary', 'Origin');
   }
   if (req.method === 'OPTIONS') {
@@ -96,8 +95,12 @@ let allowedOrigins = [];
 export function setAllowedOrigins(origins) {
   allowedOrigins = origins;
 }
-function configAllowed(origin) {
-  return allowedOrigins.includes(origin);
+
+/** True for the configured production origins and the local Vite dev server. */
+export function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  const isLocalhost = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  return isLocalhost || allowedOrigins.includes(origin);
 }
 
 export function errorMiddleware(error, _req, res, _next) {

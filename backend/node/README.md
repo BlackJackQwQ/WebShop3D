@@ -48,6 +48,28 @@ Limits are configurable through `RATE_LIMIT_*` variables (see `.env.example`).
 counters live in one Node process, so they reset on restart; add Nginx
 `limit_req`/`fail2ban` if a network-level layer is needed.
 
+## Google sign-in
+
+`POST /api/auth/google` accepts only a Google ID token in the `credential`
+field. It is verified with `google-auth-library` (`GOOGLE_CLIENT_ID` must be
+set); the email, first name and last name are read from the verified payload,
+never from client fields. Unverified emails are rejected. If
+`GOOGLE_CLIENT_ID` is empty the endpoint returns `503`, so a missing
+configuration fails closed instead of trusting the request body.
+
+## CSRF protection
+
+Unsafe requests (`POST`, `PUT`, `PATCH`, `DELETE`) that come from a browser or
+carry a session cookie need a double-submit token:
+
+- cookie: `webshop3d_csrf` (readable, `SameSite=Lax`, `Secure` on HTTPS)
+- header: `X-CSRF-Token`
+- bootstrap: `GET /api/auth/csrf` returns `{ "csrf_token": "..." }` and sets the cookie
+
+`Origin`/`Referer` are checked against the same allowlist as CORS. The React
+client reads the cookie and sends the header automatically, retrying once after
+refreshing the token. The contract suite bootstraps the cookie/header itself.
+
 ## Differences from PHP (intentional)
 
 | Item | PHP | Node |

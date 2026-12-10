@@ -447,6 +447,8 @@ const en = {
     errorSessionExpired: 'Your session has expired. Please log in again.',
     errorNetwork: 'Cannot reach the server. Check that the API is running and try again.',
     errorRateLimited: 'Too many attempts. Please wait a moment and try again.',
+    errorCsrf: 'Your security check expired. Refresh the page and try again.',
+    errorGoogle: 'Google sign-in could not be completed. Please try again.',
     errorGeneric: 'Something went wrong. Please try again.',
   },
   validation: {
@@ -1294,6 +1296,8 @@ const vi = {
     errorSessionExpired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
     errorNetwork: 'Không thể kết nối máy chủ. Kiểm tra API đang chạy rồi thử lại.',
     errorRateLimited: 'Bạn đã thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.',
+    errorCsrf: 'Phiên bảo mật đã hết hạn. Vui lòng tải lại trang và thử lại.',
+    errorGoogle: 'Không thể hoàn tất đăng nhập Google. Vui lòng thử lại.',
     errorGeneric: 'Đã xảy ra lỗi. Vui lòng thử lại.',
   },
   validation: {

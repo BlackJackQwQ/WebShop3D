@@ -3,6 +3,7 @@ import { config } from './config.js';
 import { ensureTables, closePool } from './db.js';
 import { corsMiddleware, errorMiddleware, setAllowedOrigins, fail, route } from './http.js';
 import { sessionMiddleware, pruneExpiredSessions } from './session.js';
+import { csrfMiddleware } from './csrf.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { productsRouter } from './routes/products.js';
@@ -30,6 +31,7 @@ app.use((req, _res, next) => {
 });
 
 app.use(sessionMiddleware);
+app.use(csrfMiddleware);
 
 // JSON bodies are parsed per-handler by body() so the exact PHP behaviour
 // ("Request body must be valid JSON.") is preserved.
