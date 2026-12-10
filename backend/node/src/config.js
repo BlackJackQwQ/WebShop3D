@@ -9,6 +9,11 @@ function port(value, fallback) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function intEnv(value, fallback) {
+  const parsed = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 export const config = {
   db: {
     host: process.env.DB_HOST || '127.0.0.1',
@@ -35,6 +40,34 @@ export const config = {
   uploadDir: process.env.UPLOAD_DIR || path.join(backendDir, 'public', 'uploads', 'products'),
   uploadMaxBytes: 5 * 1024 * 1024,
 
+  // Application-level throttling. Counters live in this Node process; Nginx or
+  // fail2ban can add a network-level layer later. All limits are overridable so
+  // staging/CI can be looser without touching code.
+  rateLimit: {
+    enabled: process.env.RATE_LIMIT_DISABLED !== '1',
+    login: {
+      windowMs: intEnv(process.env.RATE_LIMIT_LOGIN_WINDOW_MS, 15 * 60 * 1000),
+      ipMax: intEnv(process.env.RATE_LIMIT_LOGIN_IP_MAX, 30),
+      accountMax: intEnv(process.env.RATE_LIMIT_LOGIN_ACCOUNT_MAX, 10),
+    },
+    register: {
+      windowMs: intEnv(process.env.RATE_LIMIT_REGISTER_WINDOW_MS, 60 * 60 * 1000),
+      max: intEnv(process.env.RATE_LIMIT_REGISTER_MAX, 10),
+    },
+    google: {
+      windowMs: intEnv(process.env.RATE_LIMIT_GOOGLE_WINDOW_MS, 15 * 60 * 1000),
+      max: intEnv(process.env.RATE_LIMIT_GOOGLE_MAX, 30),
+    },
+    account: {
+      windowMs: intEnv(process.env.RATE_LIMIT_ACCOUNT_WINDOW_MS, 15 * 60 * 1000),
+      max: intEnv(process.env.RATE_LIMIT_ACCOUNT_MAX, 10),
+    },
+    newsletter: {
+      windowMs: intEnv(process.env.RATE_LIMIT_NEWSLETTER_WINDOW_MS, 60 * 60 * 1000),
+      max: intEnv(process.env.RATE_LIMIT_NEWSLETTER_MAX, 10),
+    },
+  },
+
   allowedOrigins: [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
@@ -45,4 +78,8 @@ export const config = {
 
 if (process.env.NODE_ENV === 'production' && config.session.secret === 'dev-only-change-me') {
   console.warn('[security] SESSION_SECRET is using the default dev value in production!');
+}
+
+if (process.env.NODE_ENV === 'production' && !config.rateLimit.enabled) {
+  console.warn('[security] RATE_LIMIT_DISABLED=1 is set in production; login throttling is off!');
 }

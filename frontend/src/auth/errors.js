@@ -80,6 +80,8 @@ export function authErrorToKey(err, context = 'generic') {
     return MESSAGE_KEYS[err.message];
   }
 
+  if (err.status === 429) return 'auth.errorRateLimited';
+
   const byStatus = STATUS_KEYS[context] || {};
   if (err.status && byStatus[err.status]) {
     return byStatus[err.status];

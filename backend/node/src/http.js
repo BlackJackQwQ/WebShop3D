@@ -1,9 +1,10 @@
 export class ApiError extends Error {
-  constructor(message, status = 400, fields = null) {
+  constructor(message, status = 400, fields = null, headers = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.fields = fields;
+    this.headers = headers;
   }
 }
 
@@ -102,6 +103,11 @@ function configAllowed(origin) {
 export function errorMiddleware(error, _req, res, _next) {
   if (res.headersSent) return;
   if (error instanceof ApiError) {
+    if (error.headers) {
+      for (const [name, value] of Object.entries(error.headers)) {
+        res.setHeader(name, value);
+      }
+    }
     const payload = { error: { message: error.message } };
     if (error.fields) payload.error.fields = error.fields;
     res.status(error.status).json(payload);

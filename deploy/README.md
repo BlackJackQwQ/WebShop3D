@@ -327,6 +327,7 @@ The imported database still contains the local test accounts:
 - [ ] Home, catalog and product pages show real data
 - [ ] Reloading `/catalog?category=filament` does not 404
 - [ ] Login/logout works over HTTPS; the session survives a refresh
+- [ ] 11 failed logins for one account return `429` with `Retry-After` (rate limit)
 - [ ] A `user` account cannot open `/admin`; admin/owner can
 - [ ] Product create/edit/delete works
 - [ ] Category create/rename/delete works; blocked deletes return `409`

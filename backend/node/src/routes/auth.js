@@ -6,6 +6,47 @@ import {
 import {
   USERNAME_PATTERN, mapAccount, fetchAccount, hashPassword, verifyPassword,
 } from '../auth.js';
+import { config } from '../config.js';
+import { createRateLimiter, clientIp, identifierKey } from '../rate-limit.js';
+
+const loginIpLimiter = createRateLimiter({
+  windowMs: config.rateLimit.login.windowMs,
+  max: config.rateLimit.login.ipMax,
+  enabled: config.rateLimit.enabled,
+  message: 'Too many login attempts. Please try again later.',
+});
+
+const loginAccountLimiter = createRateLimiter({
+  windowMs: config.rateLimit.login.windowMs,
+  max: config.rateLimit.login.accountMax,
+  enabled: config.rateLimit.enabled,
+  message: 'Too many failed login attempts for this account. Please try again later.',
+});
+
+const registerLimiter = createRateLimiter({
+  windowMs: config.rateLimit.register.windowMs,
+  max: config.rateLimit.register.max,
+  enabled: config.rateLimit.enabled,
+  message: 'Too many sign-up attempts. Please try again later.',
+});
+
+const googleLimiter = createRateLimiter({
+  windowMs: config.rateLimit.google.windowMs,
+  max: config.rateLimit.google.max,
+  enabled: config.rateLimit.enabled,
+  message: 'Too many sign-in attempts. Please try again later.',
+});
+
+const accountLimiter = createRateLimiter({
+  windowMs: config.rateLimit.account.windowMs,
+  max: config.rateLimit.account.max,
+  enabled: config.rateLimit.enabled,
+  message: 'Too many profile changes. Please try again later.',
+});
+
+function authIpKey(req) {
+  return `auth-ip:${clientIp(req)}`;
+}
 
 function validPassword(value) {
   return byteLength(value) >= 8 && /[A-Za-z]/.test(String(value)) && /\d/.test(String(value));
@@ -16,6 +57,10 @@ export function authRouter() {
 
   router.post('/auth/register', route(async (req, res) => {
     const data = await body(req);
+    const ipKey = authIpKey(req);
+    registerLimiter.check(ipKey, res);
+    registerLimiter.hit(ipKey);
+
     const username = field(data, 'username');
     const email = field(data, 'email');
     const password = data.password === undefined || data.password === null ? '' : String(data.password);
@@ -74,6 +119,13 @@ export function authRouter() {
     const identifier = field(data, 'identifier');
     const password = data.password === undefined || data.password === null ? '' : String(data.password);
 
+    // Throttle before touching the database: one bucket per client IP (stops
+    // spraying) and one per identifier (stops guessing a single account).
+    const ipKey = authIpKey(req);
+    const accountKey = identifierKey(identifier);
+    loginIpLimiter.check(ipKey, res);
+    if (accountKey) loginAccountLimiter.check(accountKey);
+
     const fields = {};
     if (identifier === '') fields.identifier = 'Enter your username or email.';
     if (password === '') fields.password = 'Enter your password.';
@@ -81,10 +133,17 @@ export function authRouter() {
 
     const account = await accountRepo.findForLogin(identifier);
     if (!account || !(await verifyPassword(password, account.password_hash))) {
+      loginIpLimiter.hit(ipKey);
+      if (accountKey) loginAccountLimiter.hit(accountKey);
       fail('Incorrect username/email or password.', 401);
     }
-    if (!Number(account.is_active)) fail('This account has been deactivated.', 403);
+    if (!Number(account.is_active)) {
+      loginIpLimiter.hit(ipKey);
+      if (accountKey) loginAccountLimiter.hit(accountKey);
+      fail('This account has been deactivated.', 403);
+    }
 
+    if (accountKey) loginAccountLimiter.reset(accountKey);
     await accountRepo.touchLastLogin(account.id);
     req.accountId = Number(account.id);
     // Set the flag before regenerating so the server-side session TTL matches
@@ -119,6 +178,9 @@ export function authRouter() {
     if (password !== confirm) fail('Passwords do not match.', 422, { confirm: 'Passwords do not match.' });
 
     if (req.accountId === null || req.accountId === undefined) fail('Not authenticated.', 401);
+    const acctKey = `acct:${req.accountId}`;
+    accountLimiter.check(acctKey, res);
+    accountLimiter.hit(acctKey);
     const row = await accountRepo.findPasswordHash(req.accountId);
     if (!row) fail('Account not found.', 404);
 
@@ -138,6 +200,9 @@ export function authRouter() {
       fail('Username must be 3-50 characters.', 422);
     }
     if (!req.accountId) fail('Not authenticated.', 401);
+    const acctKey = `acct:${req.accountId}`;
+    accountLimiter.check(acctKey, res);
+    accountLimiter.hit(acctKey);
 
     const duplicate = await accountRepo.usernameTaken(username, req.accountId);
     if (duplicate) fail('Username already taken.', 409);
@@ -148,6 +213,10 @@ export function authRouter() {
 
   router.post('/auth/google', route(async (req, res) => {
     const data = await body(req);
+    const ipKey = authIpKey(req);
+    googleLimiter.check(ipKey, res);
+    googleLimiter.hit(ipKey);
+
     const email = field(data, 'email');
     const firstName = field(data, 'first_name');
     const lastName = field(data, 'last_name');

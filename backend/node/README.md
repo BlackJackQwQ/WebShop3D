@@ -34,6 +34,20 @@ npm test
 
 CI starts MariaDB, loads `test/fixture.sql` and runs the read-only suite.
 
+## Rate limiting
+
+Login, registration, Google sign-in, profile changes and the newsletter use an
+in-process sliding-window limiter (`src/rate-limit.js`) with no extra dependency.
+Failed logins are counted per client IP (default 30 / 15 min) and per identifier
+(default 10 / 15 min); a successful login clears the identifier bucket. Responses
+over the limit are `429` with the usual JSON error envelope, `Retry-After` and
+`RateLimit-*` headers.
+
+Limits are configurable through `RATE_LIMIT_*` variables (see `.env.example`).
+`RATE_LIMIT_DISABLED=1` turns throttling off for local debugging only. The
+counters live in one Node process, so they reset on restart; add Nginx
+`limit_req`/`fail2ban` if a network-level layer is needed.
+
 ## Differences from PHP (intentional)
 
 | Item | PHP | Node |

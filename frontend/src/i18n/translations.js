@@ -446,6 +446,7 @@ const en = {
     errorAccountExists: 'An account with that username or email already exists.',
     errorSessionExpired: 'Your session has expired. Please log in again.',
     errorNetwork: 'Cannot reach the server. Check that the API is running and try again.',
+    errorRateLimited: 'Too many attempts. Please wait a moment and try again.',
     errorGeneric: 'Something went wrong. Please try again.',
   },
   validation: {
@@ -1292,6 +1293,7 @@ const vi = {
     errorAccountExists: 'Tên đăng nhập hoặc email này đã tồn tại.',
     errorSessionExpired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
     errorNetwork: 'Không thể kết nối máy chủ. Kiểm tra API đang chạy rồi thử lại.',
+    errorRateLimited: 'Bạn đã thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.',
     errorGeneric: 'Đã xảy ra lỗi. Vui lòng thử lại.',
   },
   validation: {
