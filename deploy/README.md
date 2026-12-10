@@ -329,6 +329,7 @@ The imported database still contains the local test accounts:
 - [ ] Login/logout works over HTTPS; the session survives a refresh
 - [ ] 11 failed logins for one account return `429` with `Retry-After` (rate limit)
 - [ ] `sudo fail2ban-client status webshop3d-nginx-limit-req` shows the jail active (edge layer, section 15)
+- [ ] `sudo rclone ls gdrive-crypt:` lists the seeded dumps (off-site schedule may be disabled; data stays in Drive)
 - [ ] A `user` account cannot open `/admin`; admin/owner can
 - [ ] Product create/edit/delete works
 - [ ] Category create/rename/delete works; blocked deletes return `409`
@@ -357,9 +358,86 @@ Add to root’s crontab (`sudo crontab -e`):
 ```
 
 The script writes gzipped SQL and uploads archives to `/var/backups/webshop3d`
-and deletes files older than 14 days. Copy that directory off-server regularly.
+and deletes files older than 14 days. Local dumps do not survive a lost VPS, so
+the server can also push them off-site (below).
 
-Test a restore once:
+> **Scheduling is currently disabled.** The 02:15 local dump and the off-site
+> upload are both staged but not running, so nothing runs automatically until
+> you re-enable them. rclone config, the crypt passphrase, existing local dumps,
+> and the copies already in Drive are untouched.
+
+Re-enable the local dump (it is commented out in root’s crontab):
+
+```bash
+sudo crontab -e
+# uncomment the “15 2 * * * … webshop3d-backup” line and save
+sudo crontab -l | grep webshop3d-backup
+```
+
+Run it once right now:
+
+```bash
+set -a; . /etc/webshop3d/backup.env; set +a; /usr/local/bin/webshop3d-backup
+```
+
+### Off-site copies (Google Drive, encrypted)
+
+rclone can copy the whole backup directory to Google Drive through a
+client-side encrypted remote. The setup is installed and tested, but the
+scheduled upload is **currently disabled** — it only runs when re-enabled.
+
+| Item | Value |
+|---|---|
+| rclone config | `/root/.config/rclone/rclone.conf` (root:root, mode 600) |
+| Remotes | `gdrive` (Drive), `gdrive-crypt` (encrypted wrapper over `gdrive:webshop3d-backups`) |
+| Crypt passphrase | `/root/.config/rclone/webshop3d-crypt.pass` (root-only; also in the local `CREDENTIALS.local.md`, never in git) |
+| Cron file | `/etc/cron.d/webshop3d-offsite.disabled` (staged; 02:30 upload, Sunday 03:15 delete older than 90 days) |
+| Log | `/var/log/webshop3d-offsite.log` |
+
+Enable / disable the schedule:
+
+```bash
+# enable the nightly upload
+sudo mv /etc/cron.d/webshop3d-offsite.disabled /etc/cron.d/webshop3d-offsite
+# disable it again
+sudo mv /etc/cron.d/webshop3d-offsite /etc/cron.d/webshop3d-offsite.disabled
+```
+
+cron ignores files in `/etc/cron.d` whose names contain a dot, so the
+`.disabled` file never runs. Disabling does **not** delete the rclone config,
+the encryption passphrase, or anything already stored in Drive.
+
+Run the upload manually any time:
+
+```bash
+sudo rclone copy /var/backups/webshop3d gdrive-crypt: --max-age 26h --log-level INFO
+```
+
+Drive only sees encrypted filenames. Verify:
+
+```bash
+sudo rclone ls gdrive-crypt: | tail -5
+sudo tail -5 /var/log/webshop3d-offsite.log
+```
+
+Restore onto a fresh server:
+
+```bash
+# 1. install rclone and put rclone.conf back at /root/.config/rclone/ (mode 600)
+# 2. download
+sudo rclone copy gdrive-crypt: /var/backups/webshop3d/
+# 3. import
+gunzip -c /var/backups/webshop3d/db-YYYY-MM-DD-HHMM.sql.gz | mysql -u webshop -p webshop3d
+```
+
+The crypt passphrase is required to read the Drive copy; without it the backups
+are unrecoverable. Keep it somewhere that is **not** the VPS.
+
+OAuth note: `gdrive` uses a project-scoped OAuth client (project
+`webshop3d-backup`). If that Google app is left in "Testing" mode, Google
+expires the refresh token after 7 days, so keep the app **published**.
+
+Test a local restore once:
 
 ```bash
 gunzip -c /var/backups/webshop3d/db-YYYY-MM-DD-HHMM.sql.gz | mysql -u webshop -p webshop3d
