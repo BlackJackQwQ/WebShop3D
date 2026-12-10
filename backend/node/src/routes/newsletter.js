@@ -1,5 +1,5 @@
 import express from 'express';
-import { pool, execute } from '../db.js';
+import { newsletterRepo } from '../models/index.js';
 import { route, sendJson, fail, body, field, byteLength, isValidEmail } from '../http.js';
 
 export function newsletterRouter() {
@@ -14,17 +14,9 @@ export function newsletterRouter() {
     }
 
     // The PHP handler created the table on first use; keep that behaviour.
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS newsletter_subscribers (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-        email VARCHAR(120) NOT NULL,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (id),
-        UNIQUE KEY uniq_newsletter_email (email)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
+    await newsletterRepo.ensureTable();
 
-    const result = await execute('INSERT IGNORE INTO newsletter_subscribers (email) VALUES (?)', [email]);
+    const result = await newsletterRepo.subscribe(email);
     sendJson(res, { ok: true, already_subscribed: Number(result.affectedRows ?? 0) === 0 });
   }));
 

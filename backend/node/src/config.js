@@ -15,7 +15,6 @@ export const config = {
     port: port(process.env.DB_PORT, 3306),
     name: process.env.DB_NAME || 'webshop3d',
     user: process.env.DB_USER || 'root',
-    // PHP honours an explicitly empty DB_PASS; mirror that behaviour.
     pass: process.env.DB_PASS !== undefined ? process.env.DB_PASS : '',
   },
 

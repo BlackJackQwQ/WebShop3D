@@ -1,5 +1,5 @@
 import express from 'express';
-import { query, queryOne, execute } from '../db.js';
+import { accountRepo } from '../models/index.js';
 import { route, sendJson, fail, body, field, toInt } from '../http.js';
 import { requireOwner, fetchAccount, mapAccount } from '../auth.js';
 
@@ -11,19 +11,7 @@ export function accountsRouter() {
   router.get('/accounts', route(async (req, res) => {
     await requireOwner(req);
     const search = field(req.query, 'q');
-    const params = [];
-    let where = '';
-    if (search !== '') {
-      where = ' WHERE (username LIKE ? OR email LIKE ? OR first_name LIKE ? OR last_name LIKE ?)';
-      const like = `%${search}%`;
-      params.push(like, like, like, like);
-    }
-
-    const rows = await query(
-      `SELECT id, username, email, first_name, last_name, profile_picture, role, is_active, created_at, last_login
-       FROM accounts${where} ORDER BY id ASC LIMIT 200`,
-      params
-    );
+    const rows = await accountRepo.list(search);
 
     // The PHP list endpoint omitted password_hash, so has_password was always
     // false here. Preserve that exact quirk for contract compatibility.
@@ -54,22 +42,14 @@ export function accountsRouter() {
 
     if (isSelf && willLoseOwner) fail('You cannot remove your own owner access.', 403);
     if (willLoseOwner) {
-      const owners = await queryOne("SELECT COUNT(*) AS n FROM accounts WHERE role = 'owner' AND is_active = 1");
+      const owners = await accountRepo.countActiveOwners();
       if (Number(owners?.n ?? 0) <= 1) fail('At least one active owner is required.', 409);
     }
 
-    const sets = [];
-    const params = [];
-    if (role !== null) {
-      sets.push('role = ?');
-      params.push(role);
-    }
-    if (hasActive) {
-      sets.push('is_active = ?');
-      params.push(isActive ? 1 : 0);
-    }
-    params.push(id);
-    await execute(`UPDATE accounts SET ${sets.join(', ')} WHERE id = ?`, params);
+    await accountRepo.setRoleStatus(id, {
+      role,
+      isActive: hasActive ? isActive : null,
+    });
 
     sendJson(res, { updated: true, account: await fetchAccount(id) });
   }));

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { config } from './config.js';
-import { query, queryOne, execute } from './db.js';
+import { sessionRepo } from './models/index.js';
 
 const COOKIE = config.session.name;
 
@@ -51,14 +51,11 @@ function newId() {
 async function load(req) {
   const id = cookieValue(req);
   if (!id || !/^[a-f0-9]{64}$/.test(id)) return null;
-  const row = await queryOne(
-    'SELECT id, account_id, expires FROM node_sessions WHERE id = ? LIMIT 1',
-    [id]
-  );
+  const row = await sessionRepo.findById(id);
   if (!row) return null;
   const expires = row.expires instanceof Date ? row.expires.getTime() : Date.parse(String(row.expires).replace(' ', 'T'));
   if (!Number.isFinite(expires) || expires <= Date.now()) {
-    await execute('DELETE FROM node_sessions WHERE id = ?', [id]);
+    await sessionRepo.remove(id);
     return null;
   }
   return { id: row.id, accountId: Number(row.account_id), expires };
@@ -76,11 +73,7 @@ export async function sessionMiddleware(req, res, next) {
     req.startSession = async (accountId, remember = false) => {
       const id = newId();
       const ttl = remember ? config.session.rememberSeconds : config.session.ttlSeconds;
-      await execute(
-        `INSERT INTO node_sessions (id, account_id, expires) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))
-         ON DUPLICATE KEY UPDATE account_id = VALUES(account_id), expires = VALUES(expires)`,
-        [id, accountId, ttl]
-      );
+      await sessionRepo.insertForAccount(id, accountId, ttl);
       req.sessionId = id;
       req.accountId = Number(accountId);
       req.remember = Boolean(remember);
@@ -92,15 +85,9 @@ export async function sessionMiddleware(req, res, next) {
       const id = newId();
       const ttl = req.remember ? config.session.rememberSeconds : config.session.ttlSeconds;
       if (oldId) {
-        await execute(
-          `UPDATE node_sessions SET id = ?, expires = DATE_ADD(NOW(), INTERVAL ? SECOND) WHERE id = ?`,
-          [id, ttl, oldId]
-        );
+        await sessionRepo.replaceId(oldId, id, ttl);
       } else {
-        await execute(
-          `INSERT INTO node_sessions (id, account_id, expires) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))`,
-          [id, req.accountId, ttl]
-        );
+        await sessionRepo.insertNew(id, req.accountId, ttl);
       }
       req.sessionId = id;
       setCookie(res, req, id, { maxAgeSeconds: req.remember ? ttl : null });
@@ -116,7 +103,7 @@ export async function sessionMiddleware(req, res, next) {
 
     req.clearSession = async () => {
       if (req.sessionId) {
-        await execute('DELETE FROM node_sessions WHERE id = ?', [req.sessionId]);
+        await sessionRepo.remove(req.sessionId);
       }
       req.sessionId = null;
       req.accountId = null;
@@ -131,5 +118,5 @@ export async function sessionMiddleware(req, res, next) {
 }
 
 export async function pruneExpiredSessions() {
-  await query('DELETE FROM node_sessions WHERE expires < NOW()');
+  await sessionRepo.pruneExpired();
 }

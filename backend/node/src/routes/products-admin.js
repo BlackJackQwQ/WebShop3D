@@ -3,10 +3,9 @@ import multer from 'multer';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import { config } from '../config.js';
-import { execute, queryOne, pool } from '../db.js';
+import { productRepo, categoryRepo } from '../models/index.js';
 import { route, sendJson, fail, field, toInt, isNumeric, charLength, ApiError, body } from '../http.js';
 import { requireAdmin } from '../auth.js';
-import { productFind } from './products.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -53,7 +52,7 @@ function productImageValue(data) {
 }
 
 async function categoryExists(nameEn) {
-  return Boolean(await queryOne('SELECT id FROM categories WHERE name_en = ? LIMIT 1', [nameEn]));
+  return Boolean(await categoryRepo.existsByName(nameEn));
 }
 
 async function productPayload(data) {
@@ -124,21 +123,7 @@ export function productsAdminRouter() {
     await requireAdmin(req);
     const payload = await productPayload(await body(req));
 
-    const result = await execute(
-      `INSERT INTO products
-         (name, price, compare_at_price, image, category, description,
-          rating, review_count, is_featured, sales_count, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, NULL, 0, ?, 0, NOW())`,
-      [
-        payload.name,
-        payload.price,
-        payload.compare_at_price,
-        payload.image,
-        payload.category,
-        payload.description,
-        payload.is_featured,
-      ]
-    );
+    const result = await productRepo.create(payload);
 
     sendJson(res, { created: true, id: Number(result.insertId) }, 201);
   }));
@@ -148,24 +133,11 @@ export function productsAdminRouter() {
     const data = await body(req);
     const id = toInt(data.id ?? 0);
     if (id <= 0) fail('Invalid product id.', 400);
-    if (!(await productFind(id))) fail('Product not found.', 404);
+    if (!(await productRepo.findById(id))) fail('Product not found.', 404);
 
     const payload = await productPayload(data);
 
-    await execute(
-      `UPDATE products SET name = ?, price = ?, compare_at_price = ?, image = ?, category = ?,
-         description = ?, is_featured = ? WHERE id = ?`,
-      [
-        payload.name,
-        payload.price,
-        payload.compare_at_price,
-        payload.image,
-        payload.category,
-        payload.description,
-        payload.is_featured,
-        id,
-      ]
-    );
+    await productRepo.update(id, payload);
 
     sendJson(res, { updated: true, id });
   }));
@@ -175,9 +147,9 @@ export function productsAdminRouter() {
     const data = await body(req);
     const id = toInt(data.id ?? 0);
     if (id <= 0) fail('Invalid product id.', 400);
-    if (!(await productFind(id))) fail('Product not found.', 404);
+    if (!(await productRepo.findById(id))) fail('Product not found.', 404);
 
-    const orderRow = await queryOne('SELECT COUNT(*) AS n FROM order_items WHERE product_id = ?', [id]);
+    const orderRow = await productRepo.countOrderItems(id);
     const orderCount = Number(orderRow?.n ?? 0);
     if (orderCount > 0) {
       fail(
@@ -189,19 +161,7 @@ export function productsAdminRouter() {
       );
     }
 
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
-      await connection.execute('DELETE FROM cart_items WHERE product_id = ?', [id]);
-      await connection.execute('DELETE FROM reviews WHERE product_id = ?', [id]);
-      await connection.execute('DELETE FROM products WHERE id = ?', [id]);
-      await connection.commit();
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+    await productRepo.deleteWithRelations(id);
 
     sendJson(res, { deleted: true, id });
   }));

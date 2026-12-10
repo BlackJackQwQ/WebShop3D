@@ -1,5 +1,5 @@
 import express from 'express';
-import { pool, query, queryOne } from '../db.js';
+import { orderRepo, accountRepo } from '../models/index.js';
 import { requireAdmin } from '../auth.js';
 import {
   route, sendJson, fail, body, field, toInt, charLength, isValidEmail,
@@ -12,8 +12,6 @@ const FREE_SHIPPING_THRESHOLD = 50;
 const SHIPPING_FEE = 5;
 const MAX_LINES = 50;
 const MAX_QUANTITY = 99;
-
-const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 
 function orderCode(id) {
   return `ORD-${String(id).padStart(5, '0')}`;
@@ -58,17 +56,9 @@ function mapOrder(row, items) {
   };
 }
 
-async function loadOrder(executor, id) {
-  const [rows] = await executor.execute('SELECT * FROM orders WHERE id = ? LIMIT 1', [id]);
-  const row = rows[0];
-  if (!row) return null;
-
-  const [items] = await executor.execute(
-    'SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC',
-    [id]
-  );
-
-  return mapOrder(row, items);
+async function loadOrder(id) {
+  const found = await orderRepo.findById(id);
+  return found ? mapOrder(found.row, found.items) : null;
 }
 
 function parseItems(data) {
@@ -163,7 +153,7 @@ function parseCheckout(data) {
 }
 
 async function accountRole(accountId) {
-  const row = await queryOne('SELECT role FROM accounts WHERE id = ? LIMIT 1', [accountId]);
+  const row = await accountRepo.findRole(accountId);
   return row?.role ? String(row.role) : '';
 }
 
@@ -177,106 +167,15 @@ export function ordersRouter() {
     const items = parseItems(data);
     const checkout = parseCheckout(data);
 
-    const connection = await pool.getConnection();
-    let orderId = 0;
+    const orderId = await orderRepo.createCheckout({
+      accountId: req.accountId,
+      items,
+      checkout,
+      freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+      shippingFee: SHIPPING_FEE,
+    });
 
-    try {
-      await connection.beginTransaction();
-
-      const lines = [];
-      for (const item of items) {
-        const [rows] = await connection.execute(
-          'SELECT id, name, image, price FROM products WHERE id = ? LIMIT 1',
-          [item.productId]
-        );
-        const product = rows[0];
-        if (!product) {
-          fail('One or more products are no longer available.', 422, {
-            items: `Product ${item.productId} is not available.`,
-          });
-        }
-
-        const unitPrice = Number(product.price);
-        if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-          fail('One or more products are not available for sale.', 422, {
-            items: `Product ${item.productId} has no valid price.`,
-          });
-        }
-
-        lines.push({
-          productId: item.productId,
-          quantity: item.quantity,
-          name: product.name,
-          image: product.image ?? null,
-          unitPrice: round2(unitPrice),
-          lineTotal: round2(unitPrice * item.quantity),
-        });
-      }
-
-      const subtotal = round2(lines.reduce((sum, line) => sum + line.lineTotal, 0));
-      const shipping =
-        subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : round2(SHIPPING_FEE);
-      const total = round2(subtotal + shipping);
-
-      const [result] = await connection.execute(
-        `INSERT INTO orders
-           (account_id, total_amount, status, subtotal_amount, shipping_amount,
-            payment_method, payment_status, currency, full_name, email, phone,
-            address_line1, address_line2, city, region, postal_code, country, notes)
-         VALUES (?, ?, 'pending', ?, ?, ?, 'unpaid', 'USD', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          req.accountId,
-          total,
-          subtotal,
-          shipping,
-          checkout.paymentMethod,
-          checkout.fullName,
-          checkout.email,
-          checkout.phone,
-          checkout.addressLine1,
-          checkout.addressLine2 !== '' ? checkout.addressLine2 : null,
-          checkout.city,
-          checkout.region !== '' ? checkout.region : null,
-          checkout.postalCode !== '' ? checkout.postalCode : null,
-          checkout.country,
-          checkout.notes !== '' ? checkout.notes : null,
-        ]
-      );
-
-      orderId = Number(result.insertId);
-
-      for (const line of lines) {
-        await connection.execute(
-          `INSERT INTO order_items
-             (order_id, product_id, quantity, price_at_purchase,
-              product_name, product_image, line_total)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [
-            orderId,
-            line.productId,
-            line.quantity,
-            line.unitPrice,
-            line.name,
-            line.image,
-            line.lineTotal,
-          ]
-        );
-
-        await connection.execute(
-          'UPDATE products SET sales_count = COALESCE(sales_count, 0) + ? WHERE id = ?',
-          [line.quantity, line.productId]
-        );
-      }
-
-      await connection.commit();
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
-
-    const order = await loadOrder(pool, orderId);
+    const order = await loadOrder(orderId);
     if (!order) fail('Order could not be loaded after checkout.', 500);
 
     sendJson(res, { order }, 201);
@@ -288,24 +187,11 @@ export function ordersRouter() {
     const limit = Math.min(50, Math.max(1, toInt(req.query.limit ?? 20)));
     const offset = Math.max(0, toInt(req.query.offset ?? 0));
 
-    const countRow = await queryOne(
-      'SELECT COUNT(*) AS n FROM orders WHERE account_id = ?',
-      [req.accountId]
-    );
-    const total = Number(countRow?.n ?? 0);
-
-    const rows = await query(
-      `SELECT * FROM orders WHERE account_id = ?
-       ORDER BY id DESC LIMIT ${limit} OFFSET ${offset}`,
-      [req.accountId]
-    );
+    const { rows, total } = await orderRepo.listByAccount(req.accountId, limit, offset);
 
     const orders = [];
     for (const row of rows) {
-      const items = await query(
-        'SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC',
-        [row.id]
-      );
+      const items = await orderRepo.itemsForOrder(row.id);
       orders.push(mapOrder(row, items));
     }
 
@@ -318,7 +204,7 @@ export function ordersRouter() {
     const id = toInt(req.params.id);
     if (id < 1) fail('Order not found.', 404);
 
-    const row = await queryOne('SELECT * FROM orders WHERE id = ? LIMIT 1', [id]);
+    const row = await orderRepo.findRow(id);
     if (!row) fail('Order not found.', 404);
 
     const isOwner = Number(row.account_id) === Number(req.accountId);
@@ -329,7 +215,7 @@ export function ordersRouter() {
       }
     }
 
-    const order = await loadOrder(pool, id);
+    const order = await loadOrder(id);
     if (!order) fail('Order not found.', 404);
 
     sendJson(res, { order });
@@ -343,40 +229,16 @@ export function ordersRouter() {
     const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : '';
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
 
-    const where = [];
-    const params = [];
-
-    if (statusFilter && ORDER_STATUSES.has(statusFilter)) {
-      where.push('status = ?');
-      params.push(statusFilter);
-    }
-
-    if (search) {
-      const numericId = toInt(search.replace(/^ORD-/i, ''));
-      if (numericId > 0 && /^((ORD-)?\d+)$/i.test(search)) {
-        where.push('(id = ? OR full_name LIKE ? OR email LIKE ?)');
-        params.push(numericId, `%${search}%`, `%${search}%`);
-      } else {
-        where.push('(full_name LIKE ? OR email LIKE ? OR phone LIKE ?)');
-        params.push(`%${search}%`, `%${search}%`, `%${search}%`);
-      }
-    }
-
-    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRow = await queryOne(`SELECT COUNT(*) AS n FROM orders ${whereSql}`, params);
-    const total = Number(countRow?.n ?? 0);
-
-    const rows = await query(
-      `SELECT * FROM orders ${whereSql} ORDER BY id DESC LIMIT ${limit} OFFSET ${offset}`,
-      params
-    );
+    const { rows, total } = await orderRepo.adminList({
+      limit,
+      offset,
+      statusFilter,
+      search,
+    });
 
     const orders = [];
     for (const row of rows) {
-      const items = await query(
-        'SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC',
-        [row.id]
-      );
+      const items = await orderRepo.itemsForOrder(row.id);
       orders.push(mapOrder(row, items));
     }
 
@@ -389,20 +251,18 @@ export function ordersRouter() {
     const id = toInt(req.params.id);
     if (id < 1) fail('Order not found.', 404);
 
-    const existing = await queryOne('SELECT * FROM orders WHERE id = ? LIMIT 1', [id]);
+    const existing = await orderRepo.findRow(id);
     if (!existing) fail('Order not found.', 404);
 
-    const data = body(req);
-    const updates = [];
-    const params = [];
+    const data = await body(req);
+    const updates = {};
 
     if (data.status !== undefined) {
       const nextStatus = String(data.status).trim().toLowerCase();
       if (!ORDER_STATUSES.has(nextStatus)) {
         fail('Invalid order status.', 422, { status: 'Choose a valid order status.' });
       }
-      updates.push('status = ?');
-      params.push(nextStatus);
+      updates.status = nextStatus;
     }
 
     if (data.payment_status !== undefined) {
@@ -410,18 +270,16 @@ export function ordersRouter() {
       if (!PAYMENT_STATUSES.has(nextPaymentStatus)) {
         fail('Invalid payment status.', 422, { payment_status: 'Choose a valid payment status.' });
       }
-      updates.push('payment_status = ?');
-      params.push(nextPaymentStatus);
+      updates.paymentStatus = nextPaymentStatus;
     }
 
-    if (!updates.length) {
+    if (!Object.keys(updates).length) {
       fail('Provide status or payment_status to update.', 422);
     }
 
-    params.push(id);
-    await pool.execute(`UPDATE orders SET ${updates.join(', ')} WHERE id = ?`, params);
+    await orderRepo.update(id, updates);
 
-    const order = await loadOrder(pool, id);
+    const order = await loadOrder(id);
     sendJson(res, { order });
   }));
 

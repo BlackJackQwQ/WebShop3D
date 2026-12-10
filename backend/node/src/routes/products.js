@@ -1,11 +1,6 @@
 import express from 'express';
-import { query, queryOne } from '../db.js';
+import { productRepo, categoryRepo } from '../models/index.js';
 import { route, sendJson, fail, field, toInt } from '../http.js';
-
-const PRODUCT_SELECT = `SELECT p.*, c.slug AS category_slug,
-       c.name_en AS category_name_en, c.name_vi AS category_name_vi
-    FROM products p
-    LEFT JOIN categories c ON c.name_en = p.category`;
 
 export function moveProduct(row) {
   return {
@@ -30,10 +25,6 @@ export function moveProduct(row) {
   };
 }
 
-export async function productFind(id) {
-  return queryOne('SELECT id, name FROM products WHERE id = ? LIMIT 1', [id]);
-}
-
 export function productsRouter() {
   const router = express.Router();
 
@@ -43,29 +34,16 @@ export function productsRouter() {
     const limit = Math.min(200, Math.max(1, toInt(req.query.limit ?? 24)));
     const offset = Math.max(0, toInt(req.query.offset ?? 0));
 
-    const where = [];
-    const params = [];
+    const categoryName = category === ''
+      ? null
+      : ((await categoryRepo.findNameBySlug(category))?.name_en ?? category);
 
-    if (search !== '') {
-      where.push('(p.name LIKE ? OR p.description LIKE ?)');
-      params.push(`%${search}%`, `%${search}%`);
-    }
-
-    if (category !== '') {
-      const resolved = await queryOne('SELECT name_en FROM categories WHERE slug = ? LIMIT 1', [category]);
-      where.push('p.category = ?');
-      params.push(resolved?.name_en ?? category);
-    }
-
-    const sqlWhere = where.length ? ` WHERE ${where.join(' AND ')}` : '';
-
-    const countRow = await queryOne(`SELECT COUNT(*) AS n FROM products p${sqlWhere}`, params);
-    const total = Number(countRow?.n ?? 0);
-
-    const rows = await query(
-      `${PRODUCT_SELECT}${sqlWhere} ORDER BY p.id DESC LIMIT ${limit} OFFSET ${offset}`,
-      params
-    );
+    const { rows, total } = await productRepo.search({
+      search,
+      category: categoryName,
+      limit,
+      offset,
+    });
 
     sendJson(res, {
       items: rows.map(moveProduct),
@@ -79,7 +57,7 @@ export function productsRouter() {
     const id = toInt(req.params.id);
     if (id < 1) fail('Product not found.', 404);
 
-    const row = await queryOne(`${PRODUCT_SELECT} WHERE p.id = ? LIMIT 1`, [id]);
+    const row = await productRepo.findDetail(id);
     if (!row) fail('Product not found.', 404);
 
     sendJson(res, { item: moveProduct(row) });

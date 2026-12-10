@@ -1,5 +1,5 @@
 import express from 'express';
-import { execute, query, queryOne } from '../db.js';
+import { accountRepo } from '../models/index.js';
 import {
   route, sendJson, fail, body, field, byteLength, isValidEmail,
 } from '../http.js';
@@ -38,7 +38,7 @@ export function authRouter() {
       fail('Please fix the highlighted fields.', 422, fields);
     }
 
-    const existing = await queryOne('SELECT username, email FROM accounts WHERE username = ? OR email = ? LIMIT 1', [username, email]);
+    const existing = await accountRepo.findConflict(username, email);
     if (existing) {
       const conflict = {};
       if (String(existing.username).toLowerCase() === username.toLowerCase()) {
@@ -52,11 +52,13 @@ export function authRouter() {
 
     let result;
     try {
-      result = await execute(
-        `INSERT INTO accounts (username, email, password_hash, first_name, last_name, role, is_active)
-         VALUES (?, ?, ?, ?, ?, 'user', 1)`,
-        [username, email, await hashPassword(password), firstName !== '' ? firstName : null, lastName !== '' ? lastName : null]
-      );
+      result = await accountRepo.create({
+        username,
+        email,
+        passwordHash: await hashPassword(password),
+        firstName: firstName !== '' ? firstName : null,
+        lastName: lastName !== '' ? lastName : null,
+      });
     } catch (error) {
       if (error?.code === 'ER_DUP_ENTRY') fail('Username or email already exists.', 409);
       throw error;
@@ -77,13 +79,13 @@ export function authRouter() {
     if (password === '') fields.password = 'Enter your password.';
     if (Object.keys(fields).length) fail('Please fix the highlighted fields.', 422, fields);
 
-    const account = await queryOne('SELECT * FROM accounts WHERE username = ? OR email = ? LIMIT 1', [identifier, identifier]);
+    const account = await accountRepo.findForLogin(identifier);
     if (!account || !(await verifyPassword(password, account.password_hash))) {
       fail('Incorrect username/email or password.', 401);
     }
     if (!Number(account.is_active)) fail('This account has been deactivated.', 403);
 
-    await execute('UPDATE accounts SET last_login = NOW() WHERE id = ?', [account.id]);
+    await accountRepo.touchLastLogin(account.id);
     req.accountId = Number(account.id);
     // Set the flag before regenerating so the server-side session TTL matches
     // the 30-day cookie PHP issued for "remember me".
@@ -117,17 +119,14 @@ export function authRouter() {
     if (password !== confirm) fail('Passwords do not match.', 422, { confirm: 'Passwords do not match.' });
 
     if (req.accountId === null || req.accountId === undefined) fail('Not authenticated.', 401);
-    const row = await queryOne('SELECT password_hash FROM accounts WHERE id = ? LIMIT 1', [req.accountId]);
+    const row = await accountRepo.findPasswordHash(req.accountId);
     if (!row) fail('Account not found.', 404);
 
     if (row.password_hash && !(await verifyPassword(current, row.password_hash))) {
       fail('Current password is incorrect.', 422, { current_password: 'Incorrect password.' });
     }
 
-    await execute('UPDATE accounts SET password_hash = ?, updated_at = NOW() WHERE id = ?', [
-      await hashPassword(password),
-      req.accountId,
-    ]);
+    await accountRepo.setPasswordHash(req.accountId, await hashPassword(password));
     sendJson(res, { updated: true });
   }));
 
@@ -140,10 +139,10 @@ export function authRouter() {
     }
     if (!req.accountId) fail('Not authenticated.', 401);
 
-    const duplicate = await queryOne('SELECT id FROM accounts WHERE username = ? AND id <> ? LIMIT 1', [username, req.accountId]);
+    const duplicate = await accountRepo.usernameTaken(username, req.accountId);
     if (duplicate) fail('Username already taken.', 409);
 
-    await execute('UPDATE accounts SET username = ?, updated_at = NOW() WHERE id = ?', [username, req.accountId]);
+    await accountRepo.setUsername(req.accountId, username);
     sendJson(res, { updated: true });
   }));
 
@@ -157,11 +156,11 @@ export function authRouter() {
       fail('Invalid email from Google.', 422, { email: 'Invalid email.' });
     }
 
-    const existing = await queryOne('SELECT * FROM accounts WHERE email = ? LIMIT 1', [email]);
+    const existing = await accountRepo.findByEmail(email);
     if (existing) {
       req.accountId = Number(existing.id);
       await req.regenerateSession();
-      await execute('UPDATE accounts SET last_login = NOW() WHERE id = ?', [existing.id]);
+      await accountRepo.touchLastLogin(existing.id);
       sendJson(res, {
         user: mapAccount(existing),
         needs_setup: !existing.password_hash,
@@ -171,24 +170,26 @@ export function authRouter() {
 
     let username = email.toLowerCase().replace('@', '_').replace(/[^a-z0-9_]/g, '').slice(0, 50);
     if (username === '' || byteLength(username) < 3) {
-      const maxRow = await queryOne('SELECT MAX(id) AS n FROM accounts');
+      const maxRow = await accountRepo.maxId();
       username = `user_${Number(maxRow?.n ?? 0) + 1}`;
     }
 
     const base = username;
     let suffix = 1;
-    while (await queryOne('SELECT id FROM accounts WHERE username = ? LIMIT 1', [username])) {
+    while (await accountRepo.usernameExists(username)) {
       username = `${base}_${suffix}`;
       suffix += 1;
     }
 
     let result;
     try {
-      result = await execute(
-        `INSERT INTO accounts (username, email, password_hash, first_name, last_name, role, is_active)
-         VALUES (?, ?, NULL, ?, ?, 'user', 1)`,
-        [username, email, firstName !== '' ? firstName : null, lastName !== '' ? lastName : null]
-      );
+      result = await accountRepo.create({
+        username,
+        email,
+        passwordHash: null,
+        firstName: firstName !== '' ? firstName : null,
+        lastName: lastName !== '' ? lastName : null,
+      });
     } catch (error) {
       if (error?.code === 'ER_DUP_ENTRY') fail('Username or email already exists.', 409);
       throw error;

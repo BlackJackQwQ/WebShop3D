@@ -1,6 +1,6 @@
 import express from 'express';
 import crypto from 'node:crypto';
-import { query, queryOne, execute, pool } from '../db.js';
+import { categoryRepo } from '../models/index.js';
 import { route, sendJson, fail, field, toInt, charLength, body } from '../http.js';
 import { requireAdmin } from '../auth.js';
 
@@ -24,12 +24,7 @@ export function mapCategory(row) {
 }
 
 async function categoriesFind(id) {
-  return queryOne(
-    `SELECT c.id, c.name_en, c.name_vi, c.slug, c.description,
-            (SELECT COUNT(*) FROM products p WHERE p.category = c.name_en) AS product_count
-     FROM categories c WHERE c.id = ? LIMIT 1`,
-    [id]
-  );
+  return categoryRepo.findById(id);
 }
 
 async function categoriesValidate(data, current = null) {
@@ -54,8 +49,8 @@ async function categoriesValidate(data, current = null) {
   }
 
   const duplicate = current
-    ? await queryOne('SELECT id FROM categories WHERE name_en = ? AND id <> ? LIMIT 1', [nameEn, Number(current.id)])
-    : await queryOne('SELECT id FROM categories WHERE name_en = ? LIMIT 1', [nameEn]);
+    ? await categoryRepo.existsByName(nameEn, Number(current.id))
+    : await categoryRepo.existsByName(nameEn);
   if (duplicate) {
     fail('A category with that English name already exists.', 422, {
       name_en: 'This name is already used.',
@@ -74,7 +69,7 @@ async function categoryUniqueSlug(nameEn) {
   let slug = base;
   let suffix = 2;
   while (true) {
-    if (!(await queryOne('SELECT id FROM categories WHERE slug = ? LIMIT 1', [slug]))) return slug;
+    if (!(await categoryRepo.slugExists(slug))) return slug;
     slug = `${base.slice(0, 85)}-${suffix}`;
     suffix += 1;
     if (suffix > 999) return `${base.slice(0, 80)}-${crypto.randomBytes(4).toString('hex')}`;
@@ -85,14 +80,7 @@ export function categoriesRouter() {
   const router = express.Router();
 
   router.get('/categories', route(async (_req, res) => {
-    const rows = await query(
-      `SELECT c.id, c.name_en, c.name_vi, c.slug, c.description,
-              COUNT(p.id) AS product_count
-       FROM categories c
-       LEFT JOIN products p ON p.category = c.name_en
-       GROUP BY c.id, c.name_en, c.name_vi, c.slug, c.description
-       ORDER BY c.name_en ASC`
-    );
+    const rows = await categoryRepo.list();
     sendJson(res, { items: rows.map(mapCategory) });
   }));
 
@@ -101,10 +89,12 @@ export function categoriesRouter() {
     const fields = await categoriesValidate(await body(req));
     const slug = await categoryUniqueSlug(fields.name_en);
 
-    const result = await execute(
-      'INSERT INTO categories (name_en, name_vi, slug, description) VALUES (?, ?, ?, ?)',
-      [fields.name_en, fields.name_vi, slug, fields.description]
-    );
+    const result = await categoryRepo.create({
+      nameEn: fields.name_en,
+      nameVi: fields.name_vi,
+      slug,
+      description: fields.description,
+    });
 
     const category = await categoriesFind(Number(result.insertId));
     sendJson(res, { created: true, category: category ? mapCategory(category) : null }, 201);
@@ -120,28 +110,8 @@ export function categoriesRouter() {
     if (!current) fail('Category not found.', 404);
 
     const fields = await categoriesValidate(data, current);
-    const renamed = fields.name_en !== current.name_en;
 
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
-      await connection.execute(
-        'UPDATE categories SET name_en = ?, name_vi = ?, description = ? WHERE id = ?',
-        [fields.name_en, fields.name_vi, fields.description, id]
-      );
-      if (renamed) {
-        await connection.execute('UPDATE products SET category = ? WHERE category = ?', [
-          fields.name_en,
-          current.name_en,
-        ]);
-      }
-      await connection.commit();
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+    await categoryRepo.updateWithProducts(id, fields, current.name_en);
 
     const category = await categoriesFind(id);
     sendJson(res, { updated: true, category: category ? mapCategory(category) : null });
@@ -167,7 +137,7 @@ export function categoriesRouter() {
       );
     }
 
-    await execute('DELETE FROM categories WHERE id = ?', [id]);
+    await categoryRepo.deleteById(id);
     sendJson(res, { deleted: true, id });
   }));
 

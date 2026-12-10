@@ -1,12 +1,11 @@
 import bcrypt from 'bcryptjs';
-import { queryOne } from './db.js';
+import { accountRepo } from './models/index.js';
 import { fail } from './http.js';
 
 const USERNAME_PATTERN = /^[A-Za-z0-9._-]{3,50}$/;
 
 export { USERNAME_PATTERN };
 
-/** PHP password_verify() also accepts $2y$ / $2b$ hashes from PHP's bcrypt. */
 export async function verifyPassword(plain, hash) {
   if (!hash) return false;
   const normalised = String(hash).replace(/^\$2[yb]\$/, '$2a$');
@@ -17,7 +16,6 @@ export async function verifyPassword(plain, hash) {
   }
 }
 
-/** PHP password_hash(PASSWORD_DEFAULT) uses bcrypt cost 10. */
 export async function hashPassword(plain) {
   return bcrypt.hash(String(plain), 10);
 }
@@ -39,12 +37,7 @@ export function mapAccount(row) {
 }
 
 export async function fetchAccount(id) {
-  const row = await queryOne(
-    `SELECT id, username, email, password_hash, first_name, last_name, profile_picture,
-            role, is_active, created_at, last_login
-     FROM accounts WHERE id = ? LIMIT 1`,
-    [id]
-  );
+  const row = await accountRepo.findById(id);
   if (!row) fail('Account not found.', 404);
   return mapAccount(row);
 }
@@ -53,10 +46,7 @@ async function currentAccount(req, requiredRole = null, errorMessage = null) {
   if (req.accountId === null || req.accountId === undefined) {
     fail('Not authenticated.', 401);
   }
-  const row = await queryOne(
-    'SELECT role, is_active FROM accounts WHERE id = ? LIMIT 1',
-    [req.accountId]
-  );
+  const row = await accountRepo.findRoleStatus(req.accountId);
   if (!row || !Number(row.is_active)) {
     fail('Account is inactive or missing.', 403);
   }

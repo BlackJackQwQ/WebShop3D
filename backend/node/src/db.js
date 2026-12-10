@@ -31,6 +31,32 @@ export async function execute(sql, params = []) {
   return result;
 }
 
+/**
+ * Run `fn(connection)` inside a single transaction and release the connection.
+ *
+ * Models receive the raw mysql2 connection so they can keep using the exact
+ * same prepared statements as before. Rollback errors are swallowed so the
+ * original failure is the one that reaches the error middleware.
+ */
+export async function withTransaction(fn) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await fn(connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch {
+      // Ignore rollback failures; the original error is what matters.
+    }
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 async function columnExists(table, column) {
   const rows = await query(
     `SELECT 1 FROM information_schema.COLUMNS
