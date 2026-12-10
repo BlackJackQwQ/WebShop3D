@@ -15,11 +15,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <LanguageProvider>
         <CategoryProvider>
           <BrowserRouter>
-            <CartProvider>
-              <AuthProvider>
+            <AuthProvider>
+              <CartProvider>
                 <App />
-              </AuthProvider>
-            </CartProvider>
+              </CartProvider>
+            </AuthProvider>
           </BrowserRouter>
         </CategoryProvider>
       </LanguageProvider>

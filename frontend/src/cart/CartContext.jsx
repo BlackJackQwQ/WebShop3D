@@ -4,14 +4,23 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import { useAuth } from '../auth/AuthContext';
 
-const STORAGE_KEY = 'webshop3d:cart';
+const LEGACY_STORAGE_KEY = 'webshop3d:cart';
+const GUEST_STORAGE_KEY = 'webshop3d:cart:guest';
+const USER_STORAGE_PREFIX = 'webshop3d:cart:user:';
 const MAX_QUANTITY = 99;
 const CartContext = createContext(null);
 
 const FALLBACK_IMAGE = '/Logo.png';
+
+function scopeForUser(user) {
+  const id = Number(user?.id);
+  return Number.isFinite(id) && id > 0 ? `${USER_STORAGE_PREFIX}${id}` : GUEST_STORAGE_KEY;
+}
 
 function normalizeItem(item) {
   const id = Number(item?.id);
@@ -27,9 +36,9 @@ function normalizeItem(item) {
   };
 }
 
-function readCart() {
+function readCart(key) {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
     return parsed.map(normalizeItem).filter(Boolean);
@@ -38,18 +47,92 @@ function readCart() {
   }
 }
 
+function writeCart(key, items) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    // Storage can be unavailable in private mode; the cart still works in memory.
+  }
+}
+
+function dropCart(key) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Nothing to clean up when storage is unavailable.
+  }
+}
+
+// Older builds kept every account in the single `webshop3d:cart` key, which is
+// why the cart leaked between users. Move it to the guest cart once so the
+// current browser does not lose the items it already had.
+function migrateLegacyCart() {
+  try {
+    const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy === null) return;
+    if (window.localStorage.getItem(GUEST_STORAGE_KEY) === null) {
+      window.localStorage.setItem(GUEST_STORAGE_KEY, legacy);
+    }
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors; the in-memory guest cart still works.
+  }
+}
+
+function mergeCartItems(base, extra) {
+  const merged = base.map(item => ({ ...item }));
+  for (const item of extra) {
+    const existing = merged.find(entry => entry.id === item.id);
+    if (existing) {
+      existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + item.quantity);
+    } else {
+      merged.push({ ...item });
+    }
+  }
+  return merged;
+}
+
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(readCart);
+  const { user } = useAuth();
+  const scope = scopeForUser(user);
+
+  const [activeScope, setActiveScope] = useState(GUEST_STORAGE_KEY);
+  const [items, setItems] = useState(() => {
+    migrateLegacyCart();
+    return readCart(GUEST_STORAGE_KEY);
+  });
+  const savedScope = useRef(GUEST_STORAGE_KEY);
   const [isOpen, setIsOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState(null);
 
+  // Login/logout switches the active cart. Load the new scope before any save
+  // effect runs, and merge a guest cart into the account cart once at login.
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // Storage can be unavailable in private mode; the cart still works in memory.
+    if (activeScope === scope) return;
+
+    let next = readCart(scope);
+    if (activeScope === GUEST_STORAGE_KEY) {
+      const guest = readCart(GUEST_STORAGE_KEY);
+      if (guest.length) {
+        next = mergeCartItems(next, guest);
+        writeCart(scope, next);
+        dropCart(GUEST_STORAGE_KEY);
+      }
     }
-  }, [items]);
+
+    savedScope.current = scope;
+    setActiveScope(scope);
+    setItems(next);
+    setIsOpen(false);
+    setLastAdded(null);
+  }, [scope, activeScope]);
+
+  // Only persist items that belong to the scope held in memory, so one
+  // account's cart can never be written into another account's key.
+  useEffect(() => {
+    if (savedScope.current !== activeScope) return;
+    writeCart(activeScope, items);
+  }, [activeScope, items]);
 
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
