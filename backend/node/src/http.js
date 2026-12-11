@@ -14,6 +14,7 @@ export function fail(message, status = 400, fields = null) {
 }
 
 export function sendJson(res, data, status = 200) {
+  res.setHeader('Cache-Control', 'no-store');
   res.status(status).type('application/json; charset=utf-8').json(data);
 }
 
@@ -49,10 +50,19 @@ export function isValidEmail(value) {
   return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(value ?? ''));
 }
 
+const MAX_BODY_BYTES = 1024 * 1024; // 1 MB JSON payload cap
+
 /** PHP body(): empty -> {}, non-JSON array -> 400. */
 export async function body(req) {
   const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) {
+      fail('Request body is too large.', 413);
+    }
+    chunks.push(chunk);
+  }
   const raw = Buffer.concat(chunks).toString('utf8');
   if (raw.trim() === '') return {};
 

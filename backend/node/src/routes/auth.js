@@ -197,6 +197,8 @@ export function authRouter() {
     }
 
     await accountRepo.setPasswordHash(req.accountId, await hashPassword(password));
+    // Revoke other sessions so a stolen session cannot survive a password change.
+    await req.revokeOtherSessions();
     sendJson(res, { updated: true });
   }));
 

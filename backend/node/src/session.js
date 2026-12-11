@@ -48,17 +48,24 @@ function newId() {
   return crypto.randomBytes(32).toString('hex');
 }
 
+// Store only a hash of the session token in the DB (A02/Crypto Storage). The
+// raw token stays in the HttpOnly cookie; a leaked DB dump cannot replay it.
+function tokenHash(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
 async function load(req) {
-  const id = cookieValue(req);
-  if (!id || !/^[a-f0-9]{64}$/.test(id)) return null;
-  const row = await sessionRepo.findById(id);
+  const token = cookieValue(req);
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const hash = tokenHash(token);
+  const row = await sessionRepo.findById(hash);
   if (!row) return null;
   const expires = row.expires instanceof Date ? row.expires.getTime() : Date.parse(String(row.expires).replace(' ', 'T'));
   if (!Number.isFinite(expires) || expires <= Date.now()) {
-    await sessionRepo.remove(id);
+    await sessionRepo.remove(hash);
     return null;
   }
-  return { id: row.id, accountId: Number(row.account_id), expires };
+  return { token, hash, accountId: Number(row.account_id), expires };
 }
 
 /** Replicate PHP's session_start() + session_regenerate_id() semantics. */
@@ -67,30 +74,35 @@ export async function sessionMiddleware(req, res, next) {
     const session = await load(req);
 
     req.accountId = session?.accountId ?? null;
-    req.sessionId = session?.id ?? null;
+    req.sessionId = session?.token ?? null;
+    req.sessionTokenHash = session?.hash ?? null;
     req.remember = false;
 
     req.startSession = async (accountId, remember = false) => {
-      const id = newId();
+      const token = newId();
+      const hash = tokenHash(token);
       const ttl = remember ? config.session.rememberSeconds : config.session.ttlSeconds;
-      await sessionRepo.insertForAccount(id, accountId, ttl);
-      req.sessionId = id;
+      await sessionRepo.insertForAccount(hash, accountId, ttl);
+      req.sessionId = token;
+      req.sessionTokenHash = hash;
       req.accountId = Number(accountId);
       req.remember = Boolean(remember);
-      setCookie(res, req, id, { maxAgeSeconds: remember ? ttl : null });
+      setCookie(res, req, token, { maxAgeSeconds: remember ? ttl : null });
     };
 
     req.regenerateSession = async () => {
-      const oldId = req.sessionId;
-      const id = newId();
+      const oldHash = req.sessionTokenHash;
+      const token = newId();
+      const hash = tokenHash(token);
       const ttl = req.remember ? config.session.rememberSeconds : config.session.ttlSeconds;
-      if (oldId) {
-        await sessionRepo.replaceId(oldId, id, ttl);
+      if (oldHash) {
+        await sessionRepo.replaceId(oldHash, hash, ttl);
       } else {
-        await sessionRepo.insertNew(id, req.accountId, ttl);
+        await sessionRepo.insertNew(hash, req.accountId, ttl);
       }
-      req.sessionId = id;
-      setCookie(res, req, id, { maxAgeSeconds: req.remember ? ttl : null });
+      req.sessionId = token;
+      req.sessionTokenHash = hash;
+      setCookie(res, req, token, { maxAgeSeconds: req.remember ? ttl : null });
     };
 
     // PHP re-emits the cookie with a 30-day expiry when "remember" is set.
@@ -102,13 +114,24 @@ export async function sessionMiddleware(req, res, next) {
     };
 
     req.clearSession = async () => {
-      if (req.sessionId) {
-        await sessionRepo.remove(req.sessionId);
+      if (req.sessionTokenHash) {
+        await sessionRepo.remove(req.sessionTokenHash);
       }
       req.sessionId = null;
+      req.sessionTokenHash = null;
       req.accountId = null;
       req.remember = false;
       setCookie(res, req, '', { expireNow: true });
+    };
+
+    // Revoke every other session for this account (e.g. after a password change).
+    req.revokeOtherSessions = async () => {
+      if (!req.accountId) return;
+      if (req.sessionTokenHash) {
+        await sessionRepo.deleteOthersForAccount(req.accountId, req.sessionTokenHash);
+      } else {
+        await sessionRepo.deleteAllForAccount(req.accountId);
+      }
     };
 
     next();

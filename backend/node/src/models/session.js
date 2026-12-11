@@ -35,6 +35,14 @@ export function remove(id) {
   return execute('DELETE FROM node_sessions WHERE id = ?', [id]);
 }
 
+export function deleteOthersForAccount(accountId, keepId) {
+  return execute('DELETE FROM node_sessions WHERE account_id = ? AND id <> ?', [accountId, keepId]);
+}
+
+export function deleteAllForAccount(accountId) {
+  return execute('DELETE FROM node_sessions WHERE account_id = ?', [accountId]);
+}
+
 export function pruneExpired() {
   return query('DELETE FROM node_sessions WHERE expires < NOW()');
 }
