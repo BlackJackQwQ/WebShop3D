@@ -14,17 +14,17 @@ const STATUS_KEYS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered
 function statusTone(status, isDark) {
   switch (status) {
     case 'delivered':
-      return { color: isDark ? '#86efac' : '#15803d', background: 'rgba(34, 197, 94, 0.14)' };
+      return { color: 'var(--success)', background: 'rgba(34, 197, 94, 0.14)' };
     case 'shipped':
-      return { color: isDark ? '#93c5fd' : '#1d4ed8', background: 'rgba(59, 130, 246, 0.14)' };
+      return { color: 'var(--link)', background: 'rgba(59, 130, 246, 0.14)' };
     case 'cancelled':
-      return { color: isDark ? '#fca5a5' : '#b91c1c', background: 'rgba(239, 68, 68, 0.14)' };
+      return { color: 'var(--danger)', background: 'rgba(239, 68, 68, 0.14)' };
     case 'processing':
     case 'confirmed':
-      return { color: isDark ? '#fcd34d' : '#b45309', background: 'rgba(245, 158, 11, 0.14)' };
+      return { color: 'var(--warning)', background: 'rgba(245, 158, 11, 0.14)' };
     case 'pending':
     default:
-      return { color: isDark ? '#cbd5e1' : '#475569', background: 'rgba(148, 163, 184, 0.18)' };
+      return { color: 'var(--text-body)', background: 'rgba(148, 163, 184, 0.18)' };
   }
 }
 
@@ -51,12 +51,12 @@ export default function OrderPage() {
 
   const [state, setState] = useState({ order: null, loading: true, status: 0, message: '' });
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const surface = isDark ? '#1e293b' : '#ffffff';
-  const inset = isDark ? '#0f172a' : '#f8fafc';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const surface = 'var(--surface)';
+  const inset = 'var(--bg)';
+  const accent = 'var(--accent)';
 
   const placed = Boolean(location.state?.placed);
 
@@ -131,7 +131,7 @@ export default function OrderPage() {
             to="/login"
             state={{ from: location.pathname }}
             className="btn-primary"
-            style={{ backgroundColor: accent, color: '#ffffff' }}
+            style={{ backgroundColor: accent, color: 'var(--on-accent)' }}
           >
             {t('checkout.signIn')}
           </Link>
@@ -170,7 +170,7 @@ export default function OrderPage() {
               {t('common.retry')}
             </button>
           )}
-          <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+          <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
             {t('order.continue')}
           </Link>
         </div>
@@ -300,7 +300,7 @@ export default function OrderPage() {
 
           <section className="panel order-block order-actions" style={{ backgroundColor: surface, borderColor: border }}>
             <p className="cart-note" style={{ color: muted }}>{t('order.codHint')}</p>
-            <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+            <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
               {t('order.continue')}
             </Link>
             <Link to="/profile" className="btn-secondary" style={{ borderColor: border, color: fg }}>

@@ -10,7 +10,7 @@ export default function ForgotPasswordPage() {
   const { t } = useLanguage();
   const { user, ready } = useAuth();
   const isDark = theme === 'dark';
-  const linkColor = isDark ? '#38bdf8' : '#0ea5e9';
+  const linkColor = 'var(--accent)';
 
   const steps = ready && user
     ? ['forgotPassword.step2', 'forgotPassword.step3']

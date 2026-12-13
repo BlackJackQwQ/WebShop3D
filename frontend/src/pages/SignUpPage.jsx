@@ -115,7 +115,7 @@ export default function SignUpPage() {
       footer={
         <p className="auth-footer-text">
           {t('auth.alreadyHaveAccount')}{' '}
-          <Link to="/login" state={{ from: location.state?.from }} className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+          <Link to="/login" state={{ from: location.state?.from }} className="auth-link" style={{ color: 'var(--accent)' }}>
             {t('common.logIn')}
           </Link>
         </p>

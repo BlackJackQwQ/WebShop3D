@@ -2,7 +2,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { passwordRequirements, passwordStrength } from '../../auth/validation';
 
-const COLORS = ['#ef4444', '#ef4444', '#f59e0b', '#3b82f6', '#22c55e'];
+const COLORS = ['var(--danger)', 'var(--danger)', 'var(--star)', 'var(--link)', 'var(--success)'];
 
 export default function PasswordStrength({ password, showRequirements = true }) {
   const { theme } = useTheme();
@@ -30,7 +30,7 @@ export default function PasswordStrength({ password, showRequirements = true }) 
               flex: 1,
               height: '4px',
               borderRadius: '2px',
-              backgroundColor: step <= score ? activeColor : isDark ? '#334155' : '#e2e8f0',
+              backgroundColor: step <= score ? activeColor : 'var(--border)',
               transition: 'background-color 0.2s',
             }}
           />

@@ -45,10 +45,10 @@ export default function QuickViewModal({ product, onClose }) {
 
   if (!product) return null;
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const accent = 'var(--accent)';
   const discount = discountPercent(product);
   const to = `/product/${product.id}`;
   const highlights = [
@@ -69,7 +69,7 @@ export default function QuickViewModal({ product, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quickview-title"
-        style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', borderColor: border, color: fg }}
+        style={{ backgroundColor: 'var(--surface)', borderColor: border, color: fg }}
       >
         <button
           ref={closeRef}
@@ -77,12 +77,12 @@ export default function QuickViewModal({ product, onClose }) {
           className="quickview__close"
           onClick={onClose}
           aria-label={t('product.closeQuickView')}
-          style={{ backgroundColor: isDark ? '#0f172a' : '#f1f5f9', color: fg, borderColor: border }}
+          style={{ backgroundColor: 'var(--surface-2)', color: fg, borderColor: border }}
         >
           ×
         </button>
 
-        <div className="quickview__media" style={{ backgroundColor: isDark ? '#0f172a' : '#f8fafc' }}>
+        <div className="quickview__media" style={{ backgroundColor: 'var(--bg)' }}>
           <img src={product.image} alt={product.name} />
         </div>
 
@@ -127,7 +127,7 @@ export default function QuickViewModal({ product, onClose }) {
                 add(product);
                 setAdded(true);
               }}
-              style={{ backgroundColor: accent, color: '#ffffff' }}
+              style={{ backgroundColor: accent, color: 'var(--on-accent)' }}
             >
               {added ? t('cart.added') : t('cart.add')}
             </button>

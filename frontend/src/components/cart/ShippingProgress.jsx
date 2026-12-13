@@ -13,11 +13,11 @@ export default function ShippingProgress({ subtotal }) {
   const pct = Math.min(100, Math.round((Number(subtotal || 0) / FREE_SHIPPING_THRESHOLD) * 100));
   const unlocked = remaining <= 0;
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const trackBg = isDark ? '#0f172a' : '#e2e8f0';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const fill = unlocked ? '#16a34a' : (isDark ? '#38bdf8' : '#0ea5e9');
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const trackBg = 'var(--surface-3)';
+  const border = 'var(--border)';
+  const fill = unlocked ? 'var(--success)' : ('var(--accent)');
 
   return (
     <div
@@ -25,7 +25,7 @@ export default function ShippingProgress({ subtotal }) {
         padding: '0.75rem 0.9rem',
         border: `1px solid ${border}`,
         borderRadius: '0.45rem',
-        backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+        backgroundColor: 'var(--bg)',
         display: 'flex',
         flexDirection: 'column',
         gap: '0.45rem',

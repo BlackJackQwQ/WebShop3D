@@ -13,11 +13,11 @@ export default function CartDrawer() {
   const closeRef = useRef(null);
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const surface = isDark ? '#1e293b' : '#ffffff';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const surface = 'var(--surface)';
+  const accent = 'var(--accent)';
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -72,7 +72,7 @@ export default function CartDrawer() {
               className="cart-drawer__close"
               onClick={closeCart}
               aria-label={t('cart.close')}
-              style={{ backgroundColor: isDark ? '#0f172a' : '#f1f5f9', color: fg, borderColor: border }}
+              style={{ backgroundColor: 'var(--surface-2)', color: fg, borderColor: border }}
             >
               ×
             </button>
@@ -83,7 +83,7 @@ export default function CartDrawer() {
           <div className="cart-drawer__empty" style={{ color: muted }}>
             <p>{t('cart.empty')}</p>
             <p className="cart-drawer__hint">{t('cart.emptyHint')}</p>
-            <Link to="/catalog" className="btn-primary" onClick={closeCart} style={{ backgroundColor: accent, color: '#ffffff' }}>
+            <Link to="/catalog" className="btn-primary" onClick={closeCart} style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
               {t('cart.browse')}
             </Link>
           </div>
@@ -95,7 +95,7 @@ export default function CartDrawer() {
             <ul className="cart-drawer__items">
               {items.map(item => (
                 <li key={item.id} className="cart-line" style={{ borderColor: border }}>
-                  <Link to={`/product/${item.id}`} onClick={closeCart} className="cart-line__media" style={{ backgroundColor: isDark ? '#0f172a' : '#f8fafc' }}>
+                  <Link to={`/product/${item.id}`} onClick={closeCart} className="cart-line__media" style={{ backgroundColor: 'var(--bg)' }}>
                     <img src={item.image} alt="" loading="lazy" />
                   </Link>
 
@@ -147,7 +147,7 @@ export default function CartDrawer() {
                 <span style={{ color: muted }}>{t('cart.subtotal')}</span>
                 <strong style={{ color: fg }}>{formatPrice(subtotal, language)}</strong>
               </div>
-              <Link to="/cart" className="btn-primary cart-drawer__cta" onClick={closeCart} style={{ backgroundColor: accent, color: '#ffffff' }}>
+              <Link to="/cart" className="btn-primary cart-drawer__cta" onClick={closeCart} style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
                 {t('cart.viewCart')}
               </Link>
               <button type="button" className="btn-secondary" onClick={closeCart} style={{ borderColor: border, color: fg }}>

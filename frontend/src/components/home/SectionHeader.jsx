@@ -5,9 +5,9 @@ export default function SectionHeader({ eyebrow, title, subtitle, action }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const accent = 'var(--accent)';
 
   return (
     <div className="section-header">

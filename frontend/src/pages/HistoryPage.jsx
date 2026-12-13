@@ -23,9 +23,9 @@ export default function HistoryPage() {
   const isDark = theme === 'dark';
   const [filter, setFilter] = useState('all');
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
 
   const rows = filter === 'all' ? ROWS : ROWS.filter(row => row.type === filter);
   const orderTotal = ROWS
@@ -56,7 +56,7 @@ export default function HistoryPage() {
             key={label}
             className="panel"
             style={{
-              backgroundColor: isDark ? '#1e293b' : '#ffffff',
+              backgroundColor: 'var(--surface)',
               borderColor: border,
               padding: '1rem 1.1rem',
             }}
@@ -73,7 +73,7 @@ export default function HistoryPage() {
 
       <section
         className="panel history-panel"
-        style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', borderColor: border }}
+        style={{ backgroundColor: 'var(--surface)', borderColor: border }}
       >
         <div className="history-toolbar">
           <div className="history-filters" role="group" aria-label={t('history.filterAria')}>
@@ -87,9 +87,9 @@ export default function HistoryPage() {
                   aria-pressed={active}
                   className="history-filter"
                   style={{
-                    borderColor: active ? (isDark ? '#38bdf8' : '#0ea5e9') : border,
-                    backgroundColor: active ? (isDark ? '#0c4a6e' : '#e0f2fe') : 'transparent',
-                    color: active ? (isDark ? '#7dd3fc' : '#0369a1') : fg,
+                    borderColor: active ? ('var(--accent)') : border,
+                    backgroundColor: active ? ('var(--accent-soft)') : 'transparent',
+                    color: active ? ('var(--link)') : fg,
                   }}
                 >
                   {t(item.labelKey)}
@@ -131,7 +131,7 @@ export default function HistoryPage() {
                     {row.item}
                   </div>
                 </div>
-                <span style={{ fontSize: '0.9rem', color: isDark ? '#38bdf8' : '#0ea5e9', fontWeight: 600, textAlign: 'right' }}>
+                <span style={{ fontSize: '0.9rem', color: 'var(--accent)', fontWeight: 600, textAlign: 'right' }}>
                   {row.price}
                 </span>
               </div>

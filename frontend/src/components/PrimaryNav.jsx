@@ -45,22 +45,28 @@ export default function PrimaryNav() {
   }, [userDropdownOpen, catalogOpen]);
 
   const isDark = theme === 'dark';
-  const navBorder = isDark ? '#475569' : '#cbd5e1';
-  const fieldBorder = isDark ? '#64748b' : '#cbd5e1';
-  const fieldBg = isDark ? '#1e293b' : '#ffffff';
-  const fieldColor = isDark ? '#e2e8f0' : '#0f172a';
-  const controlBg = isDark ? '#334155' : '#e2e8f0';
+  const navBorder = 'var(--border-strong)';
+  const fieldBorder = 'var(--border-strong)';
+  const fieldBg = 'var(--surface)';
+  const fieldColor = 'var(--text)';
+  const controlBg = 'var(--surface)';
 
   const navStyle = {
+    position: 'sticky',
+    top: 0,
+    zIndex: 60,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '1rem 2rem',
-    backgroundColor: isDark ? '#0f172a' : '#f8fafc',
-    color: isDark ? '#e2e8f0' : '#0f172a',
-    borderBottom: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
+    padding: '0.75rem clamp(1rem, 3vw, 2rem)',
+    backgroundColor: 'var(--nav-bg)',
+    backdropFilter: 'blur(14px) saturate(1.4)',
+    WebkitBackdropFilter: 'blur(14px) saturate(1.4)',
+    boxShadow: 'var(--nav-shadow)',
+    color: 'var(--text)',
+    borderBottom: `1px solid ${'var(--border)'}`,
     fontFamily: 'inherit',
-    gap: '1rem',
+    gap: '1.25rem',
   };
 
   const leftStyle = { display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.25rem' };
@@ -70,10 +76,10 @@ export default function PrimaryNav() {
   const inputStyle = {
     flex: 1,
     minWidth: 0,
-    height: '38px',
+    height: '44px',
     boxSizing: 'border-box',
     padding: '0 0.85rem',
-    borderRadius: '0.4rem 0 0 0.4rem',
+    borderRadius: 'var(--radius-sm) 0 0 var(--radius-sm)',
     border: `1px solid ${fieldBorder}`,
     borderRight: 'none',
     backgroundColor: fieldBg,
@@ -83,9 +89,9 @@ export default function PrimaryNav() {
   };
 
   const searchButtonStyle = {
-    height: '38px',
-    minHeight: '38px',
-    width: '38px',
+    height: '44px',
+    minHeight: '44px',
+    width: '44px',
     padding: 0,
     boxSizing: 'border-box',
     borderRadius: 0,
@@ -96,11 +102,11 @@ export default function PrimaryNav() {
   };
 
   const catalogButtonStyle = {
-    height: '38px',
-    minHeight: '38px',
+    height: '44px',
+    minHeight: '44px',
     padding: '0 0.85rem',
     boxSizing: 'border-box',
-    borderRadius: '0 0.4rem 0.4rem 0',
+    borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
     borderLeft: 'none',
     borderColor: fieldBorder,
     backgroundColor: controlBg,
@@ -166,9 +172,9 @@ export default function PrimaryNav() {
                   position: 'absolute',
                   top: '110%',
                   right: 0,
-                  backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                  backgroundColor: 'var(--surface)',
                   border: `1px solid ${navBorder}`,
-                  borderRadius: '0.5rem',
+                  borderRadius: 'var(--radius-md)',
                   boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
                   zIndex: 10,
                   minWidth: '10rem',
@@ -186,7 +192,7 @@ export default function PrimaryNav() {
                       padding: '0.5rem 1rem',
                       backgroundColor: 'transparent',
                       border: 'none',
-                      color: isDark ? '#e2e8f0' : '#0f172a',
+                      color: 'var(--text)',
                       cursor: 'pointer',
                     }}
                   >
@@ -207,14 +213,14 @@ export default function PrimaryNav() {
         aria-label={t('cart.openCount', { count })}
         style={{
           position: 'relative',
-          width: '38px',
-          height: '38px',
+          width: '44px',
+          height: '44px',
           padding: 0,
           boxSizing: 'border-box',
-          borderRadius: '0.4rem',
+          borderRadius: 'var(--radius-sm)',
           border: `1px solid ${navBorder}`,
           backgroundColor: controlBg,
-          color: isDark ? '#e2e8f0' : '#0f172a',
+          color: 'var(--text)',
           cursor: 'pointer',
           display: 'inline-flex',
           alignItems: 'center',
@@ -229,8 +235,8 @@ export default function PrimaryNav() {
               position: 'absolute',
               top: '-0.25rem',
               right: '-0.25rem',
-              backgroundColor: '#ef4444',
-              color: '#ffffff',
+              backgroundColor: 'var(--danger)',
+              color: 'var(--on-accent)',
               borderRadius: '9999px',
               fontSize: '0.65rem',
               padding: '0.1rem 0.35rem',
@@ -256,13 +262,13 @@ export default function PrimaryNav() {
             alignItems: 'center',
             justifyContent: 'center',
             gap: '0.35rem',
-            height: '38px',
+            height: '44px',
             padding: '0 0.7rem',
             boxSizing: 'border-box',
-            borderRadius: '0.4rem',
+            borderRadius: 'var(--radius-sm)',
             border: `1px solid ${navBorder}`,
             backgroundColor: controlBg,
-            color: isDark ? '#e2e8f0' : '#0f172a',
+            color: 'var(--text)',
             cursor: 'pointer',
             fontWeight: 700,
             fontSize: '0.78rem',
@@ -282,14 +288,14 @@ export default function PrimaryNav() {
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: '38px',
-            height: '38px',
+            width: '44px',
+            height: '44px',
             padding: 0,
             boxSizing: 'border-box',
-            borderRadius: '0.4rem',
+            borderRadius: 'var(--radius-sm)',
             border: `1px solid ${navBorder}`,
             backgroundColor: controlBg,
-            color: isDark ? '#e2e8f0' : '#0f172a',
+            color: 'var(--text)',
             cursor: 'pointer',
           }}
         >
@@ -311,13 +317,13 @@ export default function PrimaryNav() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  height: '38px',
+                  height: '44px',
                   padding: '0 0.7rem 0 0.35rem',
                   boxSizing: 'border-box',
-                  borderRadius: '0.4rem',
+                  borderRadius: 'var(--radius-sm)',
                   border: `1px solid ${navBorder}`,
                   backgroundColor: controlBg,
-                  color: isDark ? '#e2e8f0' : '#0f172a',
+                  color: 'var(--text)',
                   cursor: 'pointer',
                   fontWeight: 500,
                   fontSize: '0.85rem',
@@ -330,8 +336,8 @@ export default function PrimaryNav() {
                     width: '28px',
                     height: '28px',
                     borderRadius: '50%',
-                    backgroundColor: '#6366f1',
-                    color: '#fff',
+                    backgroundColor: 'var(--accent)',
+                    color: 'var(--on-accent)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -354,9 +360,9 @@ export default function PrimaryNav() {
                     top: '110%',
                     right: 0,
                     minWidth: '160px',
-                    backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                    backgroundColor: 'var(--surface)',
                     border: `1px solid ${navBorder}`,
-                    borderRadius: '0.5rem',
+                    borderRadius: 'var(--radius-md)',
                     boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
                     zIndex: 20,
                     overflow: 'hidden',
@@ -375,7 +381,7 @@ export default function PrimaryNav() {
                         textAlign: 'left',
                         backgroundColor: 'transparent',
                         border: 'none',
-                        color: isDark ? '#e2e8f0' : '#0f172a',
+                        color: 'var(--text)',
                         cursor: 'pointer',
                         fontSize: '0.85rem',
                         fontWeight: 600,
@@ -396,7 +402,7 @@ export default function PrimaryNav() {
                       textAlign: 'left',
                       backgroundColor: 'transparent',
                       border: 'none',
-                      color: isDark ? '#e2e8f0' : '#0f172a',
+                      color: 'var(--text)',
                       cursor: 'pointer',
                       fontSize: '0.85rem',
                     }}
@@ -415,7 +421,7 @@ export default function PrimaryNav() {
                       textAlign: 'left',
                       backgroundColor: 'transparent',
                       border: 'none',
-                      color: isDark ? '#e2e8f0' : '#0f172a',
+                      color: 'var(--text)',
                       cursor: 'pointer',
                       fontSize: '0.85rem',
                     }}
@@ -423,7 +429,7 @@ export default function PrimaryNav() {
                     <ClockIcon size={15} />
                     <span>{t('nav.history')}</span>
                   </button>
-                  <hr style={{ margin: '0.25rem 0', border: 'none', borderTop: `1px solid ${isDark ? '#334155' : '#cbd5e1'}` }} />
+                  <hr style={{ margin: '0.25rem 0', border: 'none', borderTop: `1px solid ${'var(--border-strong)'}` }} />
                   <button
                     onClick={() => { logout(); setUserDropdownOpen(false); }}
                     style={{
@@ -435,7 +441,7 @@ export default function PrimaryNav() {
                       textAlign: 'left',
                       backgroundColor: 'transparent',
                       border: 'none',
-                      color: '#ef4444',
+                      color: 'var(--danger)',
                       cursor: 'pointer',
                       fontSize: '0.85rem',
                       fontWeight: 500,
@@ -458,13 +464,13 @@ function btnStyle(isDark, primary = false) {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    height: '38px',
+    height: '44px',
     padding: '0 0.85rem',
     boxSizing: 'border-box',
-    borderRadius: '0.4rem',
-    border: `1px solid ${primary ? (isDark ? '#38bdf8' : '#0ea5e9') : (isDark ? '#475569' : '#cbd5e1')}`,
-    backgroundColor: primary ? (isDark ? '#38bdf8' : '#0ea5e9') : (isDark ? '#1e293b' : '#ffffff'),
-    color: primary ? '#ffffff' : (isDark ? '#e2e8f0' : '#0f172a'),
+    borderRadius: 'var(--radius-sm)',
+    border: `1px solid ${primary ? ('var(--accent)') : ('var(--text-body)')}`,
+    backgroundColor: primary ? ('var(--accent)') : ('var(--surface)'),
+    color: primary ? 'var(--on-accent)' : ('var(--text)'),
     fontSize: '0.85rem',
     fontWeight: 600,
     whiteSpace: 'nowrap',

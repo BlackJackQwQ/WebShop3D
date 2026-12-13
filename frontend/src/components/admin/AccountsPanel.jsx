@@ -251,7 +251,7 @@ export default function AccountsPanel({
                   <span
                     className="account-avatar"
                     style={{
-                      backgroundColor: palette.isDark ? '#334155' : '#e2e8f0',
+                      backgroundColor: 'var(--border)',
                       color: palette.accent,
                       borderColor: palette.border,
                     }}
@@ -309,10 +309,10 @@ export default function AccountsPanel({
                   <span
                     className="account-status"
                     style={{
-                      color: active ? '#15803d' : '#b91c1c',
+                      color: active ? 'var(--success)' : 'var(--danger)',
                       backgroundColor: active
-                        ? palette.isDark ? '#064e3b' : '#dcfce7'
-                        : palette.isDark ? '#7f1d1d' : '#fee2e2',
+                        ? 'var(--success-soft)'
+                        : 'var(--danger-soft)',
                     }}
                   >
                     {active ? t('adminAccounts.active') : t('adminAccounts.inactive')}

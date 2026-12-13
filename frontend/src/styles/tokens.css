@@ -1,0 +1,196 @@
+/* ==========================================================================
+   WebShop3D design tokens
+   Single source of truth for colour, type, space, radius, shadow and motion.
+   Components consume these variables instead of hard-coded hex values so the
+   light and dark themes stay in sync.
+   ========================================================================== */
+
+:root {
+  /* ---- Font ---- */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ---- Type scale ---- */
+  --fs-2xs: 0.6875rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: clamp(1.9rem, 4vw, 2.6rem);
+  --fs-4xl: clamp(2.2rem, 5vw, 3.2rem);
+
+  /* ---- Spacing rhythm ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --section-y: clamp(2.75rem, 6vw, 5rem);
+  --container: 1200px;
+  --container-narrow: 1040px;
+  --gutter: clamp(1rem, 4vw, 2rem);
+
+  /* ---- Radii ---- */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* ---- Controls ---- */
+  --control-h: 44px;
+  --control-h-sm: 36px;
+  --control-pad-x: 1rem;
+  --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+
+  /* ---- Brand (sky-blue) ---- */
+  --accent: #0369a1;
+  --accent-hover: #075985;
+  --accent-strong: #0c4a6e;
+  --accent-soft: #e0f2fe;
+  --accent-soft-strong: #bae6fd;
+  --on-accent: #ffffff;
+  --sky: #0ea5e9;
+  --link: #0369a1;
+  --link-hover: #075985;
+
+  /* ---- Surfaces ---- */
+  --bg: #f4f8fc;
+  --bg-subtle: #eef4fa;
+  --surface: #ffffff;
+  --surface-2: #f3f8fc;
+  --surface-3: #e8f0f8;
+  --surface-inverse: #0f1c2e;
+  --nav-bg: rgba(255, 255, 255, 0.86);
+  --footer-bg: #eaf2f9;
+
+  /* ---- Text ---- */
+  --text: #102033;
+  --text-body: #34465c;
+  --text-muted: #5d7288;
+  --text-faint: #8496a9;
+  --text-inverse: #f2f7fd;
+
+  /* ---- Borders ---- */
+  --border: #dfe7f1;
+  --border-strong: #c6d3e2;
+  --border-subtle: #eaf0f7;
+
+  /* ---- Status ---- */
+  --success: #15803d;
+  --success-strong: #166534;
+  --success-soft: #dcfce7;
+  --success-border: #bbf7d0;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --warning-border: #fde68a;
+  --danger: #dc2626;
+  --danger-strong: #b91c1c;
+  --danger-soft: #fee2e2;
+  --danger-border: #fecaca;
+  --danger-solid: #dc2626;
+  --star: #f59e0b;
+  --focus: #0284c7;
+
+  /* ---- Effects ---- */
+  --shadow-xs: 0 1px 2px rgba(16, 32, 51, 0.06);
+  --shadow-sm: 0 2px 8px -2px rgba(16, 32, 51, 0.1), 0 1px 2px rgba(16, 32, 51, 0.06);
+  --shadow-md: 0 12px 28px -12px rgba(16, 32, 51, 0.22), 0 4px 10px -6px rgba(16, 32, 51, 0.12);
+  --shadow-lg: 0 24px 60px -24px rgba(16, 32, 51, 0.35), 0 8px 20px -12px rgba(16, 32, 51, 0.18);
+  --shadow-accent: 0 12px 26px -12px rgba(3, 105, 161, 0.55);
+  --overlay: rgba(8, 20, 36, 0.55);
+  --nav-shadow: 0 8px 24px -20px rgba(16, 32, 51, 0.45);
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 360ms;
+
+  color-scheme: light;
+}
+
+/* ==========================================================================
+   Dark theme
+   ========================================================================== */
+[data-theme='dark'] {
+  /* Brand: brighter sky used for text/icons; primary fills keep dark text */
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-strong: #0ea5e9;
+  --accent-soft: #0c2a3f;
+  --accent-soft-strong: #134e6b;
+  --on-accent: #08202e;
+  --sky: #38bdf8;
+  --link: #7dd3fc;
+  --link-hover: #bae6fd;
+
+  /* Surfaces */
+  --bg: #0a1320;
+  --bg-subtle: #0f1a2b;
+  --surface: #131f31;
+  --surface-2: #0e1928;
+  --surface-3: #1b2a40;
+  --surface-inverse: #eaf1fa;
+  --nav-bg: rgba(10, 19, 32, 0.86);
+  --footer-bg: #0c1726;
+
+  /* Text */
+  --text: #eaf1fa;
+  --text-body: #c3d0e0;
+  --text-muted: #91a3b9;
+  --text-faint: #6f8199;
+  --text-inverse: #102033;
+
+  /* Borders */
+  --border: #26364d;
+  --border-strong: #354964;
+  --border-subtle: #1e2c41;
+
+  /* Status */
+  --success: #4ade80;
+  --success-strong: #86efac;
+  --success-soft: #0d2e1e;
+  --success-border: #166534;
+  --warning: #fbbf24;
+  --warning-soft: #3a2a08;
+  --warning-border: #92400e;
+  --danger: #f87171;
+  --danger-strong: #fca5a5;
+  --danger-soft: #3a1517;
+  --danger-border: #7f1d1d;
+  --danger-solid: #ef4444;
+  --star: #fbbf24;
+  --focus: #38bdf8;
+
+  /* Effects */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 2px 10px -2px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 16px 34px -16px rgba(0, 0, 0, 0.7), 0 4px 12px -8px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 28px 70px -28px rgba(0, 0, 0, 0.85), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+  --shadow-accent: 0 12px 30px -12px rgba(56, 189, 248, 0.45);
+  --overlay: rgba(2, 6, 14, 0.68);
+  --nav-shadow: 0 10px 30px -22px rgba(0, 0, 0, 0.9);
+  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.28);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

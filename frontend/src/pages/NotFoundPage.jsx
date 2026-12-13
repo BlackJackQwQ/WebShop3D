@@ -8,9 +8,9 @@ export default function NotFoundPage() {
   const { t } = useLanguage();
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
 
   const quickLinks = [
     { to: '/catalog', label: t('common.catalog') },
@@ -23,12 +23,12 @@ export default function NotFoundPage() {
       <section
         className="notfound-card"
         style={{
-          backgroundColor: isDark ? '#1e293b' : '#ffffff',
+          backgroundColor: 'var(--surface)',
           border: `1px solid ${border}`,
           color: fg,
         }}
       >
-        <div style={{ fontSize: '3.5rem', fontWeight: 800, lineHeight: 1, color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+        <div style={{ fontSize: '3.5rem', fontWeight: 800, lineHeight: 1, color: 'var(--accent)' }}>
           404
         </div>
         <h1 style={{ margin: '0.75rem 0 0.35rem', fontSize: '1.5rem', letterSpacing: '-0.02em' }}>
@@ -42,7 +42,7 @@ export default function NotFoundPage() {
           <Link
             to="/"
             className="btn-primary"
-            style={{ background: isDark ? '#38bdf8' : '#0ea5e9', color: '#ffffff', textDecoration: 'none' }}
+            style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none' }}
           >
             {t('notFound.backHome')}
           </Link>

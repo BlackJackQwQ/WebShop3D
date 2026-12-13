@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Nav styles (split from the legacy index.css)
+   ========================================================================== */
+
+/* ================= RESPONSIVE NAV ================= */
+.nav-right {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .primary-nav {
+    flex-wrap: wrap !important;
+    padding: 0.75rem 1rem !important;
+  }
+
+  .nav-left {
+    order: 1;
+  }
+
+  .nav-right {
+    order: 2;
+    margin-left: auto;
+    gap: 0.5rem !important;
+  }
+
+  .nav-cart {
+    order: 3;
+  }
+
+  .nav-center {
+    order: 4;
+    flex-basis: 100%;
+    max-width: 100% !important;
+    margin: 0.5rem 0 0 !important;
+  }
+}
+
+@media (max-width: 640px) {
+
+  .hero-arrow,
+  .picker-arrow {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+    font-size: 0.85rem !important;
+  }
+
+  .hero-arrow:first-of-type,
+  .picker-arrow:first-of-type {
+    left: 0.5rem !important;
+  }
+
+  .hero-arrow:nth-of-type(2),
+  .picker-arrow:nth-of-type(2) {
+    right: 0.5rem !important;
+  }
+
+  .hero-dots button,
+  .picker-dots button {
+    padding: 0.3rem 0.5rem !important;
+    font-size: 0.7rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .secondary-nav a {
+    font-size: 0.75rem !important;
+    padding: 0.6rem 0.35rem !important;
+  }
+
+  .hero-slide {
+    padding: 2rem 1.25rem 3.25rem !important;
+  }
+
+  .hero-slide h1,
+  .hero-slide h2 {
+    font-size: 1.35rem !important;
+  }
+
+  .auth-card {
+    padding: 1.5rem !important;
+  }
+}

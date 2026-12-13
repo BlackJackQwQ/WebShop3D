@@ -18,10 +18,10 @@ export default function ProductCard({ product, rank }) {
   const [added, setAdded] = useState(false);
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const accent = 'var(--accent)';
 
   const discount = discountPercent(product);
   const badge = rank
@@ -44,14 +44,14 @@ export default function ProductCard({ product, rank }) {
     <article
       className="product-card"
       style={{
-        backgroundColor: isDark ? '#1e293b' : '#ffffff',
+        backgroundColor: 'var(--surface)',
         border: `1px solid ${border}`,
         color: fg,
       }}
     >
       <div
         className="product-card__media"
-        style={{ backgroundColor: isDark ? '#0f172a' : '#f8fafc' }}
+        style={{ backgroundColor: 'var(--bg)' }}
       >
         <Link to={to} onClick={saveView} aria-label={t('product.viewAria', { name: product.name })}>
           <img src={product.image} alt={product.name} loading="lazy" />
@@ -86,7 +86,7 @@ export default function ProductCard({ product, rank }) {
         </div>
 
         <span className="product-card__rating" style={{ color: muted, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-          <span style={{ color: '#f59e0b', display: 'inline-flex' }}><StarIcon size={12} /></span>
+          <span style={{ color: 'var(--star)', display: 'inline-flex' }}><StarIcon size={12} /></span>
           <span>{Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}</span>
         </span>
 
@@ -100,7 +100,7 @@ export default function ProductCard({ product, rank }) {
           aria-label={t('cart.addNamed', { name: product.name })}
           style={
             added
-              ? { borderColor: accent, backgroundColor: accent, color: '#ffffff' }
+              ? { borderColor: accent, backgroundColor: accent, color: 'var(--on-accent)' }
               : { borderColor: border, color: fg }
           }
         >

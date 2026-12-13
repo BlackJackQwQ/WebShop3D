@@ -14,11 +14,11 @@ export default function ValuePropsStrip() {
     { icon: <MessageSquareIcon />, title: t('valueProps.support.title'), text: t('valueProps.support.text') },
   ];
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const iconBg = isDark ? '#1e293b' : '#f1f5f9';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const iconBg = 'var(--accent-soft)';
+  const accent = 'var(--accent)';
 
   return (
     <section className="home-section" aria-label={t('valueProps.aria')}>

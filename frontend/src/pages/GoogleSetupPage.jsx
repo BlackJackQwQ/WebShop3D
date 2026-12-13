@@ -109,7 +109,7 @@ export default function GoogleSetupPage() {
         eyebrow={t('googleSetup.google')}
         footer={
           <div className="auth-footer-actions">
-            <Link to="/login" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+            <Link to="/login" className="auth-link" style={{ color: 'var(--accent)' }}>
               {t('googleSetup.backToLogin')}
             </Link>
           </div>
@@ -129,10 +129,10 @@ export default function GoogleSetupPage() {
         asideTitle={t('googleSetup.asideTitle')}
         footer={
           <div className="auth-footer-actions">
-            <Link to="/" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+            <Link to="/" className="auth-link" style={{ color: 'var(--accent)' }}>
               {t('googleSetup.goHome')}
             </Link>
-            <Link to="/profile#security" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+            <Link to="/profile#security" className="auth-link" style={{ color: 'var(--accent)' }}>
               {t('auth.openSecurity')}
             </Link>
           </div>

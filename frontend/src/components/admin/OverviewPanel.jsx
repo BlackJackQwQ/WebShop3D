@@ -4,17 +4,15 @@ import { useCategories } from '../../categories/CategoryContext';
 import { formatPrice } from '../../data/catalog';
 
 const STAT_TONES = {
-  accent: '#0ea5e9',
-  sale: '#22c55e',
-  spotlight: '#f59e0b',
-  rating: '#a855f7',
-  sold: '#6366f1',
+  accent: 'var(--accent)',
+  sale: 'var(--success)',
+  spotlight: 'var(--warning)',
+  rating: 'var(--star)',
+  sold: 'var(--link)',
 };
 
 function StatCard({ label, value, hint, icon, tone = 'accent', palette }) {
-  const color = palette.isDark
-    ? { ...STAT_TONES, accent: '#38bdf8' }[tone] || palette.accent
-    : STAT_TONES[tone] || palette.accent;
+  const color = STAT_TONES[tone] || palette.accent;
 
   return (
     <div
@@ -287,8 +285,8 @@ export default function OverviewPanel({
           <span
             className="workspace-role-chip"
             style={{
-              backgroundColor: palette.isDark ? '#334155' : '#e2e8f0',
-              color: palette.isDark ? '#94a3b8' : '#475569',
+              backgroundColor: 'var(--border)',
+              color: 'var(--text-body)',
             }}
           >
             {roleLabel(plan.role)}

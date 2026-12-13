@@ -97,8 +97,8 @@ export default function HeroBanner() {
         maxWidth: '1200px',
         margin: '1.25rem auto 0',
         minHeight: '360px',
-        border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
-        backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+        border: `1px solid ${'var(--border)'}`,
+        backgroundColor: 'var(--bg)',
       }}
     >
       <span className="sr-only" aria-live="polite">
@@ -192,8 +192,8 @@ export default function HeroBanner() {
                 marginTop: '1.25rem',
                 padding: '0.6rem 1.15rem',
                 borderRadius: '0.5rem',
-                backgroundColor: '#0ea5e9',
-                color: '#ffffff',
+                backgroundColor: 'var(--accent)',
+                color: 'var(--on-accent)',
                 fontSize: '0.9rem',
                 fontWeight: 600,
                 boxShadow: '0 8px 20px -6px rgba(14,165,233,0.65)',

@@ -43,13 +43,13 @@ export default function CatalogPage() {
   const priceRange = params.get('price') || 'all';
   const onlySale = params.get('sale') === '1';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const surface = isDark ? '#1e293b' : '#ffffff';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
-  const activeBg = isDark ? '#0c4a6e' : '#e0f2fe';
-  const activeFg = isDark ? '#7dd3fc' : '#0369a1';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const surface = 'var(--surface)';
+  const accent = 'var(--accent)';
+  const activeBg = 'var(--accent-soft)';
+  const activeFg = 'var(--link)';
 
   const counts = selectCategoryCounts(products, categories.map(item => item.name_en));
   const saleCount = countOnSale(products);
@@ -155,11 +155,11 @@ export default function CatalogPage() {
                 style={{
                   borderColor: onlySale ? accent : border,
                   backgroundColor: onlySale ? accent : 'transparent',
-                  color: onlySale ? '#ffffff' : fg,
+                  color: onlySale ? 'var(--on-accent)' : fg,
                 }}
               >
                 <span>{t('catalog.onSale')}</span>
-                <span className="catalog-chip__count" style={{ color: onlySale ? '#ffffff' : muted }}>
+                <span className="catalog-chip__count" style={{ color: onlySale ? 'var(--on-accent)' : muted }}>
                   {saleCount}
                 </span>
               </button>
@@ -168,7 +168,7 @@ export default function CatalogPage() {
 
           {/* Row 2: Search + Price + Sort + Result count */}
           <div className="catalog-controls" style={{ borderTopColor: border }}>
-            <div className="catalog-search-wrap" style={{ borderColor: border, backgroundColor: isDark ? '#0f172a' : '#f8fafc' }}>
+            <div className="catalog-search-wrap" style={{ borderColor: border, backgroundColor: 'var(--bg)' }}>
               <span style={{ color: muted, display: 'inline-flex' }}><SearchIcon size={15} /></span>
               <input
                 type="search"

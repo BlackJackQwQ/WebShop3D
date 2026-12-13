@@ -783,8 +783,8 @@ export default function ProductsPanel({
                           <span
                             className="admin-badge"
                             style={{
-                              color: '#b45309',
-                              backgroundColor: palette.isDark ? '#422006' : '#fef3c7',
+                              color: 'var(--warning)',
+                              backgroundColor: 'var(--warning-soft)',
                             }}
                           >
                             ★ {t('adminProducts.featuredTag')}
@@ -794,8 +794,8 @@ export default function ProductsPanel({
                           <span
                             className="admin-badge"
                             style={{
-                              color: '#15803d',
-                              backgroundColor: palette.isDark ? '#064e3b' : '#dcfce7',
+                              color: 'var(--success)',
+                              backgroundColor: 'var(--success-soft)',
                             }}
                           >
                             {t('adminProducts.saleTag', { percent: discount })}

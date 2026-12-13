@@ -19,11 +19,11 @@ export default function CartPage() {
   const shipping = shippingFeeFor(subtotal);
   const total = orderTotal(subtotal);
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const surface = isDark ? '#1e293b' : '#ffffff';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const surface = 'var(--surface)';
+  const accent = 'var(--accent)';
 
   return (
     <PageShell
@@ -43,7 +43,7 @@ export default function CartPage() {
         <div className="cart-empty panel" style={{ backgroundColor: surface, borderColor: border, color: muted }}>
           <p className="cart-empty__title" style={{ color: fg }}>{t('cart.empty')}</p>
           <p>{t('cart.emptyHint')}</p>
-          <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+          <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
             {t('cart.browse')}
           </Link>
         </div>
@@ -52,7 +52,7 @@ export default function CartPage() {
           <ul className="cart-page__list panel" style={{ backgroundColor: surface, borderColor: border }}>
             {items.map(item => (
               <li key={item.id} className="cart-row" style={{ borderColor: border }}>
-                <Link to={`/product/${item.id}`} className="cart-row__media" style={{ backgroundColor: isDark ? '#0f172a' : '#f8fafc' }}>
+                <Link to={`/product/${item.id}`} className="cart-row__media" style={{ backgroundColor: 'var(--bg)' }}>
                   <img src={item.image} alt="" loading="lazy" />
                 </Link>
 
@@ -120,7 +120,7 @@ export default function CartPage() {
               <strong style={{ color: fg }}>{formatPrice(total, language)}</strong>
             </div>
 
-            <Link to="/checkout" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+            <Link to="/checkout" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
               {t('cart.checkout')}
             </Link>
             <p className="cart-note" style={{ color: muted }}>{t('cart.checkoutNote')}</p>

@@ -50,7 +50,7 @@ export default function AuthField({
           marginBottom: '0.35rem',
           fontSize: '0.85rem',
           fontWeight: 600,
-          color: isDark ? '#cbd5e1' : '#334155',
+          color: 'var(--text-body)',
         }}
       >
         {label}
@@ -83,9 +83,9 @@ export default function AuthField({
             padding: '0.7rem 1rem',
             paddingRight: isPassword ? '2.75rem' : '1rem',
             borderRadius: '0.5rem',
-            border: `1px solid ${error ? '#ef4444' : isDark ? '#334155' : '#cbd5e1'}`,
-            backgroundColor: isDark ? '#0f172a' : '#f8fafc',
-            color: isDark ? '#e2e8f0' : '#0f172a',
+            border: `1px solid ${error ? 'var(--danger)' : 'var(--border-strong)'}`,
+            backgroundColor: 'var(--bg)',
+            color: 'var(--text)',
             fontSize: '0.95rem',
             fontFamily: 'inherit',
             boxSizing: 'border-box',
@@ -114,7 +114,7 @@ export default function AuthField({
               border: 'none',
               borderRadius: '0.375rem',
               background: 'transparent',
-              color: isDark ? '#94a3b8' : '#64748b',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
             }}
           >

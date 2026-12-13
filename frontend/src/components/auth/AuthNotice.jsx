@@ -2,22 +2,22 @@ import { useTheme } from '../../theme/ThemeContext';
 
 const PALETTES = {
   info: {
-    border: '#3b82f6',
+    border: 'var(--link)',
     background: 'rgba(59, 130, 246, 0.12)',
-    light: '#1d4ed8',
-    dark: '#bfdbfe',
+    light: 'var(--link)',
+    dark: 'var(--link)',
   },
   success: {
-    border: '#22c55e',
+    border: 'var(--success)',
     background: 'rgba(34, 197, 94, 0.12)',
-    light: '#15803d',
-    dark: '#bbf7d0',
+    light: 'var(--success)',
+    dark: 'var(--success)',
   },
   error: {
-    border: '#ef4444',
+    border: 'var(--danger)',
     background: 'rgba(239, 68, 68, 0.12)',
-    light: '#b91c1c',
-    dark: '#fecaca',
+    light: 'var(--danger)',
+    dark: 'var(--danger-border)',
   },
 };
 

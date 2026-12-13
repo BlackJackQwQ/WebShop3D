@@ -10,9 +10,9 @@ export default function DataNotice({ onRetry }) {
   const { t } = useLanguage();
   const isDark = theme === 'dark';
 
-  const border = isDark ? '#7f1d1d' : '#fecaca';
-  const background = isDark ? '#450a0a' : '#fef2f2';
-  const color = isDark ? '#fecaca' : '#991b1b';
+  const border = 'var(--danger-border)';
+  const background = 'var(--danger-soft)';
+  const color = 'var(--danger)';
 
   return (
     <div

@@ -10,11 +10,11 @@ export default function SecondaryNav() {
   const { pathname, search } = useLocation();
 
   const isDark = theme === 'dark';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const bg = isDark ? '#0f172a' : '#f1f5f9';
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const border = 'var(--border)';
+  const bg = 'var(--surface-2)';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const accent = 'var(--accent)';
 
   const params = new URLSearchParams(search);
   const currentSort = params.get('sort');

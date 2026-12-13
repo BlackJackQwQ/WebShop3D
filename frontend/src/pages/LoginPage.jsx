@@ -88,7 +88,7 @@ export default function LoginPage() {
       footer={
         <p className="auth-footer-text">
           {t('auth.dontHaveAccount')}{' '}
-          <Link to="/signup" state={{ from: location.state?.from }} className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+          <Link to="/signup" state={{ from: location.state?.from }} className="auth-link" style={{ color: 'var(--accent)' }}>
             {t('common.signUp')}
           </Link>
         </p>
@@ -135,12 +135,12 @@ export default function LoginPage() {
               type="checkbox"
               checked={remember}
               onChange={e => setRemember(e.target.checked)}
-              style={{ width: '1rem', height: '1rem', accentColor: '#6366f1', cursor: 'pointer' }}
+              style={{ width: '1rem', height: '1rem', accentColor: 'var(--accent)', cursor: 'pointer' }}
             />
             {t('auth.rememberMe')}
           </label>
 
-          <Link to="/forgot-password" className="auth-link" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+          <Link to="/forgot-password" className="auth-link" style={{ color: 'var(--accent)' }}>
             {t('auth.forgotPassword')}
           </Link>
         </div>

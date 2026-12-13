@@ -31,8 +31,8 @@ export default function App() {
     <QuickViewProvider>
       <div style={{
         minHeight: '100vh',
-        backgroundColor: isDark ? '#0f172a' : '#f8fafc',
-        color: isDark ? '#e2e8f0' : '#0f172a',
+        backgroundColor: 'var(--bg)',
+        color: 'var(--text)',
         transition: 'background-color 0.3s, color 0.3s',
       }}>
         {!isFocusedAuthRoute && <PrimaryNav />}

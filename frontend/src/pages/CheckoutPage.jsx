@@ -39,11 +39,11 @@ export default function CheckoutPage() {
 
   useDocumentTitle(t('checkout.title'));
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const surface = isDark ? '#1e293b' : '#ffffff';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const surface = 'var(--surface)';
+  const accent = 'var(--accent)';
 
   const shell = (children) => (
     <PageShell
@@ -70,7 +70,7 @@ export default function CheckoutPage() {
         <p className="cart-empty__title" style={{ color: fg }}>{t('checkout.signInTitle')}</p>
         <p>{t('checkout.signInText')}</p>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Link to="/login" state={{ from: '/checkout' }} className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+          <Link to="/login" state={{ from: '/checkout' }} className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
             {t('checkout.signIn')}
           </Link>
           <Link to="/signup" state={{ from: '/checkout' }} className="btn-secondary" style={{ borderColor: border, color: fg }}>
@@ -86,7 +86,7 @@ export default function CheckoutPage() {
       <div className="cart-empty panel" style={{ backgroundColor: surface, borderColor: border, color: muted }}>
         <p className="cart-empty__title" style={{ color: fg }}>{t('checkout.emptyTitle')}</p>
         <p>{t('checkout.emptyText')}</p>
-        <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+        <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
           {t('checkout.browse')}
         </Link>
       </div>
@@ -119,12 +119,12 @@ function CheckoutForm({ user }) {
   const [notice, setNotice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const surface = isDark ? '#1e293b' : '#ffffff';
-  const inset = isDark ? '#0f172a' : '#f8fafc';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const surface = 'var(--surface)';
+  const inset = 'var(--bg)';
+  const accent = 'var(--accent)';
 
   const shipping = shippingFeeFor(subtotal);
   const total = orderTotal(subtotal);
@@ -339,7 +339,7 @@ function CheckoutForm({ user }) {
           type="submit"
           className="btn-primary"
           disabled={submitting}
-          style={{ backgroundColor: accent, color: '#ffffff' }}
+          style={{ backgroundColor: accent, color: 'var(--on-accent)' }}
         >
           {submitting ? t('checkout.placing') : t('checkout.placeOrder')}
         </button>

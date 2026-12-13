@@ -55,11 +55,11 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const panelBg = isDark ? '#1e293b' : '#ffffff';
-  const insetBg = isDark ? '#0f172a' : '#f8fafc';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const panelBg = 'var(--surface)';
+  const insetBg = 'var(--bg)';
 
   const [pwd, setPwd] = useState({ current: '', new: '', confirm: '', submitting: false });
   const [pwdErrors, setPwdErrors] = useState({});
@@ -193,8 +193,8 @@ export default function ProfilePage() {
             width: '84px',
             height: '84px',
             borderRadius: '50%',
-            background: '#6366f1',
-            color: '#fff',
+            background: 'var(--accent)',
+            color: 'var(--on-accent)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -216,8 +216,8 @@ export default function ProfilePage() {
             style={{
               padding: '0.2rem 0.6rem',
               borderRadius: '9999px',
-              background: isDark ? '#334155' : '#e2e8f0',
-              color: isDark ? '#94a3b8' : '#475569',
+              background: 'var(--border)',
+              color: 'var(--text-body)',
               fontWeight: 600,
               fontSize: '0.75rem',
               textTransform: 'capitalize',
@@ -290,7 +290,7 @@ export default function ProfilePage() {
       {CONNECTED.map(item => (
         <div key={item.nameKey} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
           <span style={{ fontSize: '0.85rem', fontWeight: 500, color: fg }}>{t(item.nameKey)}</span>
-          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: item.linked ? (isDark ? '#6ee7b7' : '#15803d') : muted }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: item.linked ? ('var(--success)') : muted }}>
             {item.linked ? t('profile.linked') : t('profile.notLinked')}
           </span>
         </div>
@@ -316,14 +316,14 @@ export default function ProfilePage() {
                 fontSize: '0.75rem',
                 padding: '0.15rem 0.45rem',
                 borderRadius: '9999px',
-                background: order.statusKey === 'profile.delivered' ? (isDark ? '#064e3b' : '#dcfce7') : (isDark ? '#334155' : '#e2e8f0'),
-                color: order.statusKey === 'profile.delivered' ? (isDark ? '#6ee7b7' : '#15803d') : (isDark ? '#94a3b8' : '#475569'),
+                background: order.statusKey === 'profile.delivered' ? ('var(--success-soft)') : ('var(--border)'),
+                color: order.statusKey === 'profile.delivered' ? ('var(--success)') : ('var(--text-body)'),
                 fontWeight: 600,
               }}
             >
               {t(order.statusKey)}
             </span>
-            <span style={{ fontWeight: 700, fontSize: '0.85rem', color: '#0ea5e9' }}>{order.p}</span>
+            <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--accent)' }}>{order.p}</span>
           </div>
         </div>
       ))}
@@ -370,8 +370,8 @@ export default function ProfilePage() {
                 display: 'inline-block',
                 padding: '0.15rem 0.5rem',
                 borderRadius: '9999px',
-                background: isDark ? '#334155' : '#e2e8f0',
-                color: isDark ? '#94a3b8' : '#475569',
+                background: 'var(--border)',
+                color: 'var(--text-body)',
                 fontWeight: 600,
                 fontSize: '0.72rem',
                 textTransform: 'capitalize',
@@ -490,9 +490,9 @@ export default function ProfilePage() {
         style={{
           padding: '0.65rem 1.5rem',
           borderRadius: '0.5rem',
-          border: '1px solid #ef4444',
+          border: '1px solid var(--danger)',
           background: 'transparent',
-          color: '#ef4444',
+          color: 'var(--danger)',
           fontWeight: 700,
           cursor: 'pointer',
           fontSize: '0.9rem',

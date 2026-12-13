@@ -10,10 +10,10 @@ export default function NewsletterCta() {
   const { t } = useLanguage();
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const accent = 'var(--accent)';
 
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle');
@@ -46,16 +46,16 @@ export default function NewsletterCta() {
   };
 
   const messageColor = status === 'error'
-    ? '#ef4444'
+    ? 'var(--danger)'
     : status === 'success'
-      ? (isDark ? '#bbf7d0' : '#15803d')
+      ? ('var(--success)')
       : muted;
 
   return (
     <section className="home-section" aria-label={t('newsletter.aria')}>
       <div
         className="newsletter"
-        style={{ borderColor: border, backgroundColor: isDark ? '#1e293b' : '#ffffff' }}
+        style={{ borderColor: border, backgroundColor: 'var(--surface)' }}
       >
         <div className="newsletter__text">
           <h2 style={{ color: fg }}>{t('newsletter.title')}</h2>
@@ -81,11 +81,11 @@ export default function NewsletterCta() {
               placeholder={t('newsletter.placeholder')}
               style={{
                 borderColor: border,
-                backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+                backgroundColor: 'var(--bg)',
                 color: fg,
               }}
             />
-            <button type="submit" className="btn-primary" disabled={status === 'loading'} style={{ backgroundColor: accent, color: '#ffffff' }}>
+            <button type="submit" className="btn-primary" disabled={status === 'loading'} style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
               {status === 'loading' ? t('newsletter.sending') : t('newsletter.subscribe')}
             </button>
           </div>

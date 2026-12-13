@@ -21,11 +21,11 @@ export default function CategoryGrid({ products, loading = false }) {
   const { categories, label } = useCategories();
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
-  const accentSoft = isDark ? '#0c4a6e' : '#e0f2fe';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const accent = 'var(--accent)';
+  const accentSoft = 'var(--accent-soft)';
 
   const counts = selectCategoryCounts(products, categories.map(category => category.name_en));
 
@@ -44,7 +44,7 @@ export default function CategoryGrid({ products, loading = false }) {
             key={category.slug}
             className="category-card"
             to={`/catalog?category=${encodeURIComponent(category.slug)}`}
-            style={{ borderColor: border, backgroundColor: isDark ? '#1e293b' : '#ffffff', color: fg }}
+            style={{ borderColor: border, backgroundColor: 'var(--surface)', color: fg }}
           >
             <span className="category-card__mark" aria-hidden="true" style={{ backgroundColor: accentSoft, color: accent }}>
               {CATEGORY_ICONS[category.name_en] || <CubeIcon />}

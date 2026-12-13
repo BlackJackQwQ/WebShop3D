@@ -56,17 +56,17 @@ export default function ProductDisplay({
     display: 'flex',
     flexDirection: 'column',
     padding: '0.75rem',
-    backgroundColor: isDark ? '#1e293b' : '#ffffff',
-    border: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
+    backgroundColor: 'var(--surface)',
+    border: `1px solid ${'var(--border)'}`,
     borderRadius: '0.5rem',
   };
 
   const chipStyle = (active) => ({
     padding: '0.4rem 0.75rem',
     borderRadius: '0.5rem',
-    border: `1px solid ${active ? (isDark ? '#38bdf8' : '#0ea5e9') : (isDark ? '#334155' : '#cbd5e1')}`,
-    backgroundColor: active ? (isDark ? '#0c4a6e' : '#e0f2fe') : (isDark ? '#0f172a' : '#f1f5f9'),
-    color: isDark ? '#e2e8f0' : '#0f172a',
+    border: `1px solid ${active ? ('var(--accent)') : ('var(--border-strong)')}`,
+    backgroundColor: active ? ('var(--accent-soft)') : ('var(--surface-2)'),
+    color: 'var(--text)',
     cursor: 'pointer',
     font: 'inherit',
     fontSize: '0.85rem',
@@ -82,10 +82,10 @@ export default function ProductDisplay({
       {(showTitle || showFilters) && (
         <div className="product-head">
           {showTitle && (
-            <h2 style={{ margin: 0, color: isDark ? '#e2e8f0' : '#0f172a' }}>{title}</h2>
+            <h2 style={{ margin: 0, color: 'var(--text)' }}>{title}</h2>
           )}
           {showFilters && (
-            <p style={{ margin: 0, fontSize: '0.8rem', color: isDark ? '#64748b' : '#94a3b8' }}>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               {filtered.length} {filtered.length === 1 ? 'product' : 'products'}
             </p>
           )}
@@ -109,7 +109,7 @@ export default function ProductDisplay({
       )}
 
       {visible.length === 0 ? (
-        <div className="product-empty" style={{ borderColor: isDark ? '#334155' : '#e2e8f0', color: isDark ? '#94a3b8' : '#64748b' }}>
+        <div className="product-empty" style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}>
           No products found in this category.
         </div>
       ) : (
@@ -117,9 +117,9 @@ export default function ProductDisplay({
           {visible.map(p => (
             <div key={p.id} style={itemStyle}>
               <img src={p.img} alt={p.name} style={{ width: '100%', height: '100px', objectFit: 'contain', borderRadius: '0.25rem' }} />
-              <span style={{ fontWeight: 600, marginTop: '0.5rem', color: isDark ? '#e2e8f0' : '#0f172a' }}>{p.name}</span>
-              <span style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.85rem' }}>{p.price}</span>
-              <span style={{ color: isDark ? '#64748b' : '#94a3b8', fontSize: '0.75rem' }}>{p.category}</span>
+              <span style={{ fontWeight: 600, marginTop: '0.5rem', color: 'var(--text)' }}>{p.name}</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{p.price}</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{p.category}</span>
             </div>
           ))}
         </div>

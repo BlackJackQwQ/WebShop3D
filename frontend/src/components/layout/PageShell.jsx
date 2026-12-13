@@ -12,8 +12,8 @@ export default function PageShell({
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
   const hasHeader = Boolean(eyebrow || title || subtitle || actions);
 
   return (
@@ -22,7 +22,7 @@ export default function PageShell({
         <header className="page-head">
           <div className="page-head-text">
             {eyebrow && (
-              <span className="page-eyebrow" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+              <span className="page-eyebrow" style={{ color: 'var(--accent)' }}>
                 {eyebrow}
               </span>
             )}

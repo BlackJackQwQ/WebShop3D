@@ -14,8 +14,8 @@ export default function SectionState({ variant = 'loading', count = 6, message, 
             key={index}
             className="product-skeleton"
             style={{
-              borderColor: isDark ? '#334155' : '#e2e8f0',
-              backgroundColor: isDark ? '#1e293b' : '#ffffff',
+              borderColor: 'var(--border)',
+              backgroundColor: 'var(--surface)',
             }}
           />
         ))}
@@ -29,8 +29,8 @@ export default function SectionState({ variant = 'loading', count = 6, message, 
     <div
       className="product-empty"
       style={{
-        borderColor: isError ? (isDark ? '#7f1d1d' : '#fecaca') : (isDark ? '#334155' : '#e2e8f0'),
-        color: isError ? (isDark ? '#fecaca' : '#991b1b') : (isDark ? '#94a3b8' : '#64748b'),
+        borderColor: isError ? ('var(--danger-border)') : ('var(--border)'),
+        color: isError ? ('var(--danger)') : ('var(--text-muted)'),
       }}
     >
       <p style={{ margin: 0 }}>{message || t('sectionState.nothingHere')}</p>

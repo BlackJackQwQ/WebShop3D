@@ -32,11 +32,11 @@ export default function ProductPage() {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const surface = isDark ? '#1e293b' : '#ffffff';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
+  const surface = 'var(--surface)';
+  const accent = 'var(--accent)';
 
   useDocumentTitle(
     state.product
@@ -120,7 +120,7 @@ export default function ProductPage() {
         title={t('productDetail.notFound')}
         subtitle={t('productDetail.notFoundText')}
       >
-        <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+        <Link to="/catalog" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
           {t('productDetail.back')}
         </Link>
       </PageShell>
@@ -178,7 +178,7 @@ export default function ProductPage() {
       </nav>
 
       <div className="product-detail">
-        <div className="product-detail__media" style={{ backgroundColor: isDark ? '#0f172a' : '#f8fafc', borderColor: border }}>
+        <div className="product-detail__media" style={{ backgroundColor: 'var(--bg)', borderColor: border }}>
           <img src={product.image} alt={product.name} />
           {discount > 0 && (
             <span className="product-detail__badge" style={{ backgroundColor: accent }}>-{discount}%</span>
@@ -187,7 +187,7 @@ export default function ProductPage() {
 
         <div className="product-detail__info">
           <span className="quickview__rating" style={{ color: muted, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-            <span style={{ color: '#f59e0b', display: 'inline-flex' }}><StarIcon size={14} /></span>
+            <span style={{ color: 'var(--star)', display: 'inline-flex' }}><StarIcon size={14} /></span>
             <span>{Number(product.rating || 0).toFixed(1)} · {product.reviewCount || 0} {t('product.reviews')}</span>
           </span>
 
@@ -196,7 +196,7 @@ export default function ProductPage() {
             {discount > 0 && (
               <s style={{ color: muted }}>{formatPrice(product.compareAtPrice, language)}</s>
             )}
-            <span className="product-detail__stock" style={{ color: isDark ? '#86efac' : '#15803d' }}>
+            <span className="product-detail__stock" style={{ color: 'var(--success)' }}>
               {t('productDetail.inStock')}
             </span>
           </div>
@@ -245,7 +245,7 @@ export default function ProductPage() {
                 add(product, quantity);
                 setAdded(true);
               }}
-              style={{ backgroundColor: accent, color: '#ffffff' }}
+              style={{ backgroundColor: accent, color: 'var(--on-accent)' }}
             >
               {added ? t('cart.added') : t('cart.add')}
             </button>

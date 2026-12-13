@@ -40,12 +40,12 @@ export default function AdminPage() {
 
   const palette = {
     isDark,
-    fg: isDark ? '#e2e8f0' : '#0f172a',
-    muted: isDark ? '#94a3b8' : '#64748b',
-    border: isDark ? '#334155' : '#e2e8f0',
-    panelBg: isDark ? '#1e293b' : '#ffffff',
-    insetBg: isDark ? '#0f172a' : '#f8fafc',
-    accent: isDark ? '#38bdf8' : '#0ea5e9',
+    fg: 'var(--text)',
+    muted: 'var(--text-muted)',
+    border: 'var(--border)',
+    panelBg: 'var(--surface)',
+    insetBg: 'var(--bg)',
+    accent: 'var(--accent)',
   };
 
   const activeSection = plan?.sections.some(section => section.id === active)
@@ -162,7 +162,7 @@ export default function AdminPage() {
           <Link
             to="/login"
             className="btn-primary"
-            style={{ background: palette.accent, color: '#ffffff' }}
+            style={{ background: palette.accent, color: 'var(--on-accent)' }}
           >
             {t('workspace.logIn')}
           </Link>
@@ -222,7 +222,7 @@ export default function AdminPage() {
           </button>
           <span
             className="workspace-role-chip"
-            style={{ backgroundColor: palette.isDark ? '#334155' : '#e2e8f0', color: palette.muted }}
+            style={{ backgroundColor: 'var(--border)', color: palette.muted }}
           >
             {roleLabel(plan.role)}
           </span>
@@ -235,20 +235,12 @@ export default function AdminPage() {
           style={{
             backgroundColor:
               notice.type === 'success'
-                ? palette.isDark
-                  ? '#064e3b'
-                  : '#dcfce7'
-                : palette.isDark
-                  ? '#7f1d1d'
-                  : '#fee2e2',
+                ? 'var(--success-soft)'
+                : 'var(--danger-soft)',
             color:
               notice.type === 'success'
-                ? palette.isDark
-                  ? '#6ee7b7'
-                  : '#15803d'
-                : palette.isDark
-                  ? '#f87171'
-                  : '#b91c1c',
+                ? 'var(--success)'
+                : 'var(--danger)',
           }}
         >
           {notice.text}

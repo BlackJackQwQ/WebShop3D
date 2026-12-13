@@ -7,19 +7,17 @@ export default function PromoBanner() {
   const { t } = useLanguage();
   const isDark = theme === 'dark';
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const accent = isDark ? '#38bdf8' : '#0ea5e9';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const accent = 'var(--accent)';
 
   return (
     <section className="home-section" aria-label={t('promo.aria')}>
       <div
         className="promo-banner"
         style={{
-          borderColor: isDark ? '#334155' : '#e2e8f0',
-          background: isDark
-            ? 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)'
-            : 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+          borderColor: 'var(--border)',
+          background: 'linear-gradient(135deg, var(--surface) 0%, var(--bg-subtle) 100%)',
         }}
       >
         <div className="promo-banner__text">
@@ -27,10 +25,10 @@ export default function PromoBanner() {
           <h2 style={{ color: fg }}>{t('promo.title')}</h2>
           <p style={{ color: muted }}>{t('promo.text')}</p>
           <div className="promo-banner__actions">
-            <Link to="/catalog?category=filament" className="btn-primary" style={{ backgroundColor: accent, color: '#ffffff' }}>
+            <Link to="/catalog?category=filament" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
               {t('promo.browseKeyboards')}
             </Link>
-            <Link to="/catalog" className="btn-secondary" style={{ borderColor: isDark ? '#475569' : '#cbd5e1', color: fg }}>
+            <Link to="/catalog" className="btn-secondary" style={{ borderColor: 'var(--border-strong)', color: fg }}>
               {t('promo.shopAll')}
             </Link>
           </div>

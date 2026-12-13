@@ -52,9 +52,9 @@ export default function ContentPicker() {
     borderRadius: '1rem',
     minHeight: '140px',
     border: '1px solid',
-    borderColor: isDark ? '#334155' : '#e2e8f0',
-    background: isDark ? 'linear-gradient(145deg, #1e293b 0%, #0f172a 100%)' : 'linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%)',
-    color: isDark ? '#e2e8f0' : '#0f172a',
+    borderColor: 'var(--border)',
+    background: 'linear-gradient(145deg, var(--surface) 0%, var(--surface-2) 100%)'',
+    color: 'var(--text)',
     textAlign: 'center',
     transition: 'transform 0.2s, box-shadow 0.2s, border-color 0.2s',
     boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
@@ -71,7 +71,7 @@ export default function ContentPicker() {
     borderRadius: '50%',
     border: '1px solid rgba(255,255,255,0.15)',
     background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)',
-    color: isDark ? '#e2e8f0' : '#334155',
+    color: 'var(--text-body)',
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
@@ -92,10 +92,10 @@ export default function ContentPicker() {
       onMouseLeave={() => setIsHovered(false)}
     >
       <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-        <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#0f172a', letterSpacing: '-0.02em' }}>
+        <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em' }}>
           Catalog Pick
         </h2>
-        <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem', color: isDark ? '#94a3b8' : '#64748b' }}>
+        <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
           Browse templates and catalog sections
         </p>
       </div>
@@ -122,16 +122,16 @@ export default function ContentPicker() {
               <div style={{
                 width: '3.5rem', height: '3.5rem',
                 borderRadius: '0.75rem',
-                background: isDark ? 'linear-gradient(135deg, #3b82f6, #8b5cf6)' : 'linear-gradient(135deg, #6366f1, #a855f7)',
+                background: 'linear-gradient(135deg, var(--accent), var(--accent-strong))',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '1.25rem', fontWeight: 700, color: '#fff',
+                fontSize: '1.25rem', fontWeight: 700, color: 'var(--on-accent)',
                 boxShadow: '0 4px 12px rgba(99,102,241,0.35)',
                 marginBottom: '0.25rem',
               }}>
                 {String(i + 1)}
               </div>
-              <span style={{ fontWeight: 600, fontSize: '0.95rem', color: isDark ? '#f1f5f9' : '#0f172a', lineHeight: 1.3 }}>{item.name}</span>
-              <span style={{ fontSize: '0.75rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 500 }}>{item.label}</span>
+              <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text)', lineHeight: 1.3 }}>{item.name}</span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>{item.label}</span>
             </button>
           ))}
         </div>
@@ -157,7 +157,7 @@ export default function ContentPicker() {
               height: '0.65rem',
               borderRadius: '50%',
               border: 'none',
-              background: i === currentSlide ? (isDark ? '#3b82f6' : '#6366f1') : (isDark ? '#334155' : '#e2e8f0'),
+              background: i === currentSlide ? ('var(--accent)') : ('var(--border)'),
               cursor: 'pointer',
               transition: 'background 0.2s',
             }}

@@ -24,9 +24,9 @@ export default function AuthShell({
     t('auth.asidePoint3'),
   ];
 
-  const fg = isDark ? '#e2e8f0' : '#0f172a';
-  const muted = isDark ? '#94a3b8' : '#64748b';
-  const border = isDark ? '#334155' : '#e2e8f0';
+  const fg = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const border = 'var(--border)';
 
   return (
     <main className="auth-page">
@@ -67,7 +67,7 @@ export default function AuthShell({
         <aside
           className="auth-aside"
           style={{
-            backgroundColor: isDark ? '#1e293b' : '#ffffff',
+            backgroundColor: 'var(--surface)',
             border: `1px solid ${border}`,
             color: fg,
           }}
@@ -85,7 +85,7 @@ export default function AuthShell({
                       width: '0.45rem',
                       height: '0.45rem',
                       borderRadius: '9999px',
-                      backgroundColor: isDark ? '#38bdf8' : '#0ea5e9',
+                      backgroundColor: 'var(--accent)',
                       flexShrink: 0,
                       marginTop: '0.4rem',
                     }}
@@ -104,14 +104,14 @@ export default function AuthShell({
         <section
           className="auth-card"
           style={{
-            backgroundColor: isDark ? '#1e293b' : '#ffffff',
+            backgroundColor: 'var(--surface)',
             border: `1px solid ${border}`,
             color: fg,
             fontFamily: 'inherit',
           }}
         >
           <header className="auth-head">
-            <span className="auth-eyebrow" style={{ color: isDark ? '#38bdf8' : '#0ea5e9' }}>
+            <span className="auth-eyebrow" style={{ color: 'var(--accent)' }}>
               {eyebrow || t('auth.account')}
             </span>
             <h1 style={{ margin: 0, fontSize: '1.6rem', letterSpacing: '-0.02em' }}>{title}</h1>
