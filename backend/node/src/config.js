@@ -46,6 +46,15 @@ export const config = {
     clientId: process.env.GOOGLE_CLIENT_ID || '',
   },
 
+  // Transactional email via Resend. Without RESEND_API_KEY the mailer runs in
+  // dev mode (logs instead of sending) so local verification flows still work.
+  email: {
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    mailFrom: process.env.MAIL_FROM || 'WebShop3D <onboarding@resend.dev>',
+    appUrl: process.env.APP_URL || 'https://webshop3d.io.vn',
+  },
+  isProduction: process.env.NODE_ENV === 'production',
+
   // Application-level throttling. Counters live in this Node process; Nginx or
   // fail2ban can add a network-level layer later. All limits are overridable so
   // staging/CI can be looser without touching code.

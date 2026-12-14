@@ -100,6 +100,14 @@ export function shippingVoucherAmount(voucher, subtotal, shippingFee) {
   return roundMoney(voucher.kind === 'free' || !(value > 0) ? shippingFee : Math.min(value, shippingFee));
 }
 
+/** Loyalty credits earned: 5 per $1 paid merchandise. Mirrors backend credits.js. */
+export const CREDITS_PER_DOLLAR = 5;
+export function earnCreditsFor(paidMerchandise) {
+  const amount = Number(paidMerchandise || 0);
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  return Math.floor(amount * CREDITS_PER_DOLLAR);
+}
+
 /** Full local breakdown mirroring the server order of operations. */
 export function priceBreakdown(items, rules = [], { discountVoucher = null, shippingVoucher = null } = {}) {
   const lines = toLines(items);

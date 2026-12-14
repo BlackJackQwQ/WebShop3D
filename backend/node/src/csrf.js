@@ -61,6 +61,13 @@ export function csrfMiddleware(req, res, next) {
     return;
   }
 
+  // Payment confirmation webhooks are server-to-server calls authenticated
+  // by their own shared secret header, not browser CSRF tokens.
+  if (req.url.startsWith('/payment-webhooks/')) {
+    next();
+    return;
+  }
+
   const origin = req.headers.origin || '';
   const refererOrigin = originOf(req.headers.referer);
   const requestOrigin = origin || refererOrigin;

@@ -1,5 +1,5 @@
 import express from 'express';
-import { voucherRepo, discountRepo, productRepo } from '../models/index.js';
+import { voucherRepo, discountRepo, productRepo, notificationRepo } from '../models/index.js';
 import { requireAdmin } from '../auth.js';
 import { publish } from '../events.js';
 import { computeAutoDiscount } from '../discount.js';
@@ -268,6 +268,12 @@ export function vouchersRouter() {
     const mapped = mine.find((row) => Number(row.id) === Number(claimRow.id));
     const claim = mapped ? mapClaim(mapped, req.accountId) : { id: Number(claimRow.id), voucher_id: voucher.id, voucher: mapVoucher(voucher) };
     publish(`user:${req.accountId}`, 'voucher.claimed', { claimId: claim.id, code: voucher.code });
+    await notificationRepo.createNotification(req.accountId, {
+      type: 'voucher.claimed',
+      titleKey: 'notifications.voucherClaimed',
+      vars: { code: voucher.code },
+      link: '/vouchers',
+    });
     sendJson(res, { claimed: true, claim }, 201);
   }));
 

@@ -4,9 +4,9 @@ import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
-import { orderApi, voucherApi } from '../api/client';
+import { orderApi, voucherApi, walletApi, creditsApi, emailApi } from '../api/client';
 import { formatPrice } from '../data/catalog';
-import { priceBreakdown } from '../orders/pricing';
+import { priceBreakdown, earnCreditsFor } from '../orders/pricing';
 import VoucherPicker from '../components/cart/VoucherPicker';
 import useDeals from '../hooks/useDeals';
 import useDocumentTitle from '../hooks/useDocumentTitle';
@@ -101,6 +101,7 @@ export default function CheckoutPage() {
 function CheckoutForm({ user }) {
   const { theme } = useTheme();
   const { t, language } = useLanguage();
+  const { refresh: refreshUser } = useAuth();
   const { items, subtotal, clear } = useCart();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
@@ -120,6 +121,15 @@ function CheckoutForm({ user }) {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [emailInput, setEmailInput] = useState(user.email || '');
+  const [codeInput, setCodeInput] = useState('');
+  const [emailStep, setEmailStep] = useState('idle');
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailNotice, setEmailNotice] = useState(null);
+  const [freebies, setFreebies] = useState([]);
+  const [freebieId, setFreebieId] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [walletBalance, setWalletBalance] = useState(null);
   const [discountClaim, setDiscountClaim] = useState(null);
   const [shippingClaim, setShippingClaim] = useState(null);
   const [previewState, setPreviewState] = useState({ key: '', data: null });
@@ -139,6 +149,21 @@ function CheckoutForm({ user }) {
   const itemsKey = items.map(item => `${item.id}x${item.quantity}`).join(',');
   const previewKey = `${itemsKey}|${discountClaim?.id || ''}|${shippingClaim?.id || ''}`;
   const preview = previewState.key === previewKey ? previewState.data : null;
+
+  useEffect(() => {
+    creditsApi.get()
+      .then((data) => {
+        const list = Array.isArray(data?.redemptions) ? data.redemptions : [];
+        setFreebies(list.filter((r) => r.kind === 'freebie' && r.status === 'unused'));
+      })
+      .catch(() => setFreebies([]));
+  }, []);
+
+  useEffect(() => {
+    walletApi.get()
+      .then((data) => setWalletBalance(Number(data?.wallet?.balance || 0)))
+      .catch(() => setWalletBalance(0));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -171,8 +196,47 @@ function CheckoutForm({ user }) {
     setNotice(null);
   };
 
+  const emailVerified = Boolean(user.email_verified);
+
+  const requestEmailCode = async () => {
+    setEmailBusy(true);
+    setEmailNotice(null);
+    try {
+      const data = await emailApi.request(emailInput.trim());
+      setEmailStep('sent');
+      setEmailNotice({
+        type: 'success',
+        text: data?.dev_code
+          ? `${t('email.codeSent')} ${t('email.devCode', { code: data.dev_code })}`
+          : t('email.codeSent'),
+      });
+    } catch (error) {
+      setEmailNotice({ type: 'error', text: error.message || t('email.invalidCode') });
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const confirmEmailCode = async () => {
+    setEmailBusy(true);
+    setEmailNotice(null);
+    try {
+      await emailApi.confirm(codeInput.trim());
+      await refreshUser();
+      setEmailNotice({ type: 'success', text: t('email.verified') });
+    } catch (error) {
+      setEmailNotice({ type: 'error', text: error.message || t('email.invalidCode') });
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!emailVerified) {
+      setNotice(t('email.blocked'));
+      return;
+    }
     const found = validate(form);
     setErrors(found);
 
@@ -189,7 +253,8 @@ function CheckoutForm({ user }) {
         items: items.map((item) => ({ product_id: item.id, quantity: item.quantity })),
         discount_claim_id: discountClaim?.id || undefined,
         shipping_claim_id: shippingClaim?.id || undefined,
-        payment_method: 'cod',
+        freebie_redemption_id: freebieId || undefined,
+        payment_method: paymentMethod,
         full_name: form.full_name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
@@ -308,6 +373,41 @@ function CheckoutForm({ user }) {
           </div>
         </section>
 
+        {!emailVerified && (
+          <section className="panel checkout-section" style={{ backgroundColor: surface, borderColor: border }}>
+            <h2 className="panel-title" style={{ color: fg }}>{t('email.title')}</h2>
+            <p style={{ color: muted, fontSize: '0.88rem', marginTop: 0 }}>{t('email.desc')}</p>
+            <p style={{ color: 'var(--danger)', fontSize: '0.88rem' }}>{t('email.blocked')}</p>
+            {emailNotice && <AuthNotice type={emailNotice.type}>{emailNotice.text}</AuthNotice>}
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
+              <input
+                type="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)}
+                aria-label={t('checkout.email')} placeholder="you@gmail.com"
+                disabled={emailBusy || emailStep === 'sent'}
+                style={{ flex: '1 1 220px', minWidth: 0, padding: '0.55rem 0.7rem', borderRadius: '0.45rem', border: `1px solid ${border}`, backgroundColor: inset, color: fg, fontFamily: 'inherit' }}
+              />
+              {emailStep !== 'sent' && (
+                <button type="button" className="btn-secondary" onClick={requestEmailCode} disabled={emailBusy || !emailInput.trim()} style={{ borderColor: border, color: fg }}>
+                  {t('email.sendCode')}
+                </button>
+              )}
+            </div>
+            {emailStep === 'sent' && (
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
+                <input
+                  value={codeInput} onChange={(e) => setCodeInput(e.target.value)} inputMode="numeric"
+                  aria-label={t('email.codeLabel')} placeholder={t('email.codeLabel')} maxLength={6}
+                  disabled={emailBusy}
+                  style={{ flex: '1 1 160px', minWidth: 0, padding: '0.55rem 0.7rem', borderRadius: '0.45rem', border: `1px solid ${border}`, backgroundColor: inset, color: fg, fontFamily: 'var(--font-mono)' }}
+                />
+                <button type="button" className="btn-primary" onClick={confirmEmailCode} disabled={emailBusy || codeInput.trim().length !== 6} style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
+                  {t('email.verify')}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
         <section className="panel checkout-section" style={{ backgroundColor: surface, borderColor: border }}>
           <h2 className="panel-title" style={{ color: fg }}>{t('vouchers.title')}</h2>
           <VoucherPicker
@@ -321,6 +421,36 @@ function CheckoutForm({ user }) {
               {t(`vouchers.errors.${code}`)}
             </p>
           ))}
+          {freebies.length > 0 && (
+            <div style={{ marginTop: '0.9rem' }}>
+              <p style={{ color: muted, fontSize: '0.8rem', fontWeight: 600, margin: '0 0 0.45rem' }}>{t('credits.freebieReward')}</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                {freebies.map((freebie) => {
+                  const selected = freebieId === freebie.id;
+                  return (
+                    <button
+                      key={freebie.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setFreebieId(selected ? null : freebie.id)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: '0.6rem', textAlign: 'left', width: '100%',
+                        padding: '0.55rem 0.7rem', borderRadius: '0.45rem', cursor: 'pointer',
+                        border: `1px solid ${selected ? 'var(--accent)' : border}`,
+                        backgroundColor: selected ? 'var(--accent-soft)' : 'var(--bg)',
+                        color: fg,
+                      }}
+                    >
+                      <strong style={{ fontSize: '0.88rem' }}>{freebie.product?.name || freebie.title}</strong>
+                      <span style={{ marginLeft: 'auto', color: muted, fontSize: '0.8rem' }}>
+                        {selected ? t('vouchers.remove') : t('credits.unusedFreebie')}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="panel checkout-section" style={{ backgroundColor: surface, borderColor: border }}>
@@ -328,14 +458,45 @@ function CheckoutForm({ user }) {
 
           <label
             className="checkout-payment"
-            style={{ borderColor: border, backgroundColor: inset, color: fg }}
+            style={{ borderColor: paymentMethod === 'cod' ? 'var(--accent)' : border, backgroundColor: inset, color: fg }}
           >
-            <input type="radio" name="payment_method" value="cod" checked readOnly />
+            <input
+              type="radio" name="payment_method" value="cod"
+              checked={paymentMethod === 'cod'}
+              onChange={() => setPaymentMethod('cod')}
+              disabled={submitting}
+            />
             <span>
               <strong>{t('checkout.cod')}</strong>
               <span className="checkout-payment__hint" style={{ color: muted }}>{t('checkout.codHint')}</span>
             </span>
           </label>
+          <label
+            className="checkout-payment"
+            style={{ borderColor: paymentMethod === 'wallet' ? 'var(--accent)' : border, backgroundColor: inset, color: fg, marginTop: '0.55rem' }}
+          >
+            <input
+              type="radio" name="payment_method" value="wallet"
+              checked={paymentMethod === 'wallet'}
+              onChange={() => setPaymentMethod('wallet')}
+              disabled={submitting || (walletBalance !== null && walletBalance < total)}
+            />
+            <span>
+              <strong>{t('wallet.payWithWallet')}</strong>
+              <span className="checkout-payment__hint" style={{ color: muted }}>
+                {walletBalance === null
+                  ? t('common.loading')
+                  : walletBalance < total
+                    ? `${t('wallet.insufficientBalance')} (${formatPrice(walletBalance, language)})`
+                    : `${t('wallet.balance')}: ${formatPrice(walletBalance, language)}`}
+              </span>
+            </span>
+          </label>
+          {walletBalance !== null && walletBalance < total && (
+            <p className="cart-note" style={{ color: muted }}>
+              <Link to="/wallet" style={{ color: 'var(--accent)' }}>{t('wallet.topup')}</Link>
+            </p>
+          )}
         </section>
 
         <section className="panel checkout-section" style={{ backgroundColor: surface, borderColor: border }}>
@@ -404,6 +565,11 @@ function CheckoutForm({ user }) {
             <strong style={{ color: 'var(--success)' }}>−{formatPrice(shippingDiscount, language)}</strong>
           </div>
         )}
+        {earnCreditsFor(subtotal - discount - voucherDiscount) > 0 && (
+          <p className="cart-note" style={{ color: 'var(--success)' }}>
+            {t('credits.youEarn', { count: earnCreditsFor(subtotal - discount - voucherDiscount) })}
+          </p>
+        )}
         <div className="cart-summary-row">
           <span style={{ color: muted }}>{t('checkout.shippingFee')}</span>
           <strong style={{ color: fg }}>
@@ -421,7 +587,7 @@ function CheckoutForm({ user }) {
         <button
           type="submit"
           className="btn-primary"
-          disabled={submitting}
+          disabled={submitting || !emailVerified}
           style={{ backgroundColor: accent, color: 'var(--on-accent)' }}
         >
           {submitting ? t('checkout.placing') : t('checkout.placeOrder')}

@@ -1,12 +1,13 @@
 import express from 'express';
-import { orderRepo, accountRepo, discountRepo } from '../models/index.js';
+import { orderRepo, accountRepo, discountRepo, walletRepo, creditRepo, notificationRepo } from '../models/index.js';
+import { sendOrderPlacedEmail, sendOrderStatusEmail } from '../mailer.js';
 import { requireAdmin } from '../auth.js';
 import { publish } from '../events.js';
 import {
   route, sendJson, fail, body, field, toInt, charLength, isValidEmail,
 } from '../http.js';
 
-const PAYMENT_METHODS = new Set(['cod']);
+const PAYMENT_METHODS = new Set(['cod', 'wallet']);
 const ORDER_STATUSES = new Set(['pending', 'processing', 'shipped', 'delivered', 'cancelled']);
 const PAYMENT_STATUSES = new Set(['unpaid', 'paid', 'refunded']);
 const FREE_SHIPPING_THRESHOLD = 50;
@@ -33,6 +34,7 @@ function mapOrder(row, items) {
     shipping_discount: Number(row.shipping_discount_amount || 0),
     discount_voucher_code: row.discount_voucher_code || null,
     shipping_voucher_code: row.shipping_voucher_code || null,
+    credits_earned: Number(row.credits_earned || 0),
     shipping_fee: Number(row.shipping_amount || 0),
     total: Number(row.total_amount || 0),
     currency: row.currency || 'USD',
@@ -170,6 +172,11 @@ export function ordersRouter() {
   router.post('/orders', route(async (req, res) => {
     if (!req.accountId) fail('Not authenticated.', 401);
 
+    const buyer = await accountRepo.findById(req.accountId);
+    if (!buyer?.email_verified_at) {
+      fail('Please confirm your email before placing an order.', 422, { email: 'email_not_verified' });
+    }
+
     const data = await body(req);
     const items = parseItems(data);
     const checkout = parseCheckout(data);
@@ -184,6 +191,7 @@ export function ordersRouter() {
       discountRules,
       discountClaimId: data.discount_claim_id ? toInt(data.discount_claim_id) : null,
       shippingClaimId: data.shipping_claim_id ? toInt(data.shipping_claim_id) : null,
+      freebieRedemptionId: data.freebie_redemption_id ? toInt(data.freebie_redemption_id) : null,
     });
 
     const order = await loadOrder(orderId);
@@ -191,6 +199,16 @@ export function ordersRouter() {
 
     publish('admin', 'order.created', { orderId: order.id, code: order.code, total: order.total });
     publish('public', 'order.created', {});
+
+    await notificationRepo.createNotification(req.accountId, {
+      type: 'order.placed',
+      titleKey: 'notifications.orderPlaced',
+      vars: { code: order.code, total: `$${Number(order.total || 0).toFixed(2)}` },
+      link: `/order/${order.id}`,
+    });
+    if (buyer?.email && buyer.email_verified_at) {
+      await sendOrderPlacedEmail(buyer.email, order);
+    }
 
     sendJson(res, { order }, 201);
   }));
@@ -210,6 +228,19 @@ export function ordersRouter() {
     }
 
     sendJson(res, { items: orders, total, limit, offset });
+  }));
+
+  router.get('/orders/stats', route(async (req, res) => {
+    if (!req.accountId) fail('Not authenticated.', 401);
+    if (req.query.days !== undefined) {
+      const days = Math.min(365, Math.max(1, toInt(req.query.days)));
+      const stats = await orderRepo.userStatsByDay(req.accountId, days);
+      sendJson(res, { stats });
+      return;
+    }
+    const months = Math.min(12, Math.max(1, toInt(req.query.months ?? 6)));
+    const stats = await orderRepo.userStats(req.accountId, months);
+    sendJson(res, { stats });
   }));
 
   router.get('/orders/:id', route(async (req, res) => {
@@ -293,6 +324,31 @@ export function ordersRouter() {
 
     await orderRepo.update(id, updates);
 
+    if (updates.status === 'cancelled' && existing.account_id !== null && existing.account_id !== undefined) {
+      if (Number(existing.credits_earned || 0) > 0) {
+        await creditRepo.revokeEarnedCredits(existing.account_id, Number(existing.credits_earned), id);
+      }
+      await creditRepo.releaseFreebieForOrder(id);
+    }
+
+    if (
+      updates.status === 'cancelled'
+      && existing.payment_method === 'wallet'
+      && existing.payment_status === 'paid'
+      && existing.account_id !== null && existing.account_id !== undefined
+    ) {
+      const refundTotal = Number(existing.total_amount || 0);
+      if (refundTotal > 0) {
+        const balance = await walletRepo.creditWallet(existing.account_id, refundTotal, {
+          type: 'refund',
+          orderId: id,
+          note: 'Refund for cancelled order',
+        });
+        await orderRepo.update(id, { paymentStatus: 'refunded' });
+        publish(`user:${existing.account_id}`, 'wallet.changed', { balance });
+      }
+    }
+
     const order = await loadOrder(id);
     if (order && existing.account_id !== null && existing.account_id !== undefined) {
       publish(`user:${existing.account_id}`, 'order.status', {
@@ -301,6 +357,18 @@ export function ordersRouter() {
         status: order.status,
         payment_status: order.payment_status,
       });
+      await notificationRepo.createNotification(existing.account_id, {
+        type: 'order.status',
+        titleKey: 'notifications.orderStatus',
+        vars: { code: order.code, status: order.status },
+        link: `/order/${order.id}`,
+      });
+      if (['shipped', 'delivered', 'cancelled'].includes(order.status)) {
+        const buyer = await accountRepo.findById(existing.account_id).catch(() => null);
+        if (buyer?.email && buyer.email_verified_at) {
+          await sendOrderStatusEmail(buyer.email, order);
+        }
+      }
     }
     sendJson(res, { order });
   }));

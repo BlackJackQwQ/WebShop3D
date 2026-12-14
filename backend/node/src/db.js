@@ -126,6 +126,7 @@ async function ensureOrderSchema() {
   await ensureColumn('orders', 'shipping_voucher_id', 'INT UNSIGNED NULL');
   await ensureColumn('orders', 'discount_voucher_code', 'VARCHAR(32) NULL');
   await ensureColumn('orders', 'shipping_voucher_code', 'VARCHAR(32) NULL');
+  await ensureColumn('orders', 'credits_earned', 'INT NOT NULL DEFAULT 0');
   await ensureColumn('orders', 'payment_method', "VARCHAR(20) NOT NULL DEFAULT 'cod'");
   await ensureColumn('orders', 'payment_status', "VARCHAR(20) NOT NULL DEFAULT 'unpaid'");
   await ensureColumn('orders', 'currency', "CHAR(3) NOT NULL DEFAULT 'USD'");
@@ -252,6 +253,23 @@ export async function ensureTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
+  // Per-rule auto-discount ledger for admin charts/history. rule_name is a
+  // snapshot so history survives rule edits/deletes.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS discount_applications (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      order_id INT UNSIGNED NOT NULL,
+      rule_id INT UNSIGNED NULL,
+      rule_name VARCHAR(120) NOT NULL DEFAULT '',
+      amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_discount_applications_order (order_id),
+      KEY idx_discount_applications_rule (rule_id, created_at),
+      KEY idx_discount_applications_day (created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS voucher_claims (
       id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -266,6 +284,144 @@ export async function ensureTables() {
       PRIMARY KEY (id),
       KEY idx_voucher_claims_voucher (voucher_id, status),
       KEY idx_voucher_claims_account (account_id, status)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  // Wallet: one balance row per account + signed transaction ledger.
+  // Top-ups start as pending requests (QR/bank payment comes later) and are
+  // credited when an admin approves them.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS wallets (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NOT NULL,
+      balance DECIMAL(12,2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uniq_wallet_account (account_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS wallet_transactions (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      wallet_id INT UNSIGNED NULL,
+      account_id INT UNSIGNED NOT NULL,
+      order_id INT UNSIGNED NULL,
+      type VARCHAR(30) NOT NULL DEFAULT 'topup',
+      amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+      balance_after DECIMAL(12,2) NOT NULL DEFAULT 0,
+      status VARCHAR(20) NOT NULL DEFAULT 'completed',
+      note VARCHAR(255) NULL,
+      created_by INT UNSIGNED NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_wallet_tx_account (account_id, created_at),
+      KEY idx_wallet_tx_status (status, created_at),
+      KEY idx_wallet_tx_order (order_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  // Loyalty credits: points earned from purchases, NOT cash. They cannot be
+  // withdrawn or spent like wallet balance — only redeemed for vouchers/freebies.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS credits (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NOT NULL,
+      balance INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uniq_credits_account (account_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS credit_transactions (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NOT NULL,
+      order_id INT UNSIGNED NULL,
+      redemption_id INT UNSIGNED NULL,
+      type VARCHAR(30) NOT NULL DEFAULT 'earn',
+      amount INT NOT NULL DEFAULT 0,
+      balance_after INT NOT NULL DEFAULT 0,
+      note VARCHAR(255) NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_credit_tx_account (account_id, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS credit_rewards (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      title VARCHAR(120) NOT NULL DEFAULT '',
+      kind VARCHAR(20) NOT NULL DEFAULT 'voucher',
+      credit_cost INT UNSIGNED NOT NULL DEFAULT 0,
+      voucher_id INT UNSIGNED NULL,
+      product_id INT UNSIGNED NULL,
+      is_active TINYINT NOT NULL DEFAULT 1,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_credit_rewards_active (is_active)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS credit_redemptions (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NOT NULL,
+      reward_id INT UNSIGNED NOT NULL,
+      kind VARCHAR(20) NOT NULL DEFAULT 'freebie',
+      status VARCHAR(20) NOT NULL DEFAULT 'unused',
+      credits_spent INT NOT NULL DEFAULT 0,
+      voucher_claim_id INT UNSIGNED NULL,
+      order_id INT UNSIGNED NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      used_at DATETIME NULL,
+      PRIMARY KEY (id),
+      KEY idx_credit_redemptions_account (account_id, status),
+      KEY idx_credit_redemptions_order (order_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS payment_settings (
+      id INT UNSIGNED NOT NULL,
+      bank_bin VARCHAR(6) NOT NULL DEFAULT '',
+      bank_name VARCHAR(80) NOT NULL DEFAULT '',
+      account_number VARCHAR(32) NOT NULL DEFAULT '',
+      account_name VARCHAR(120) NOT NULL DEFAULT '',
+      merchant_city VARCHAR(60) NOT NULL DEFAULT 'HO CHI MINH',
+      vnd_per_usd DECIMAL(10,2) NOT NULL DEFAULT 26000,
+      is_enabled TINYINT NOT NULL DEFAULT 0,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await ensureColumn('wallet_transactions', 'amount_vnd', 'DECIMAL(14,2) NULL');
+  await ensureColumn('wallet_transactions', 'reference_code', 'VARCHAR(32) NULL');
+  await ensureColumn('wallet_transactions', 'expires_at', 'DATETIME NULL');
+  await ensureColumn('payment_settings', 'webhook_secret', 'VARCHAR(64) NULL');
+
+  await ensureColumn('accounts', 'email_verified_at', 'DATETIME NULL');
+  await ensureColumn('accounts', 'email_verification_code', 'VARCHAR(10) NULL');
+  await ensureColumn('accounts', 'email_verification_expires', 'DATETIME NULL');
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NOT NULL,
+      type VARCHAR(40) NOT NULL DEFAULT 'info',
+      title_key VARCHAR(80) NOT NULL DEFAULT '',
+      title_vars VARCHAR(500) NULL,
+      link VARCHAR(255) NULL,
+      is_read TINYINT NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_notifications_account (account_id, is_read, created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 }

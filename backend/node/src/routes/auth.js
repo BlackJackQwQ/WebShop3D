@@ -244,8 +244,10 @@ export function authRouter() {
       req.accountId = Number(existing.id);
       await req.regenerateSession();
       await accountRepo.touchLastLogin(existing.id);
+      // Google already verified this email address.
+      await accountRepo.markEmailVerified(existing.id);
       sendJson(res, {
-        user: mapAccount(existing),
+        user: await fetchAccount(existing.id),
         needs_setup: !existing.password_hash,
       });
       return;
@@ -279,6 +281,7 @@ export function authRouter() {
     }
 
     const id = Number(result.insertId);
+    await accountRepo.markEmailVerified(id);
     req.accountId = id;
     await req.regenerateSession();
     sendJson(res, { user: await fetchAccount(id), needs_setup: true }, 201);

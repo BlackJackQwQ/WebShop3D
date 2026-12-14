@@ -2,7 +2,7 @@ import { execute, query, queryOne } from '../db.js';
 
 // Every accounts query lives here. Routes pass values as `?` parameters so a
 // request can never change the shape of the statement.
-const PUBLIC_COLUMNS = `id, username, email, first_name, last_name, profile_picture,
+const PUBLIC_COLUMNS = `id, username, email, email_verified_at, first_name, last_name, profile_picture,
        role, is_active, created_at, last_login`;
 
 export function findForLogin(identifier) {
@@ -19,10 +19,31 @@ export function findByEmail(email) {
 /** Includes password_hash so `mapAccount` can report `has_password`. */
 export function findById(id) {
   return queryOne(
-    `SELECT id, username, email, password_hash, first_name, last_name, profile_picture,
+    `SELECT id, username, email, email_verified_at, email_verification_code, email_verification_expires,
+            password_hash, first_name, last_name, profile_picture,
             role, is_active, created_at, last_login
        FROM accounts WHERE id = ? LIMIT 1`,
     [id]
+  );
+}
+
+export function setEmailVerification(id, email, code) {
+  return execute(
+    `UPDATE accounts
+        SET email = ?, email_verification_code = ?,
+            email_verification_expires = DATE_ADD(NOW(), INTERVAL 15 MINUTE)
+      WHERE id = ?`,
+    [email, code, id],
+  );
+}
+
+export function markEmailVerified(id) {
+  return execute(
+    `UPDATE accounts
+        SET email_verified_at = COALESCE(email_verified_at, NOW()),
+            email_verification_code = NULL, email_verification_expires = NULL
+      WHERE id = ?`,
+    [id],
   );
 }
 

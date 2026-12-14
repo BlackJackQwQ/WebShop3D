@@ -6,6 +6,9 @@ import { formatPrice } from '../../data/catalog';
 import useApiHealth from '../../hooks/useApiHealth';
 import { analyticsApi } from '../../api/client';
 import { ActivityIcon } from '../icons/FlatIcons';
+import BarRows from '../charts/BarRows';
+import LineChart from '../charts/LineChart';
+import RangeSwitch from '../charts/RangeSwitch';
 
 const STAT_TONES = {
   accent: 'var(--accent)',
@@ -105,13 +108,18 @@ function RuntimeCard({ palette }) {
   );
 }
 
-function AnalyticsCard({ palette, data }) {
+function AnalyticsCard({ palette, data, days = 14, onDaysChange }) {
   const { t, language } = useLanguage();
+  const { label: categoryLabel } = useCategories();
 
   const revenueByDay = data?.revenueByDay ?? [];
   const ordersByStatus = data?.ordersByStatus ?? [];
   const topProducts = data?.topProducts ?? [];
-  const maxRevenue = Math.max(1, ...revenueByDay.map(row => Number(row.revenue || 0)));
+  const discountsByDay = data?.discountsByDay ?? [];
+  const salesByCategory = data?.salesByCategory ?? [];
+  const discountRules = data?.discountRules ?? [];
+  const voucherStats = data?.voucherStats ?? null;
+  const recentDiscounts = data?.recentDiscounts ?? [];
 
   return (
     <section
@@ -123,32 +131,24 @@ function AnalyticsCard({ palette, data }) {
         <div>
           <h2 className="panel-title" style={{ color: palette.fg }}>{t('analytics.title')}</h2>
           <p className="overview-section-sub" style={{ color: palette.muted }}>
-            {t('analytics.revenueDays', { days: data?.days ?? 14 })}
+            {t('analytics.revenueDays', { days: data?.days ?? days })}
           </p>
         </div>
+        <RangeSwitch value={days} onChange={onDaysChange} ariaLabel={t('analytics.daysRange')} />
       </div>
 
       <div className="analytics-layout">
         <div>
           <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.revenueDays', { days: data?.days ?? 14 })}</h3>
-          {revenueByDay.length === 0 ? (
-            <p style={{ color: palette.muted }}>{t('analytics.noData')}</p>
-          ) : (
-            <div className="analytics-bars">
-              {revenueByDay.map(row => (
-                <div key={row.day} className="analytics-bar-row">
-                  <span className="analytics-bar-day">{String(row.day).slice(5)}</span>
-                  <span className="analytics-bar-track">
-                    <span
-                      className="analytics-bar-fill"
-                      style={{ width: `${Math.max(2, (Number(row.revenue || 0) / maxRevenue) * 100)}%` }}
-                    />
-                  </span>
-                  <strong>{formatPrice(row.revenue, language)}</strong>
-                </div>
-              ))}
-            </div>
-          )}
+          <LineChart
+            points={revenueByDay.map(row => ({
+              label: String(row.day).slice(5),
+              value: Number(row.revenue || 0),
+            }))}
+            formatValue={(v) => formatPrice(v, language)}
+            emptyText={t('analytics.noData')}
+            ariaLabel={t('analytics.title')}
+          />
         </div>
 
         <div>
@@ -181,6 +181,85 @@ function AnalyticsCard({ palette, data }) {
           )}
         </div>
       </div>
+
+      <div className="analytics-layout" style={{ marginTop: '1.5rem' }}>
+        <div>
+          <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.discountsByDay')}</h3>
+          <LineChart
+            points={discountsByDay.map(row => ({
+              label: String(row.day).slice(5),
+              value: Number(row.saved || 0),
+            }))}
+            formatValue={(v) => formatPrice(v, language)}
+            emptyText={t('analytics.noData')}
+            color="var(--success)"
+            ariaLabel={t('analytics.discountsByDay')}
+          />
+
+          <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.ruleBreakdown')}</h3>
+          {discountRules.length === 0 ? (
+            <p style={{ color: palette.muted }}>{t('analytics.noData')}</p>
+          ) : (
+            <ul className="analytics-status">
+              {discountRules.map((row, index) => (
+                <li key={`${row.rule_id ?? 'rule'}-${index}`}>
+                  <span style={{ color: palette.fg }}>
+                    {row.name || `#${row.rule_id}`}
+                    <span style={{ color: palette.muted }}> · {t('analytics.applications', { count: row.applications })}</span>
+                  </span>
+                  <strong style={{ color: palette.fg }}>{formatPrice(row.saved, language)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {recentDiscounts.length > 0 && (
+            <>
+              <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.recentDiscounts')}</h3>
+              <ul className="analytics-status">
+                {recentDiscounts.map(row => (
+                  <li key={row.id}>
+                    <span style={{ color: palette.fg }}>
+                      {row.name || `#${row.rule_id}`}
+                      <span style={{ color: palette.muted }}> · ORD-{String(row.order_id).padStart(5, '0')} · {String(row.created_at || '').slice(0, 10)}</span>
+                    </span>
+                    <strong style={{ color: palette.fg }}>{formatPrice(row.amount, language)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+
+        <div>
+          <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.salesByCategory')}</h3>
+          <BarRows
+            rows={salesByCategory.map(row => ({
+              key: row.category || 'uncategorised',
+              label: row.category ? categoryLabel(row.category) : t('overview.uncategorised'),
+              value: Number(row.revenue || 0),
+              display: formatPrice(row.revenue, language),
+            }))}
+            emptyText={t('analytics.noData')}
+          />
+
+          {voucherStats && (
+            <>
+              <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.voucherStats')}</h3>
+              <ul className="analytics-status">
+                <li>
+                  <span style={{ color: palette.fg }}>{t('analytics.discountVouchersUsed')} · {voucherStats.discount_orders}</span>
+                  <strong style={{ color: palette.fg }}>{formatPrice(voucherStats.discount_saved, language)}</strong>
+                </li>
+                <li>
+                  <span style={{ color: palette.fg }}>{t('analytics.shippingVouchersUsed')} · {voucherStats.shipping_orders}</span>
+                  <strong style={{ color: palette.fg }}>{formatPrice(voucherStats.shipping_saved, language)}</strong>
+                </li>
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -202,9 +281,10 @@ export default function OverviewPanel({
   const locale = language === 'vi' ? 'vi-VN' : 'en-US';
 
   const [analytics, setAnalytics] = useState(null);
+  const [analyticsDays, setAnalyticsDays] = useState(30);
   useEffect(() => {
     let cancelled = false;
-    analyticsApi.get(14)
+    analyticsApi.get(analyticsDays)
       .then((data) => {
         if (!cancelled) setAnalytics(data);
       })
@@ -212,7 +292,7 @@ export default function OverviewPanel({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [analyticsDays]);
   const totals = analytics?.totals ?? null;
   const heroPending = totals ? (totals.pending_orders ?? 0) : orders.filter(o => o.status === 'pending').length;
 
@@ -485,7 +565,7 @@ export default function OverviewPanel({
 
       <RuntimeCard palette={palette} />
 
-      <AnalyticsCard palette={palette} data={analytics} />
+      <AnalyticsCard palette={palette} data={analytics} days={analyticsDays} onDaysChange={setAnalyticsDays} />
 
       <div className="overview-split">
         <section

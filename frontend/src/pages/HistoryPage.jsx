@@ -1,43 +1,99 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
+import { orderApi } from '../api/client';
+import { formatPrice } from '../data/catalog';
+import { useAuth } from '../auth/AuthContext';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageShell from '../components/layout/PageShell';
-
-const ROWS = [
-  { id: 'h1', date: '2024-12-15', actionKey: 'history.actions.productViewed', item: 'Gaming Laptop', price: '$1,299.99', type: 'activity' },
-  { id: 'h2', date: '2024-12-10', actionKey: 'history.actions.orderPlaced', item: 'Wireless Mouse', price: '$29.99', type: 'order' },
-  { id: 'h3', date: '2024-12-02', actionKey: 'history.actions.addedToWishlist', item: 'Mechanical Keyboard', price: '—', type: 'activity' },
-  { id: 'h4', date: '2024-11-25', actionKey: 'history.actions.orderDelivered', item: 'Smartphone', price: '$799.00', type: 'order' },
-];
+import LineChart from '../components/charts/LineChart';
+import RangeSwitch from '../components/charts/RangeSwitch';
 
 const FILTERS = [
-  { id: 'all', labelKey: 'history.allActivity' },
-  { id: 'order', labelKey: 'history.orders' },
-  { id: 'activity', labelKey: 'history.browsing' },
+  { id: 'all', labelKey: 'history.allOrders' },
+  { id: 'active', labelKey: 'history.activeOrders' },
+  { id: 'delivered', labelKey: 'history.deliveredOrders' },
+  { id: 'cancelled', labelKey: 'history.cancelledOrders' },
 ];
+
+const ACTIVE_STATUSES = new Set(['pending', 'processing', 'shipped']);
+
+function dayLabel(day, locale, longRange) {
+  if (!longRange) return String(day).slice(5);
+  const date = new Date(`${day}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return String(day).slice(5);
+  return new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit' }).format(date);
+}
 
 export default function HistoryPage() {
   const { theme } = useTheme();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { user } = useAuth();
   const isDark = theme === 'dark';
+  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+
+  useDocumentTitle(t('history.title'));
+
   const [filter, setFilter] = useState('all');
+  const [rangeDays, setRangeDays] = useState(30);
+  const [orders, setOrders] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      setOrders([]);
+      setStats(null);
+      setLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setLoading(true);
+    Promise.all([
+      orderApi.list({ limit: 50 }).catch(() => ({ items: [] })),
+      orderApi.statsByDays(rangeDays).catch(() => ({ stats: null })),
+    ]).then(([listData, statsData]) => {
+      if (cancelled) return;
+      setOrders(Array.isArray(listData?.items) ? listData.items : []);
+      setStats(statsData?.stats ?? null);
+      setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [user, rangeDays]);
 
   const fg = 'var(--text)';
   const muted = 'var(--text-muted)';
   const border = 'var(--border)';
 
-  const rows = filter === 'all' ? ROWS : ROWS.filter(row => row.type === filter);
-  const orderTotal = ROWS
-    .filter(row => row.type === 'order')
-    .reduce((sum, row) => sum + Number(row.price.replace(/[^0-9.]/g, '')), 0);
+  const rows = useMemo(() => {
+    if (filter === 'all') return orders;
+    if (filter === 'active') return orders.filter(order => ACTIVE_STATUSES.has(order.status));
+    return orders.filter(order => order.status === filter);
+  }, [filter, orders]);
+
+  const totals = stats?.totals ?? {
+    orders: orders.length,
+    spent: orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + Number(o.total || 0), 0),
+    saved: orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + Number(o.discount || 0) + Number(o.shipping_discount || 0), 0),
+    items: orders.reduce((sum, o) => sum + Number(o.item_count || 0), 0),
+  };
 
   const summaries = [
-    [t('history.events'), String(ROWS.length)],
-    [t('history.orders'), String(ROWS.filter(row => row.type === 'order').length)],
-    [t('history.orderValue'), `$${orderTotal.toFixed(2)}`],
-    [t('history.wishlistSaves'), '1'],
+    [t('history.orders'), String(totals.orders)],
+    [t('history.totalSpent'), formatPrice(totals.spent, language)],
+    [t('history.totalSaved'), formatPrice(totals.saved, language)],
+    [t('history.itemsBought'), String(totals.items)],
   ];
+
+  const spentPoints = (stats?.byDay ?? []).map(row => ({
+    label: dayLabel(row.day, locale, rangeDays > 60),
+    value: Number(row.spent || 0),
+  }));
+  const savedPoints = (stats?.byDay ?? []).map(row => ({
+    label: dayLabel(row.day, locale, rangeDays > 60),
+    value: Number(row.saved || 0),
+  }));
 
   return (
     <PageShell
@@ -71,6 +127,37 @@ export default function HistoryPage() {
         ))}
       </div>
 
+      {user && stats && totals.orders > 0 && (
+        <section className="panel history-panel" style={{ backgroundColor: 'var(--surface)', borderColor: border }}>
+          <div style={{ padding: '0.25rem 1.25rem 1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.6rem' }}>
+              <RangeSwitch value={rangeDays} onChange={setRangeDays} ariaLabel={t('analytics.daysRange')} />
+            </div>
+            <div className="analytics-layout">
+              <div>
+                <h3 className="analytics-subtitle" style={{ color: muted }}>{t('history.spentByMonth')}</h3>
+                <LineChart
+                  points={spentPoints}
+                  formatValue={(v) => formatPrice(v, language)}
+                  emptyText={t('history.empty')}
+                  ariaLabel={t('history.spentByMonth')}
+                />
+              </div>
+              <div>
+                <h3 className="analytics-subtitle" style={{ color: muted }}>{t('history.savedByMonth')}</h3>
+                <LineChart
+                  points={savedPoints}
+                  formatValue={(v) => formatPrice(v, language)}
+                  emptyText={t('history.empty')}
+                  color="var(--success)"
+                  ariaLabel={t('history.savedByMonth')}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section
         className="panel history-panel"
         style={{ backgroundColor: 'var(--surface)', borderColor: border }}
@@ -98,7 +185,7 @@ export default function HistoryPage() {
             })}
           </div>
           <span style={{ fontSize: '0.8rem', color: muted }}>
-            {t('history.count', { shown: rows.length, total: ROWS.length })}
+            {t('history.count', { shown: rows.length, total: orders.length })}
           </span>
         </div>
 
@@ -109,32 +196,37 @@ export default function HistoryPage() {
             <span style={{ textAlign: 'right' }}>{t('history.amount')}</span>
           </div>
 
-          {rows.length === 0 ? (
+          {loading ? (
             <div style={{ padding: '2rem 1.25rem', textAlign: 'center', color: muted, fontSize: '0.9rem' }}>
-              {t('history.empty')}
+              {t('common.loading')}
+            </div>
+          ) : rows.length === 0 ? (
+            <div style={{ padding: '2rem 1.25rem', textAlign: 'center', color: muted, fontSize: '0.9rem' }}>
+              {user ? t('history.noOrdersYet') : t('history.empty')}
             </div>
           ) : (
-            rows.map(row => (
-              <div
-                key={row.id}
+            rows.map(order => (
+              <Link
+                key={order.id}
+                to={`/order/${order.id}`}
                 className="history-row"
-                style={{ borderColor: border }}
+                style={{ borderColor: border, textDecoration: 'none' }}
               >
                 <span className="history-date" style={{ fontSize: '0.82rem', color: muted }}>
-                  {row.date}
+                  {String(order.created_at || '').slice(0, 10)}
                 </span>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: '0.9rem', color: fg, fontWeight: 600 }}>
-                    {t(row.actionKey)}
+                    {order.code}
                   </div>
                   <div style={{ fontSize: '0.8rem', color: muted, marginTop: '0.1rem' }}>
-                    {row.item}
+                    {order.status} · {t('history.orderItems', { count: order.item_count || 0 })}
                   </div>
                 </div>
                 <span style={{ fontSize: '0.9rem', color: 'var(--accent)', fontWeight: 600, textAlign: 'right' }}>
-                  {row.price}
+                  {formatPrice(order.total, language)}
                 </span>
-              </div>
+              </Link>
             ))
           )}
         </div>

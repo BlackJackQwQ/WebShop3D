@@ -16,6 +16,8 @@ import OrdersPanel from '../components/admin/OrdersPanel';
 import AccountsPanel from '../components/admin/AccountsPanel';
 import DiscountsPanel from '../components/admin/DiscountsPanel';
 import VouchersPanel from '../components/admin/VouchersPanel';
+import WalletsPanel from '../components/admin/WalletsPanel';
+import CreditsPanel from '../components/admin/CreditsPanel';
 
 export default function AdminPage() {
   const { theme } = useTheme();
@@ -43,6 +45,8 @@ export default function AdminPage() {
   const canManageAccounts = Boolean(plan?.capabilities.manageAccounts);
   const canManageDiscounts = Boolean(plan?.capabilities.manageDiscounts);
   const canManageVouchers = Boolean(plan?.capabilities.manageVouchers);
+  const canManageWallet = Boolean(plan?.capabilities.manageWallet);
+  const canManageCredits = Boolean(plan?.capabilities.manageCredits);
 
   const palette = {
     isDark,
@@ -400,6 +404,20 @@ export default function AdminPage() {
 
           {activeSection === 'vouchers' && canManageVouchers && (
             <VouchersPanel
+              palette={palette}
+              onNotice={(type, text) => setNotice({ type, text })}
+            />
+          )}
+
+          {activeSection === 'wallet' && canManageWallet && (
+            <WalletsPanel
+              palette={palette}
+              onNotice={(type, text) => setNotice({ type, text })}
+            />
+          )}
+
+          {activeSection === 'credits' && canManageCredits && (
+            <CreditsPanel
               palette={palette}
               onNotice={(type, text) => setNotice({ type, text })}
             />

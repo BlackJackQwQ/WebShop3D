@@ -29,6 +29,7 @@ export function mapAccount(row) {
     last_name: row.last_name ?? null,
     profile_picture: row.profile_picture ?? null,
     role: row.role,
+    email_verified: Boolean(row.email_verified_at),
     is_active: Boolean(Number(row.is_active)),
     has_password: Boolean(row.password_hash),
     created_at: row.created_at ?? null,

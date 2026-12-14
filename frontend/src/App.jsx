@@ -17,6 +17,9 @@ import CheckoutPage from './pages/CheckoutPage';
 import OrderPage from './pages/OrderPage';
 import WishlistPage from './pages/WishlistPage';
 import VoucherCenterPage from './pages/VoucherCenterPage';
+import WalletPage from './pages/WalletPage';
+import CreditsPage from './pages/CreditsPage';
+import NotificationsPage from './pages/NotificationsPage';
 import SystemPage from './pages/SystemPage';
 import NotFoundPage from './pages/NotFoundPage';
 import SiteFooter from './components/SiteFooter';
@@ -62,6 +65,9 @@ export default function App() {
           <Route path="/order/:id" element={<OrderPage />} />
           <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/vouchers" element={<VoucherCenterPage />} />
+          <Route path="/wallet" element={<WalletPage />} />
+          <Route path="/credits" element={<CreditsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/system" element={<SystemPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

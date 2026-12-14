@@ -291,6 +291,12 @@ export default function OrderPage() {
                   <strong style={{ color: 'var(--success)' }}>−{formatPrice(order.shipping_discount, language)}</strong>
                 </div>
               )}
+              {Number(order.credits_earned || 0) > 0 && (
+                <div className="cart-summary-row">
+                  <span style={{ color: muted }}>{t('credits.earnedFromOrder')}</span>
+                  <strong style={{ color: 'var(--success)' }}>+{Number(order.credits_earned).toLocaleString(language)} {t('credits.unit')}</strong>
+                </div>
+              )}
               {Number(order.auto_discount || 0) === 0 && Number(order.voucher_discount || 0) === 0 && Number(order.discount || 0) > 0 && (
                 <div className="cart-summary-row cart-summary-row--discount">
                   <span style={{ color: 'var(--success)' }}>{t('discount.label')}</span>

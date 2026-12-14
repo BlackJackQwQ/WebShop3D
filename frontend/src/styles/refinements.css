@@ -1600,6 +1600,37 @@ html[data-theme='dark'] .auth-control:hover {
   border-radius: var(--radius-sm);
 }
 
+/* Hero side column must not size to the unwrapped button row's max-content,
+   which squeezed the main column to ~180px. Cap it and stack actions. */
+@media (min-width: 981px) {
+  .overview-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  }
+}
+
+.overview-hero-side {
+  align-items: stretch;
+}
+
+.overview-hero-side .workspace-role-chip {
+  align-self: flex-end;
+}
+
+.overview-hero-side .overview-catalog-link {
+  align-self: flex-end;
+}
+
+.overview-actions {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+.overview-actions .overview-action {
+  width: 100%;
+  justify-content: center;
+}
+
 .overview-stat {
   padding: 1.1rem 1.2rem !important;
   border-radius: var(--radius-lg);

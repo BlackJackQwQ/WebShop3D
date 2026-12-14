@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -9,6 +9,8 @@ import AuthNotice from '../components/auth/AuthNotice';
 import PasswordStrength from '../components/auth/PasswordStrength';
 import { passwordRequirements } from '../auth/validation';
 import { authErrorToKey, fieldErrorsToKeys } from '../auth/errors';
+import { orderApi } from '../api/client';
+import { formatPrice } from '../data/catalog';
 
 const ORDERS = [
   { n: 'Wireless Headphones', d: 'Oct 24, 2025', id: '#ORD-001', statusKey: 'profile.delivered', p: '$189.99' },
@@ -50,7 +52,7 @@ const NAV_ITEMS = [
 
 export default function ProfilePage() {
   const { theme } = useTheme();
-  const { t, roleLabel } = useLanguage();
+  const { t, language, roleLabel } = useLanguage();
   const { user, logout, updatePassword } = useAuth();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
@@ -60,6 +62,17 @@ export default function ProfilePage() {
   const border = 'var(--border)';
   const panelBg = 'var(--surface)';
   const insetBg = 'var(--bg)';
+
+  const [savedTotal, setSavedTotal] = useState(null);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let cancelled = false;
+    orderApi.stats(6)
+      .then((data) => { if (!cancelled) setSavedTotal(Number(data?.stats?.totals?.saved || 0)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [user]);
 
   const [pwd, setPwd] = useState({ current: '', new: '', confirm: '', submitting: false });
   const [pwdErrors, setPwdErrors] = useState({});
@@ -300,6 +313,12 @@ export default function ProfilePage() {
 
   const orders = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+      {savedTotal !== null && (
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.75rem' }}>
+          <span style={{ fontSize: '0.85rem', color: muted }}>{t('profile.totalSaved')}</span>
+          <strong style={{ fontSize: '1rem', color: 'var(--success)' }}>{formatPrice(savedTotal, language)}</strong>
+        </div>
+      )}
       {ORDERS.map(order => (
         <div key={order.id} style={listRowStyle}>
           <div style={{ minWidth: 0 }}>

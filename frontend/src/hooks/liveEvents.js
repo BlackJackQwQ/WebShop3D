@@ -33,6 +33,10 @@ function ensureSource() {
   source.addEventListener('order.status', dispatch);
   source.addEventListener('product.updated', dispatch);
   source.addEventListener('deal.changed', dispatch);
+  source.addEventListener('wallet.topup_completed', dispatch);
+  source.addEventListener('wallet.changed', dispatch);
+  source.addEventListener('credits.changed', dispatch);
+  source.addEventListener('notification.new', dispatch);
   source.addEventListener('ready', dispatch);
 }
 

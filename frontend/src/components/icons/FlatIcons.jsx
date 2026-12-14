@@ -11,6 +11,13 @@ const baseProps = (size = 18) => ({
   style: { display: 'block', flexShrink: 0 },
 });
 
+export const BellIcon = ({ size = 17 }) => (
+  <svg {...baseProps(size)}>
+    <path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z" />
+    <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+  </svg>
+);
+
 export const SearchIcon = ({ size = 17 }) => (
   <svg {...baseProps(size)}>
     <circle cx="11" cy="11" r="7" />

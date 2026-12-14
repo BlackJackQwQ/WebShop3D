@@ -7,6 +7,7 @@ import { useCart } from '../cart/CartContext';
 import { useCategories } from '../categories/CategoryContext';
 import { useWishlist } from '../wishlist/WishlistContext';
 import { productApi } from '../api/client';
+import NotificationBell from './notifications/NotificationBell';
 import { formatPrice } from '../data/catalog';
 import {
   SearchIcon, CartIcon, GlobeIcon, MoonIcon, SunIcon, ChevronDownIcon,
@@ -316,6 +317,8 @@ export default function PrimaryNav() {
           <HeartIcon size={16} filled={wishlistCount > 0} />
           {wishlistCount > 0 && <span className="nav-wishlist__count">{wishlistCount}</span>}
         </Link>
+
+        {user && <NotificationBell />}
 
         <button
           type="button"

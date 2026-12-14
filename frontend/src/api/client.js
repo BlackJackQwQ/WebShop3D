@@ -149,6 +149,44 @@ export const voucherApi = {
   remove: (id) => request('/admin/vouchers/delete', { method: 'POST', body: { id } }),
 };
 
+export const walletApi = {
+  get: () => request('/wallet'),
+  topup: (amount, note) => request('/wallet/topup', { method: 'POST', body: { amount, note } }),
+  topupStatus: (id) => request(`/wallet/topup/${encodeURIComponent(id)}/status`),
+  adminList: () => request('/admin/wallets'),
+  adminTopups: () => request('/admin/wallet-topups'),
+  approveTopup: (id) => request('/admin/wallet-topups/approve', { method: 'POST', body: { id } }),
+  rejectTopup: (id) => request('/admin/wallet-topups/reject', { method: 'POST', body: { id } }),
+  adjust: (payload) => request('/admin/wallet/adjust', { method: 'POST', body: payload }),
+  adminPaymentSettings: () => request('/admin/payment-settings'),
+  updatePaymentSettings: (payload) => request('/admin/payment-settings/update', { method: 'POST', body: payload }),
+};
+
+export const creditsApi = {
+  get: () => request('/credits'),
+  rewards: () => request('/credits/rewards'),
+  redeem: (rewardId) => request('/credits/redeem', { method: 'POST', body: { reward_id: rewardId } }),
+  adminRewards: () => request('/admin/credit-rewards'),
+  createReward: (payload) => request('/admin/credit-rewards', { method: 'POST', body: payload }),
+  updateReward: (payload) => request('/admin/credit-rewards/update', { method: 'POST', body: payload }),
+  removeReward: (id) => request('/admin/credit-rewards/delete', { method: 'POST', body: { id } }),
+  adminList: () => request('/admin/credits'),
+  adjust: (payload) => request('/admin/credits/adjust', { method: 'POST', body: payload }),
+};
+
+export const notificationApi = {
+  list: (limit = 50) => request(`/notifications?limit=${encodeURIComponent(limit)}`),
+  unreadCount: () => request('/notifications/unread-count'),
+  markRead: (id) => request(`/notifications/${encodeURIComponent(id)}/read`, { method: 'POST', body: {} }),
+  markAllRead: () => request('/notifications/read-all', { method: 'POST', body: {} }),
+};
+
+export const emailApi = {
+  status: () => request('/email/status'),
+  request: (email) => request('/email/request', { method: 'POST', body: { email } }),
+  confirm: (code) => request('/email/confirm', { method: 'POST', body: { code } }),
+};
+
 export const analyticsApi = {
   get: (days = 14) => request(`/admin/analytics?days=${encodeURIComponent(days)}`),
 };
@@ -173,6 +211,8 @@ export const orderApi = {
     return request(`/orders?${params.toString()}`);
   },
   get: (id) => request(`/orders/${encodeURIComponent(id)}`),
+  stats: (months = 6) => request(`/orders/stats?months=${encodeURIComponent(months)}`),
+  statsByDays: (days = 30) => request(`/orders/stats?days=${encodeURIComponent(days)}`),
   adminList: ({ limit = 50, offset = 0, status = '', search = '' } = {}) => {
     const params = new URLSearchParams();
     params.set('limit', String(limit));
