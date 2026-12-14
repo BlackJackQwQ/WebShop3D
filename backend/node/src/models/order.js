@@ -236,7 +236,13 @@ export async function topProducts(limit = 5) {
 
 export async function totals() {
   const [orders, products, accounts] = await Promise.all([
-    queryOne("SELECT COUNT(*) AS n, COALESCE(SUM(total_amount), 0) AS revenue FROM orders WHERE status <> 'cancelled'"),
+    queryOne(
+      `SELECT COALESCE(SUM(status <> 'cancelled'), 0) AS n,
+              COUNT(*) AS total_all,
+              COALESCE(SUM(status = 'pending'), 0) AS pending_orders,
+              COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN total_amount ELSE 0 END), 0) AS revenue
+         FROM orders`
+    ),
     queryOne(
       `SELECT COUNT(*) AS n,
               COALESCE(AVG(price), 0) AS avg_price,
@@ -252,6 +258,8 @@ export async function totals() {
   ]);
   return {
     orders: Number(orders?.n ?? 0),
+    orders_all: Number(orders?.total_all ?? 0),
+    pending_orders: Number(orders?.pending_orders ?? 0),
     revenue: Number(orders?.revenue ?? 0),
     products: Number(products?.n ?? 0),
     accounts: Number(accounts?.n ?? 0),

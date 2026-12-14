@@ -214,6 +214,7 @@ export default function OverviewPanel({
     };
   }, []);
   const totals = analytics?.totals ?? null;
+  const heroPending = totals ? (totals.pending_orders ?? 0) : orders.filter(o => o.status === 'pending').length;
 
   const totalValue = products.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
   const averagePrice = products.length ? totalValue / products.length : 0;
@@ -397,7 +398,7 @@ export default function OverviewPanel({
               className="overview-meta-chip"
               style={{ backgroundColor: palette.insetBg, borderColor: palette.border, color: palette.muted }}
             >
-              <strong style={{ color: palette.fg }}>{loading ? '—' : products.length}</strong>{' '}
+              <strong style={{ color: palette.fg }}>{loading && !totals ? '—' : (totals?.products ?? products.length)}</strong>{' '}
               {t('overview.products').toLowerCase()}
             </span>
             <span
@@ -411,10 +412,10 @@ export default function OverviewPanel({
               className="overview-meta-chip"
               style={{ backgroundColor: palette.insetBg, borderColor: palette.border, color: palette.muted }}
             >
-              <strong style={{ color: palette.fg }}>{orders.length}</strong>{' '}
+              <strong style={{ color: palette.fg }}>{totals ? totals.orders_all : '—'}</strong>{' '}
               {language === 'vi' ? 'đơn hàng' : 'orders'}
-              {orders.filter(o => o.status === 'pending').length > 0 && (
-                <> ({orders.filter(o => o.status === 'pending').length} {language === 'vi' ? 'chờ xử lý' : 'pending'})</>
+              {heroPending > 0 && (
+                <> ({heroPending} {language === 'vi' ? 'chờ xử lý' : 'pending'})</>
               )}
             </span>
             <span
@@ -422,13 +423,18 @@ export default function OverviewPanel({
               style={{ backgroundColor: palette.insetBg, borderColor: palette.border, color: palette.muted }}
             >
               <strong style={{ color: palette.fg }}>
-                {formatPrice(orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + (Number(o.total) || 0), 0), language)}
+                {totals ? formatPrice(totals.revenue, language) : '—'}
               </strong>{' '}
               {language === 'vi' ? 'doanh thu' : 'revenue'}
             </span>
             {updatedLabel && (
               <span className="overview-meta-text" style={{ color: palette.muted }}>
                 {t('overview.updatedAt', { time: updatedLabel })}
+              </span>
+            )}
+            {totals && totals.orders_all === 0 && (
+              <span className="overview-meta-text" style={{ color: palette.muted }}>
+                {t('overview.noOrdersYet')}
               </span>
             )}
           </div>
