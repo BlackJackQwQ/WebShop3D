@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { voucherApi, productApi } from '../../api/client';
 import { useCategories } from '../../categories/CategoryContext';
-import { formatPrice } from '../../data/catalog';
+import { formatPrice, vndInputValue, usdFromVndInput } from '../../data/catalog';
 import { voucherBadge } from '../vouchers/voucherText';
 
 const EMPTY_FORM = {
@@ -85,9 +85,9 @@ export default function VouchersPanel({ palette, onNotice }) {
       kind: voucher.kind,
       scope_type: voucher.scope_type || 'all',
       scope_value: voucher.scope_value ?? '',
-      value: String(voucher.value ?? ''),
-      max_discount: voucher.max_discount === null || voucher.max_discount === undefined ? '' : String(voucher.max_discount),
-      min_spend: String(voucher.min_spend || 0),
+      value: voucher.kind === 'percent' ? String(voucher.value ?? '') : vndInputValue(voucher.value ?? 0),
+      max_discount: voucher.max_discount === null || voucher.max_discount === undefined ? '' : vndInputValue(voucher.max_discount),
+      min_spend: vndInputValue(voucher.min_spend || 0),
       starts_at: toLocalInput(voucher.starts_at),
       ends_at: toLocalInput(voucher.ends_at),
       total_limit: voucher.total_limit === null || voucher.total_limit === undefined ? '' : String(voucher.total_limit),
@@ -121,9 +121,9 @@ export default function VouchersPanel({ palette, onNotice }) {
       kind: form.kind,
       scope_type: form.type === 'discount' ? form.scope_type : 'all',
       scope_value: form.type === 'discount' && form.scope_type !== 'all' ? String(form.scope_value).trim() : null,
-      value: isFreeShipping ? 0 : value,
-      max_discount: isPercentDiscount && form.max_discount !== '' ? Number(form.max_discount) : null,
-      min_spend: Number(form.min_spend || 0),
+      value: isFreeShipping ? 0 : (isPercentDiscount ? value : usdFromVndInput(form.value)),
+      max_discount: isPercentDiscount && form.max_discount !== '' ? usdFromVndInput(form.max_discount) : null,
+      min_spend: usdFromVndInput(form.min_spend || 0),
       starts_at: form.starts_at || null,
       ends_at: form.ends_at || null,
       total_limit: form.total_limit === '' ? null : Number(form.total_limit),
@@ -252,19 +252,19 @@ export default function VouchersPanel({ palette, onNotice }) {
           )}
           {!isFreeShipping && (
             <label className="discounts-field">
-              <span style={{ color: palette.muted }}>{t('vouchers.admin.value')}</span>
-              <input style={inputStyle} type="number" min="0" step="0.01" value={form.value} onChange={e => setField('value', e.target.value)} required />
+              <span style={{ color: palette.muted }}>{t('vouchers.admin.value')}{isPercentDiscount ? '' : ' (VNĐ)'}</span>
+              <input style={inputStyle} type="number" min="0" step={isPercentDiscount ? '0.01' : '1000'} value={form.value} onChange={e => setField('value', e.target.value)} required />
             </label>
           )}
           {isPercentDiscount && (
             <label className="discounts-field">
-              <span style={{ color: palette.muted }}>{t('vouchers.admin.maxDiscount')}</span>
-              <input style={inputStyle} type="number" min="0" step="0.01" value={form.max_discount} onChange={e => setField('max_discount', e.target.value)} />
+              <span style={{ color: palette.muted }}>{t('vouchers.admin.maxDiscount')} (VNĐ)</span>
+              <input style={inputStyle} type="number" min="0" step="1000" value={form.max_discount} onChange={e => setField('max_discount', e.target.value)} />
             </label>
           )}
           <label className="discounts-field">
-            <span style={{ color: palette.muted }}>{t('vouchers.admin.minSpend')}</span>
-            <input style={inputStyle} type="number" min="0" step="0.01" value={form.min_spend} onChange={e => setField('min_spend', e.target.value)} />
+            <span style={{ color: palette.muted }}>{t('vouchers.admin.minSpend')} (VNĐ)</span>
+            <input style={inputStyle} type="number" min="0" step="1000" value={form.min_spend} onChange={e => setField('min_spend', e.target.value)} />
           </label>
           <label className="discounts-field">
             <span style={{ color: palette.muted }}>{t('vouchers.admin.startsAt')}</span>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { orderApi } from '../../api/client';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { formatPrice } from '../../data/catalog';
 
 const ORDER_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
 const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded'];
@@ -128,7 +129,7 @@ export default function OrdersPanel({
                       {order.shipping_address?.full_name} · {order.shipping_address?.email}
                     </span>
                     <div style={{ color: palette.muted, fontSize: '0.8rem', marginTop: '0.2rem' }}>
-                      {order.item_count} item(s) · ${order.total.toFixed(2)} {order.currency} · {order.payment_method.toUpperCase()}
+                      {order.item_count} item(s) · {formatPrice(order.total, language)} · {order.payment_method.toUpperCase()}
                     </div>
                   </div>
 
@@ -191,7 +192,7 @@ export default function OrdersPanel({
                       <strong style={{ color: palette.fg }}>Items:</strong>
                       {order.items.map((item) => (
                         <div key={item.id}>
-                          {item.quantity}x {item.name} — ${item.line_total.toFixed(2)}
+                          {item.quantity}x {item.name} — {formatPrice(item.line_total, language)}
                         </div>
                       ))}
                     </div>

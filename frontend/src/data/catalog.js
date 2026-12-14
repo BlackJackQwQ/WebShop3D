@@ -99,16 +99,35 @@ function dateValue(value) {
   return Number.isFinite(time) ? time : 0;
 }
 
-export function formatPrice(value, language = 'en') {
+/**
+ * Storefront currency is Vietnamese đồng only. Prices are stored internally
+ * in USD units; display converts at a fixed 26.000 ₫ = $1 and rounds to the
+ * nearest 1.000 ₫. Keep VND_PER_USD in sync with backend/src/money.js.
+ */
+export const VND_PER_USD = 26000;
+
+export function toVnd(valueUsd) {
+  const number = Number(valueUsd);
+  if (!Number.isFinite(number)) return 0;
+  return Math.round((number * VND_PER_USD) / 1000) * 1000;
+}
+
+/** For admin money inputs: USD stored value -> VND input value. */
+export function vndInputValue(valueUsd) {
+  return String(toVnd(valueUsd));
+}
+
+/** For admin money inputs: VND input value -> USD stored value. */
+export function usdFromVndInput(valueVnd) {
+  const number = Number(valueVnd);
+  if (!Number.isFinite(number)) return 0;
+  return Math.round((number / VND_PER_USD) * 100) / 100;
+}
+
+export function formatPrice(value, _language = 'en') {
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
-  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(number);
+  return `${toVnd(number).toLocaleString('vi-VN')} ₫`;
 }
 
 export function discountPercent(product) {

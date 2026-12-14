@@ -1,6 +1,7 @@
 import express from 'express';
 import { orderRepo, accountRepo, discountRepo, walletRepo, creditRepo, notificationRepo } from '../models/index.js';
 import { sendOrderPlacedEmail, sendOrderStatusEmail } from '../mailer.js';
+import { formatVnd } from '../money.js';
 import { requireAdmin } from '../auth.js';
 import { publish } from '../events.js';
 import {
@@ -203,7 +204,7 @@ export function ordersRouter() {
     await notificationRepo.createNotification(req.accountId, {
       type: 'order.placed',
       titleKey: 'notifications.orderPlaced',
-      vars: { code: order.code, total: `$${Number(order.total || 0).toFixed(2)}` },
+      vars: { code: order.code, total: formatVnd(order.total) },
       link: `/order/${order.id}`,
     });
     if (buyer?.email && buyer.email_verified_at) {

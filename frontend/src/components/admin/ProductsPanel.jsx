@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useCategories } from '../../categories/CategoryContext';
-import { formatPrice } from '../../data/catalog';
+import { formatPrice, vndInputValue, usdFromVndInput } from '../../data/catalog';
 import { productApi } from '../../api/client';
 
 const EMPTY_FORM = {
@@ -209,9 +209,9 @@ export default function ProductsPanel({
     setDeleteId(null);
     setForm({
       name: product.name || '',
-      price: String(product.price ?? ''),
+      price: product.price != null ? vndInputValue(product.price) : '',
       compare_at_price:
-        product.compare_at_price != null ? String(product.compare_at_price) : '',
+        product.compare_at_price != null ? vndInputValue(product.compare_at_price) : '',
       category: product.category || '',
       image: product.image || '',
       description: product.description || '',
@@ -256,9 +256,9 @@ export default function ProductsPanel({
 
     const payload = {
       name: form.name.trim(),
-      price: Number(form.price),
+      price: usdFromVndInput(form.price),
       compare_at_price:
-        form.compare_at_price.trim() === '' ? null : Number(form.compare_at_price),
+        form.compare_at_price.trim() === '' ? null : usdFromVndInput(form.compare_at_price),
       category: form.category,
       image: form.image.trim(),
       description: form.description.trim(),
@@ -445,20 +445,20 @@ export default function ProductsPanel({
             </label>
 
             <label className="admin-field" style={{ color: palette.muted }}>
-              {t('adminProducts.price')}
+              {t('adminProducts.price')} (VNĐ)
               <input
                 value={form.price}
                 onChange={event => setForm(current => ({ ...current, price: event.target.value }))}
                 placeholder={t('adminProducts.price')}
                 type="number"
                 min="0"
-                step="0.01"
+                step="1000"
                 style={inputStyle}
               />
             </label>
 
             <label className="admin-field" style={{ color: palette.muted }}>
-              {t('adminProducts.compareAtPrice')}
+              {t('adminProducts.compareAtPrice')} (VNĐ)
               <input
                 value={form.compare_at_price}
                 onChange={event =>
@@ -467,7 +467,7 @@ export default function ProductsPanel({
                 placeholder={t('adminProducts.compareAtPlaceholder')}
                 type="number"
                 min="0"
-                step="0.01"
+                step="1000"
                 style={inputStyle}
               />
             </label>

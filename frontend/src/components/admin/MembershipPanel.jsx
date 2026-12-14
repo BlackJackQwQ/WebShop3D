@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { membershipApi, voucherApi } from '../../api/client';
-import { formatPrice } from '../../data/catalog';
+import { formatPrice, vndInputValue, usdFromVndInput } from '../../data/catalog';
 
 const EMPTY_PLAN = { id: null, title: '', price_usd: '', duration_days: '30', bonus_multiplier: '1', is_active: true };
 
@@ -94,7 +94,7 @@ export default function MembershipPanel({ palette, onNotice }) {
 
   const startEditPlan = (plan) => {
     setPlanForm({
-      id: plan.id, title: plan.title, price_usd: String(plan.price_usd),
+      id: plan.id, title: plan.title, price_usd: vndInputValue(plan.price_usd),
       duration_days: String(plan.duration_days), bonus_multiplier: String(plan.bonus_multiplier),
       is_active: Boolean(plan.is_active),
     });
@@ -108,7 +108,7 @@ export default function MembershipPanel({ palette, onNotice }) {
     if (!planForm.title.trim()) return setPlanError(t('membership.admin.planTitle'));
     const payload = {
       title: planForm.title.trim(),
-      price_usd: Number(planForm.price_usd),
+      price_usd: usdFromVndInput(planForm.price_usd),
       duration_days: Number(planForm.duration_days),
       bonus_multiplier: Number(planForm.bonus_multiplier),
       is_active: planForm.is_active,
@@ -236,7 +236,7 @@ export default function MembershipPanel({ palette, onNotice }) {
           </label>
           <label className="discounts-field">
             <span style={{ color: palette.muted }}>{t('membership.admin.priceUsd')}</span>
-            <input style={inputStyle} type="number" min="0" step="0.01" value={planForm.price_usd} onChange={(e) => setPlanField('price_usd', e.target.value)} required />
+            <input style={inputStyle} type="number" min="0" step="1000" value={planForm.price_usd} onChange={(e) => setPlanField('price_usd', e.target.value)} required />
           </label>
           <label className="discounts-field">
             <span style={{ color: palette.muted }}>{t('membership.admin.durationDays')}</span>

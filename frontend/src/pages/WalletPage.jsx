@@ -185,7 +185,7 @@ export default function WalletPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
           <label>
             <span style={{ color: muted, fontSize: '0.8rem' }}>{t('wallet.topupAmount')}</span>
-            <input style={inputStyle} type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <input style={inputStyle} type="number" min="1000" step="1000" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </label>
           <label>
             <span style={{ color: muted, fontSize: '0.8rem' }}>{t('wallet.topupNote')}</span>

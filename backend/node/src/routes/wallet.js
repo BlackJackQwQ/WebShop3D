@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { walletRepo, notificationRepo, accountRepo } from '../models/index.js';
 import { sendTopupCompletedEmail } from '../mailer.js';
+import { formatVnd } from '../money.js';
 import { requireAdmin } from '../auth.js';
 import { publish } from '../events.js';
 import { getSettings, upsertSettings, isVietQrEnabled } from '../models/paymentSettings.js';
@@ -27,7 +28,7 @@ function mapTransaction(row) {
 
 async function notifyTopupCompleted(accountId, transactionId) {
   const tx = await walletRepo.getTopupByIdForAccount(transactionId, accountId).catch(() => null);
-  const amount = tx ? `$${Number(tx.amount || 0).toFixed(2)}` : '';
+  const amount = tx ? formatVnd(tx.amount) : '';
   await notificationRepo.createNotification(accountId, {
     type: 'wallet.topup_completed',
     titleKey: 'notifications.topupCompleted',
@@ -73,12 +74,18 @@ export function walletRouter() {
   router.post('/wallet/topup', route(async (req, res) => {
     if (!req.accountId) fail('Not authenticated.', 401);
     const data = await body(req);
-    const amount = Number(data.amount ?? 0);
+    const settings = await getSettings();
+    const rate = Number(settings?.vnd_per_usd || 26000);
+    // Shoppers enter VND; wallet storage stays in USD units internally.
+    let amount = Number(data.amount ?? 0);
+    if (data.amount_vnd !== undefined && data.amount_vnd !== null && data.amount_vnd !== '') {
+      const amountVnd = Math.round(Number(data.amount_vnd) / 1000) * 1000;
+      amount = Math.round((amountVnd / rate) * 100) / 100;
+    }
     const note = typeof data.note === 'string' && data.note.trim() ? data.note.trim().slice(0, 255) : null;
     const transactionId = await walletRepo.createTopupRequest(req.accountId, amount, note);
 
     const response = { requested: true, transaction_id: transactionId, amount, expires_in_seconds: 900 };
-    const settings = await getSettings();
     if (isVietQrEnabled(settings)) {
       const amountVnd = usdToVnd(amount, settings.vnd_per_usd);
       const referenceCode = `WS3D${transactionId}`;
@@ -105,7 +112,7 @@ export function walletRouter() {
     await notificationRepo.notifyAdmins({
       type: 'wallet.topup_requested',
       titleKey: 'notifications.topupRequested',
-      vars: { amount: `$${Number(amount || 0).toFixed(2)}` },
+      vars: { amount: formatVnd(amount) },
       link: '/admin',
     });
     sendJson(res, response, 201);

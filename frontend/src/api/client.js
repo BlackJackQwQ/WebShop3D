@@ -151,7 +151,7 @@ export const voucherApi = {
 
 export const walletApi = {
   get: () => request('/wallet'),
-  topup: (amount, note) => request('/wallet/topup', { method: 'POST', body: { amount, note } }),
+  topup: (amountVnd, note) => request('/wallet/topup', { method: 'POST', body: { amount_vnd: amountVnd, note } }),
   topupStatus: (id) => request(`/wallet/topup/${encodeURIComponent(id)}/status`),
   adminList: () => request('/admin/wallets'),
   adminTopups: () => request('/admin/wallet-topups'),

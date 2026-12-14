@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { walletApi } from '../../api/client';
-import { formatPrice } from '../../data/catalog';
+import { formatPrice, usdFromVndInput } from '../../data/catalog';
 
 export default function WalletsPanel({ palette, onNotice }) {
   const { t, language } = useLanguage();
@@ -70,7 +70,7 @@ export default function WalletsPanel({ palette, onNotice }) {
     try {
       await walletApi.adjust({
         account_id: Number(adjust.account_id),
-        amount,
+        amount: usdFromVndInput(amount),
         note: adjust.note.trim() || undefined,
       });
       onNotice?.('success', t('wallet.admin.adjusted'));
@@ -172,8 +172,8 @@ export default function WalletsPanel({ palette, onNotice }) {
           </select>
         </label>
         <label className="discounts-field">
-          <span style={{ color: palette.muted }}>{t('wallet.admin.amount')}</span>
-          <input style={inputStyle} type="number" step="0.01" value={adjust.amount} onChange={(e) => setAdjust((c) => ({ ...c, amount: e.target.value }))} required />
+          <span style={{ color: palette.muted }}>{t('wallet.admin.amount')} (VNĐ)</span>
+          <input style={inputStyle} type="number" step="1000" value={adjust.amount} onChange={(e) => setAdjust((c) => ({ ...c, amount: e.target.value }))} required />
         </label>
         <label className="discounts-field">
           <span style={{ color: palette.muted }}>{t('wallet.admin.note')}</span>

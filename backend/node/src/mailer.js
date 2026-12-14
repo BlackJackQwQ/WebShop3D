@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import { config } from './config.js';
+import { formatVnd } from './money.js';
 
 let client = null;
 
@@ -9,7 +10,7 @@ function getClient() {
   return client;
 }
 
-const money = (value) => `$${Number(value || 0).toFixed(2)}`;
+const money = (value) => formatVnd(value);
 
 /**
  * Send one email. Never throws: failures are logged so transactional flows
