@@ -341,7 +341,7 @@ export default function PrimaryNav() {
           }}
         >
           <GlobeIcon size={15} />
-          <span>{currentLanguage.short}</span>
+          <span className="nav-lang-label">{currentLanguage.short}</span>
         </button>
 
         <button
@@ -371,7 +371,7 @@ export default function PrimaryNav() {
           (!user ? (
             <>
               <button onClick={() => navigate('/login')} style={btnStyle(isDark)}>{t('nav.logIn')}</button>
-              <button onClick={() => navigate('/signup')} style={btnStyle(isDark, true)}>{t('nav.signUp')}</button>
+              <button className="nav-signup" onClick={() => navigate('/signup')} style={btnStyle(isDark, true)}>{t('nav.signUp')}</button>
             </>
           ) : (
             <div style={{ position: 'relative' }}>
