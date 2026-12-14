@@ -6,7 +6,7 @@ import { formatVnd } from '../money.js';
 import { requireAdmin } from '../auth.js';
 import { publish } from '../events.js';
 import { getSettings, upsertSettings, isVietQrEnabled } from '../models/paymentSettings.js';
-import { buildVietQrPayload, usdToVnd, VIETNAM_BANKS } from '../vietqr.js';
+import { buildVietQrPayload, VIETNAM_BANKS } from '../vietqr.js';
 import { route, sendJson, fail, body, toInt } from '../http.js';
 
 function mapTransaction(row) {
@@ -75,19 +75,17 @@ export function walletRouter() {
     if (!req.accountId) fail('Not authenticated.', 401);
     const data = await body(req);
     const settings = await getSettings();
-    const rate = Number(settings?.vnd_per_usd || 26000);
-    // Shoppers enter VND; wallet storage stays in USD units internally.
-    let amount = Number(data.amount ?? 0);
-    if (data.amount_vnd !== undefined && data.amount_vnd !== null && data.amount_vnd !== '') {
-      const amountVnd = Math.round(Number(data.amount_vnd) / 1000) * 1000;
-      amount = Math.round((amountVnd / rate) * 100) / 100;
-    }
+    // Amounts are native VND (legacy `amount` USD callers are treated as VND).
+    const rawAmount = data.amount_vnd !== undefined && data.amount_vnd !== null && data.amount_vnd !== ''
+      ? Number(data.amount_vnd)
+      : Number(data.amount ?? 0);
+    const amount = Math.round(rawAmount / 1000) * 1000;
     const note = typeof data.note === 'string' && data.note.trim() ? data.note.trim().slice(0, 255) : null;
     const transactionId = await walletRepo.createTopupRequest(req.accountId, amount, note);
 
     const response = { requested: true, transaction_id: transactionId, amount, expires_in_seconds: 900 };
     if (isVietQrEnabled(settings)) {
-      const amountVnd = usdToVnd(amount, settings.vnd_per_usd);
+      const amountVnd = amount;
       const referenceCode = `WS3D${transactionId}`;
       await walletRepo.attachTopupPayment(transactionId, amountVnd, referenceCode);
       response.amount_vnd = amountVnd;

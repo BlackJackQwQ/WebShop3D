@@ -94,7 +94,7 @@ export default function MembershipPanel({ palette, onNotice }) {
 
   const startEditPlan = (plan) => {
     setPlanForm({
-      id: plan.id, title: plan.title, price_usd: vndInputValue(plan.price_usd),
+      id: plan.id, title: plan.title, price_usd: vndInputValue(plan.price_vnd ?? 0),
       duration_days: String(plan.duration_days), bonus_multiplier: String(plan.bonus_multiplier),
       is_active: Boolean(plan.is_active),
     });
@@ -108,7 +108,7 @@ export default function MembershipPanel({ palette, onNotice }) {
     if (!planForm.title.trim()) return setPlanError(t('membership.admin.planTitle'));
     const payload = {
       title: planForm.title.trim(),
-      price_usd: usdFromVndInput(planForm.price_usd),
+      price_vnd: usdFromVndInput(planForm.price_usd),
       duration_days: Number(planForm.duration_days),
       bonus_multiplier: Number(planForm.bonus_multiplier),
       is_active: planForm.is_active,
@@ -269,7 +269,7 @@ export default function MembershipPanel({ palette, onNotice }) {
           {plans.map((plan) => (
             <li key={plan.id} className="panel discounts-row" style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}>
               <span className="discounts-row__badge" style={{ backgroundColor: 'var(--accent-soft)', color: palette.accent }}>
-                {formatPrice(plan.price_usd, language)}
+                {formatPrice(plan.price_vnd, language)}
               </span>
               <span className="discounts-row__main">
                 <strong style={{ color: palette.fg }}>{plan.title}</strong>

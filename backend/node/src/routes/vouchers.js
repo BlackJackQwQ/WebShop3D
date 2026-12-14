@@ -10,8 +10,8 @@ const TYPES = new Set(['discount', 'shipping']);
 const DISCOUNT_KINDS = new Set(['percent', 'amount']);
 const SHIPPING_KINDS = new Set(['free', 'amount']);
 const SCOPES = new Set(['all', 'category', 'product']);
-const FREE_SHIPPING_THRESHOLD = 50;
-const SHIPPING_FEE = 5;
+const FREE_SHIPPING_THRESHOLD = 1300000;
+const SHIPPING_FEE = 130000;
 
 function toDbDate(value) {
   if (value === null || value === undefined || value === '') return null;

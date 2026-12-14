@@ -359,7 +359,7 @@ if (process.env.RUN_MUTATIONS === '1') {
       const expectedSubtotal = round2(
         productOne.data.item.price * 2 + productTwo.data.item.price
       );
-      const expectedShipping = expectedSubtotal >= 50 ? 0 : 5;
+      const expectedShipping = expectedSubtotal >= 1300000 ? 0 : 130000;
       const expectedTotal = round2(expectedSubtotal + expectedShipping);
 
       const created = await call('/orders', {

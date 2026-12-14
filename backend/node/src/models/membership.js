@@ -1,6 +1,5 @@
 import { execute, query, queryOne, withTransaction } from '../db.js';
 import { fail } from '../http.js';
-import { getSettings as getPaymentSettings } from './paymentSettings.js';
 import { applyDelta } from './wallet.js';
 import { createNotification } from './notification.js';
 
@@ -111,10 +110,9 @@ export async function getActiveSubscription(accountId, executor = null) {
 /** Compute tier + effective earn multiplier (tier mult + VIP bonus). */
 export async function computeMembership(accountId, executor = null) {
   const settings = await getSettings();
-  const paymentSettings = await getPaymentSettings();
-  const rate = Number(paymentSettings?.vnd_per_usd || 26000);
-  const spentUsd = await spendLast30Days(accountId, executor);
-  const spentVnd = Math.round(spentUsd * rate);
+  const rate = 26000; // legacy reference for the USD-equivalent field below
+  const spentVnd = Math.round(await spendLast30Days(accountId, executor));
+  const spentUsd = Math.round((spentVnd / rate) * 100) / 100;
   const tierInfo = tierForSpend(spentVnd, settings);
   const subscription = await getActiveSubscription(accountId, executor);
   const vipBonus = subscription ? Number(subscription.bonus_multiplier || 0) : 0;
@@ -202,16 +200,16 @@ export function findPlan(id) {
 
 export function createPlan(payload) {
   return execute(
-    `INSERT INTO vip_plans (title, price_usd, duration_days, bonus_multiplier, is_active)
-     VALUES (?, ?, ?, ?, ?)`,
-    [payload.title, payload.priceUsd, payload.durationDays, payload.bonusMultiplier, payload.isActive ? 1 : 0],
+    `INSERT INTO vip_plans (title, price_usd, price_vnd, duration_days, bonus_multiplier, is_active)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [payload.title, Math.round((payload.priceVnd / 26000) * 100) / 100, payload.priceVnd, payload.durationDays, payload.bonusMultiplier, payload.isActive ? 1 : 0],
   );
 }
 
 export function updatePlan(id, payload) {
   return execute(
-    `UPDATE vip_plans SET title = ?, price_usd = ?, duration_days = ?, bonus_multiplier = ?, is_active = ? WHERE id = ?`,
-    [payload.title, payload.priceUsd, payload.durationDays, payload.bonusMultiplier, payload.isActive ? 1 : 0, id],
+    `UPDATE vip_plans SET title = ?, price_usd = ?, price_vnd = ?, duration_days = ?, bonus_multiplier = ?, is_active = ? WHERE id = ?`,
+    [payload.title, Math.round((payload.priceVnd / 26000) * 100) / 100, payload.priceVnd, payload.durationDays, payload.bonusMultiplier, payload.isActive ? 1 : 0, id],
   );
 }
 
@@ -231,7 +229,7 @@ export function buySubscription(accountId, planId) {
     if (!plan) fail('Plan not found.', 404);
     if (Number(plan.is_active) !== 1) fail('This plan is not available.', 422);
 
-    const price = Number(plan.price_usd || 0);
+    const price = Number(plan.price_vnd || 0);
     if (price > 0) {
       await applyDelta(connection, accountId, -price, {
         type: 'payment',

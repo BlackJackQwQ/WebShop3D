@@ -1,6 +1,6 @@
 /** Shared cart/checkout pricing rules. Keep these in sync with the backend. */
-export const FREE_SHIPPING_THRESHOLD = 50;
-export const SHIPPING_FEE = 5;
+export const FREE_SHIPPING_THRESHOLD = 1300000;
+export const SHIPPING_FEE = 130000;
 
 export function roundMoney(value) {
   const number = Number(value);
@@ -100,13 +100,13 @@ export function shippingVoucherAmount(voucher, subtotal, shippingFee) {
   return roundMoney(voucher.kind === 'free' || !(value > 0) ? shippingFee : Math.min(value, shippingFee));
 }
 
-/** Loyalty credits earned: 5 per $1 paid merchandise. Mirrors backend credits.js. */
+/** Loyalty credits earned: 5 per 26.000 ₫ paid merchandise. Mirrors backend credits.js. */
 export const CREDITS_PER_DOLLAR = 5;
-export function earnCreditsFor(paidMerchandise, multiplier = 1) {
-  const amount = Number(paidMerchandise || 0);
+export function earnCreditsFor(paidMerchandiseVnd, multiplier = 1) {
+  const amount = Number(paidMerchandiseVnd || 0);
   const mult = Number(multiplier || 1);
   if (!Number.isFinite(amount) || amount <= 0 || !(mult > 0)) return 0;
-  return Math.floor(amount * CREDITS_PER_DOLLAR * mult);
+  return Math.floor((amount / 26000) * CREDITS_PER_DOLLAR * mult);
 }
 
 /** Full local breakdown mirroring the server order of operations. */

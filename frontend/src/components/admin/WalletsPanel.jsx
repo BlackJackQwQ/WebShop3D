@@ -216,10 +216,6 @@ export default function WalletsPanel({ palette, onNotice }) {
           <span style={{ color: palette.muted }}>{t('wallet.bank.city')}</span>
           <input style={inputStyle} value={bankForm.merchant_city} onChange={(e) => setBankForm((c) => ({ ...c, merchant_city: e.target.value }))} />
         </label>
-        <label className="discounts-field">
-          <span style={{ color: palette.muted }}>{t('wallet.bank.rate')}</span>
-          <input style={inputStyle} type="number" min="1" step="1" value={bankForm.vnd_per_usd} onChange={(e) => setBankForm((c) => ({ ...c, vnd_per_usd: e.target.value }))} />
-        </label>
         <label className="discounts-check" style={{ color: palette.fg }}>
           <input type="checkbox" checked={bankForm.is_enabled} onChange={(e) => setBankForm((c) => ({ ...c, is_enabled: e.target.checked }))} />
           {t('wallet.bank.enabled')}

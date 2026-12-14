@@ -11,8 +11,8 @@ import {
 const PAYMENT_METHODS = new Set(['cod', 'wallet']);
 const ORDER_STATUSES = new Set(['pending', 'processing', 'shipped', 'delivered', 'cancelled']);
 const PAYMENT_STATUSES = new Set(['unpaid', 'paid', 'refunded']);
-const FREE_SHIPPING_THRESHOLD = 50;
-const SHIPPING_FEE = 5;
+const FREE_SHIPPING_THRESHOLD = 1300000;
+const SHIPPING_FEE = 130000;
 const MAX_LINES = 50;
 const MAX_QUANTITY = 99;
 

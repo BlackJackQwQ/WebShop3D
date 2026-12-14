@@ -158,7 +158,6 @@ export default function MembershipPage() {
             </strong>
             <span style={{ color: muted, fontSize: '0.85rem' }}>
               {t('membership.spent30d')}: <strong style={{ color: fg }}>{formatVnd(membership.spent_vnd_30d)}</strong>
-              {' · '}{formatPrice(membership.spent_usd_30d, language)}
             </span>
           </div>
           <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
@@ -216,13 +215,13 @@ export default function MembershipPage() {
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
           {plans.map((plan) => {
-            const insufficient = walletBalance !== null && walletBalance < Number(plan.price_usd || 0);
+            const insufficient = walletBalance !== null && walletBalance < Number(plan.price_vnd || 0);
             return (
               <li key={plan.id} className="panel" style={cardStyle}>
                 <span style={{ minWidth: 0, flex: 1 }}>
                   <strong style={{ color: fg, display: 'block' }}>{plan.title}</strong>
                   <span style={{ color: muted, fontSize: '0.8rem' }}>
-                    {formatPrice(plan.price_usd, language)} · {t('membership.days', { count: plan.duration_days })} · {t('membership.vipBonus', { bonus: plan.bonus_multiplier })}
+                    {formatPrice(plan.price_vnd, language)} · {t('membership.days', { count: plan.duration_days })} · {t('membership.vipBonus', { bonus: plan.bonus_multiplier })}
                   </span>
                 </span>
                 <button

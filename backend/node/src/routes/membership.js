@@ -9,6 +9,7 @@ function mapPlan(row) {
     id: Number(row.id),
     title: row.title || '',
     price_usd: Number(row.price_usd || 0),
+    price_vnd: Number(row.price_vnd || 0),
     duration_days: Number(row.duration_days || 30),
     bonus_multiplier: Number(row.bonus_multiplier || 0),
     is_active: Number(row.is_active ?? 1),
@@ -18,15 +19,17 @@ function mapPlan(row) {
 function parsePlan(data) {
   const title = String(data.title ?? '').trim();
   if (!title) fail('Plan title is required.', 422, { title: 'Give the plan a title.' });
-  const priceUsd = Number(data.price_usd ?? data.priceUsd ?? 0);
-  if (!Number.isFinite(priceUsd) || priceUsd < 0) fail('Plan price must be zero or more.', 422, { price_usd: 'Enter zero or more.' });
+  const priceVnd = data.price_vnd !== undefined && data.price_vnd !== null
+    ? Math.round(Number(data.price_vnd) / 1000) * 1000
+    : Math.round((Number(data.price_usd ?? data.priceUsd ?? 0) * 26000) / 1000) * 1000;
+  if (!Number.isFinite(priceVnd) || priceVnd < 0) fail('Plan price must be zero or more.', 422, { price_usd: 'Enter zero or more.' });
   const durationDays = Math.trunc(Number(data.duration_days ?? data.durationDays ?? 30));
   if (!(durationDays >= 1)) fail('Duration must be at least 1 day.', 422, { duration_days: 'Enter 1 or more days.' });
   const bonusMultiplier = Number(data.bonus_multiplier ?? data.bonusMultiplier ?? 1);
   if (!Number.isFinite(bonusMultiplier) || bonusMultiplier < 0) fail('Bonus multiplier must be zero or more.', 422, { bonus_multiplier: 'Enter zero or more.' });
   return {
     title,
-    priceUsd,
+    priceVnd,
     durationDays,
     bonusMultiplier,
     isActive: data.is_active === undefined && data.isActive === undefined ? true : Boolean(data.is_active ?? data.isActive),

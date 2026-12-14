@@ -26,10 +26,17 @@ function normalizeItem(item) {
   const id = Number(item?.id);
   if (!Number.isFinite(id) || id <= 0) return null;
 
+  // One-time VND switch: legacy carts stored USD-unit prices (< 1000).
+  // Convert those to VND; native VND prices pass through rounded to 1.000.
+  const rawPrice = Number(item.price) || 0;
+  const price = rawPrice > 0 && rawPrice < 1000
+    ? Math.round((rawPrice * 26000) / 1000) * 1000
+    : Math.round(rawPrice / 1000) * 1000;
+
   return {
     id,
     name: String(item.name || `Product ${id}`),
-    price: Number(item.price) || 0,
+    price,
     image: item.image || FALLBACK_IMAGE,
     category: item.category || '',
     quantity: Math.min(MAX_QUANTITY, Math.max(1, Math.floor(Number(item.quantity) || 1))),

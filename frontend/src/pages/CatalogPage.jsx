@@ -18,9 +18,9 @@ import {
 
 const PRICE_RANGES = [
   { id: 'all', en: 'All prices', vi: 'Mọi mức giá', min: null, max: null },
-  { id: 'under25', en: 'Under $25', vi: 'Dưới $25', min: null, max: 25 },
-  { id: '25to100', en: '$25 – $100', vi: '$25 – $100', min: 25, max: 100 },
-  { id: 'over100', en: '$100+', vi: 'Trên $100', min: 100, max: null },
+  { id: 'under25', en: 'Under 650.000 ₫', vi: 'Dưới 650.000 ₫', min: null, max: 650000 },
+  { id: '25to100', en: '650.000 – 2.600.000 ₫', vi: '650.000 – 2.600.000 ₫', min: 650000, max: 2600000 },
+  { id: 'over100', en: 'Over 2.600.000 ₫', vi: 'Trên 2.600.000 ₫', min: 2600000, max: null },
 ];
 
 export default function CatalogPage() {

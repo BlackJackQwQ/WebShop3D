@@ -509,9 +509,10 @@ export async function ensureTables() {
       PRIMARY KEY (id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+  await ensureColumn('vip_plans', 'price_vnd', 'BIGINT NOT NULL DEFAULT 0');
   await pool.query(
-    `INSERT IGNORE INTO vip_plans (id, title, price_usd, duration_days, bonus_multiplier, is_active)
-     VALUES (1, 'VIP Monthly', 2.90, 30, 1.0, 1)`,
+    `INSERT IGNORE INTO vip_plans (id, title, price_usd, price_vnd, duration_days, bonus_multiplier, is_active)
+     VALUES (1, 'VIP Monthly', 2.90, 75000, 30, 1.0, 1)`,
   );
 
   await pool.query(`
@@ -527,6 +528,47 @@ export async function ensureTables() {
       KEY idx_subscriptions_account (account_id, status, expires_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+
+  // One-time full currency migration: USD units -> VND (x26.000, rounded to
+  // nearest 1.000). Guarded by schema_state so restarts never re-run it.
+  // Percent values (discount/voucher percent) are unchanged.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS schema_state (
+      \`key\` VARCHAR(64) NOT NULL,
+      value VARCHAR(64) NULL,
+      PRIMARY KEY (\`key\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+  const migrationFlag = await queryOne(
+    "SELECT value FROM schema_state WHERE `key` = 'currency_vnd_migrated' LIMIT 1",
+  );
+  if (!migrationFlag) {
+    const M = (col) => `ROUND(${col} * 26000 / 1000) * 1000`;
+    await pool.query(`UPDATE products SET price = ${M('price')}, compare_at_price = CASE WHEN compare_at_price IS NULL THEN NULL ELSE ${M('compare_at_price')} END`);
+    await pool.query(`UPDATE orders SET
+      subtotal_amount = ${M('subtotal_amount')},
+      discount_amount = ${M('discount_amount')},
+      shipping_amount = ${M('shipping_amount')},
+      auto_discount_amount = ${M('auto_discount_amount')},
+      voucher_discount_amount = ${M('voucher_discount_amount')},
+      shipping_discount_amount = ${M('shipping_discount_amount')},
+      total_amount = CASE WHEN total_amount IS NULL THEN NULL ELSE ${M('total_amount')} END`);
+    await pool.query(`UPDATE wallets SET balance = ${M('balance')}`);
+    await pool.query(`UPDATE wallet_transactions SET amount = ${M('amount')}, balance_after = ${M('balance_after')}`);
+    await pool.query(`UPDATE discount_applications SET amount = ${M('amount')}`);
+    await pool.query(`UPDATE discount_rules SET
+      value = CASE WHEN type = 'percent' THEN value ELSE ${M('value')} END,
+      min_subtotal = ${M('min_subtotal')},
+      max_discount = CASE WHEN max_discount IS NULL THEN NULL ELSE ${M('max_discount')} END`);
+    await pool.query(`UPDATE vouchers SET
+      value = CASE WHEN kind = 'percent' THEN value ELSE ${M('value')} END,
+      max_discount = CASE WHEN max_discount IS NULL THEN NULL ELSE ${M('max_discount')} END,
+      min_spend = ${M('min_spend')}`);
+    await pool.query(`UPDATE vip_plans SET price_vnd = ${M('price_usd')}`);
+    await pool.query(
+      "INSERT IGNORE INTO schema_state (`key`, value) VALUES ('currency_vnd_migrated', '1')",
+    );
+  }
 }
 
 export async function health() {
