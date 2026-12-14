@@ -14,6 +14,7 @@ export default function SiteFooter() {
     { to: '/wallet', label: t('wallet.title') },
     { to: '/credits', label: t('credits.title') },
     { to: '/notifications', label: t('notifications.title') },
+    { to: '/vip', label: t('membership.title') },
     { to: '/history', label: t('common.history') },
     { to: '/profile', label: t('common.profile') },
     { to: '/system', label: t('system.nav') },

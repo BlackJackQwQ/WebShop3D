@@ -1,5 +1,6 @@
 import { execute, query, queryOne, withTransaction } from '../db.js';
 import { fail } from '../http.js';
+import { computeMembership, tierRank } from './membership.js';
 
 async function ensureCreditsRow(executor, accountId) {
   await executor.execute(
@@ -104,18 +105,18 @@ export function findReward(id) {
 
 export function createReward(payload) {
   return execute(
-    `INSERT INTO credit_rewards (title, kind, credit_cost, voucher_id, product_id, is_active)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [payload.title, payload.kind, payload.creditCost, payload.voucherId, payload.productId, payload.isActive ? 1 : 0],
+    `INSERT INTO credit_rewards (title, kind, credit_cost, voucher_id, product_id, min_tier, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [payload.title, payload.kind, payload.creditCost, payload.voucherId, payload.productId, payload.minTier || 'bronze', payload.isActive ? 1 : 0],
   );
 }
 
 export function updateReward(id, payload) {
   return execute(
     `UPDATE credit_rewards
-        SET title = ?, kind = ?, credit_cost = ?, voucher_id = ?, product_id = ?, is_active = ?
+        SET title = ?, kind = ?, credit_cost = ?, voucher_id = ?, product_id = ?, min_tier = ?, is_active = ?
       WHERE id = ?`,
-    [payload.title, payload.kind, payload.creditCost, payload.voucherId, payload.productId, payload.isActive ? 1 : 0, id],
+    [payload.title, payload.kind, payload.creditCost, payload.voucherId, payload.productId, payload.minTier || 'bronze', payload.isActive ? 1 : 0, id],
   );
 }
 
@@ -165,6 +166,12 @@ export function redeemReward(accountId, rewardId) {
     const reward = rewardRows[0] ?? null;
     if (!reward) fail('Reward not found.', 404);
     if (Number(reward.is_active) !== 1) fail('This reward is not available.', 422, { reward: 'Reward inactive.' });
+
+    const membership = await computeMembership(accountId, connection);
+    const requiredRank = tierRank(reward.min_tier || 'bronze');
+    if (!membership.subscription && membership.tierRank < requiredRank) {
+      fail(`This reward requires ${reward.min_tier} tier or an active VIP subscription.`, 422, { tier: 'tier_locked' });
+    }
 
     const cost = Math.trunc(Number(reward.credit_cost || 0));
     if (!(cost > 0)) fail('This reward has no credit cost.', 422);

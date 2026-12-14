@@ -43,6 +43,14 @@ export default function NotificationsPage() {
   const surface = 'var(--surface)';
   const accent = 'var(--accent)';
 
+  const localVars = (item) => {
+    const vars = { ...(item.vars || {}) };
+    for (const key of ['toTier', 'fromTier']) {
+      if (vars[key]) vars[key] = t(`membership.tiers.${vars[key]}`);
+    }
+    return vars;
+  };
+
   const openItem = async (item) => {
     if (!item.is_read) {
       setItems((current) => current.map((row) => (row.id === item.id ? { ...row, is_read: true } : row)));
@@ -112,7 +120,7 @@ export default function NotificationsPage() {
                 )}
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontWeight: item.is_read ? 400 : 600, fontSize: '0.92rem' }}>
-                    {t(item.title_key, item.vars || {})}
+                    {t(item.title_key, localVars(item))}
                   </span>
                   <span style={{ display: 'block', fontSize: '0.78rem', color: muted }}>
                     {String(item.created_at || '').slice(0, 16).replace('T', ' ')}

@@ -6,6 +6,7 @@ import { findClaimForUpdate, findVoucherForUpdate, markClaimUsed } from './vouch
 import { applyDelta } from './wallet.js';
 import { earnCreditsFor } from '../credits.js';
 import { applyCreditDelta, findFreebieForUpdate, markFreebieUsed } from './credits.js';
+import { computeMembership } from './membership.js';
 import { findForCheckout, incrementSales } from './product.js';
 
 const ORDER_STATUSES = new Set(['pending', 'processing', 'shipped', 'delivered', 'cancelled']);
@@ -131,7 +132,8 @@ export function createCheckout({
     const discount = round2(autoDiscount + voucherDiscount);
     const shipping = round2(baseShipping - shippingDiscount);
     const total = round2(subtotal - discount + shipping);
-    const creditsEarned = earnCreditsFor(round2(remaining - voucherDiscount));
+    const membership = await computeMembership(accountId, connection);
+    const creditsEarned = earnCreditsFor(round2(remaining - voucherDiscount), membership.effectiveMultiplier);
 
     const [result] = await connection.execute(
       `INSERT INTO orders

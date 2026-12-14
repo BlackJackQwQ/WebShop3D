@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
-import { creditsApi } from '../api/client';
+import { creditsApi, membershipApi } from '../api/client';
 import { formatPrice } from '../data/catalog';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageShell from '../components/layout/PageShell';
@@ -22,16 +22,19 @@ export default function CreditsPage() {
   const [transactions, setTransactions] = useState([]);
   const [redemptions, setRedemptions] = useState([]);
   const [rewards, setRewards] = useState([]);
+  const [membership, setMembership] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState(null);
   const [busyReward, setBusyReward] = useState(null);
 
   const load = useCallback(async () => {
     try {
-      const [creditsData, rewardsData] = await Promise.all([
+      const [creditsData, rewardsData, membershipData] = await Promise.all([
         user ? creditsApi.get().catch(() => null) : Promise.resolve(null),
         creditsApi.rewards().catch(() => ({ items: [] })),
+        user ? membershipApi.me().catch(() => null) : Promise.resolve(null),
       ]);
+      setMembership(membershipData?.membership ?? null);
       setBalance(Number(creditsData?.credits?.balance ?? 0));
       setTransactions(Array.isArray(creditsData?.transactions) ? creditsData.transactions : []);
       setRedemptions(Array.isArray(creditsData?.redemptions) ? creditsData.redemptions : []);
@@ -114,6 +117,9 @@ export default function CreditsPage() {
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
           {rewards.map((reward) => {
             const affordable = balance !== null && balance >= reward.credit_cost;
+            const tierRank = { bronze: 0, silver: 1, gold: 2, diamond: 3 };
+            const requiredTier = reward.min_tier || 'bronze';
+            const locked = !membership?.subscription && (tierRank[membership?.tier || 'bronze'] ?? 0) < (tierRank[requiredTier] ?? 0);
             return (
               <li key={reward.id} className="panel" style={cardStyle}>
                 <span className="discounts-row__badge" style={{ backgroundColor: 'var(--accent-soft)', color: accent }}>
@@ -128,13 +134,14 @@ export default function CreditsPage() {
                       ? `${reward.product.name} · ${formatPrice(reward.product.price, language)} · `
                       : `${t('credits.voucherReward')}${reward.voucher?.code ? ` · ${reward.voucher.code}` : ''} · `}
                     {t('credits.cost', { count: Number(reward.credit_cost).toLocaleString(language) })}
+                    {requiredTier !== 'bronze' ? ` · ${locked ? t('membership.tierLocked', { tier: t(`membership.tiers.${requiredTier}`) }) : t('membership.requiresTier', { tier: t(`membership.tiers.${requiredTier}`) })}` : ''}
                   </span>
                 </span>
                 <button
-                  type="button" className="btn-secondary" disabled={!affordable || busyReward === reward.id}
+                  type="button" className="btn-secondary" disabled={locked || !affordable || busyReward === reward.id}
                   onClick={() => redeem(reward)} style={{ borderColor: border, color: fg }}
                 >
-                  {busyReward === reward.id ? '…' : affordable ? t('credits.redeem') : t('credits.notEnough')}
+                  {busyReward === reward.id ? '…' : locked ? t('membership.tierLocked', { tier: t(`membership.tiers.${requiredTier}`) }) : affordable ? t('credits.redeem') : t('credits.notEnough')}
                 </button>
               </li>
             );

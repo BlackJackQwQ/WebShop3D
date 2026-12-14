@@ -4,7 +4,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
-import { orderApi, voucherApi, walletApi, creditsApi, emailApi } from '../api/client';
+import { orderApi, voucherApi, walletApi, creditsApi, emailApi, membershipApi } from '../api/client';
 import { formatPrice } from '../data/catalog';
 import { priceBreakdown, earnCreditsFor } from '../orders/pricing';
 import VoucherPicker from '../components/cart/VoucherPicker';
@@ -126,6 +126,7 @@ function CheckoutForm({ user }) {
   const [emailStep, setEmailStep] = useState('idle');
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailNotice, setEmailNotice] = useState(null);
+  const [earnMultiplier, setEarnMultiplier] = useState(1);
   const [freebies, setFreebies] = useState([]);
   const [freebieId, setFreebieId] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('cod');
@@ -149,6 +150,12 @@ function CheckoutForm({ user }) {
   const itemsKey = items.map(item => `${item.id}x${item.quantity}`).join(',');
   const previewKey = `${itemsKey}|${discountClaim?.id || ''}|${shippingClaim?.id || ''}`;
   const preview = previewState.key === previewKey ? previewState.data : null;
+
+  useEffect(() => {
+    membershipApi.me()
+      .then((data) => setEarnMultiplier(Number(data?.membership?.effective_multiplier || 1)))
+      .catch(() => setEarnMultiplier(1));
+  }, []);
 
   useEffect(() => {
     creditsApi.get()
@@ -565,9 +572,9 @@ function CheckoutForm({ user }) {
             <strong style={{ color: 'var(--success)' }}>−{formatPrice(shippingDiscount, language)}</strong>
           </div>
         )}
-        {earnCreditsFor(subtotal - discount - voucherDiscount) > 0 && (
+        {earnCreditsFor(subtotal - discount - voucherDiscount, earnMultiplier) > 0 && (
           <p className="cart-note" style={{ color: 'var(--success)' }}>
-            {t('credits.youEarn', { count: earnCreditsFor(subtotal - discount - voucherDiscount) })}
+            {t('credits.youEarn', { count: earnCreditsFor(subtotal - discount - voucherDiscount, earnMultiplier) })}
           </p>
         )}
         <div className="cart-summary-row">

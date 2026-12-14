@@ -209,6 +209,9 @@ export function authRouter() {
     if (username === '' || byteLength(username) < 3 || byteLength(username) > 50) {
       fail('Username must be 3-50 characters.', 422);
     }
+    if (!USERNAME_PATTERN.test(username)) {
+      fail('Username may only contain letters, numbers, dots, underscores and dashes.', 422, { username: 'Use letters, numbers, . _ - only.' });
+    }
     if (!req.accountId) fail('Not authenticated.', 401);
     const acctKey = `acct:${req.accountId}`;
     accountLimiter.check(acctKey, res);
@@ -274,6 +277,7 @@ export function authRouter() {
         passwordHash: null,
         firstName: firstName !== '' ? firstName : null,
         lastName: lastName !== '' ? lastName : null,
+        provider: 'google',
       });
     } catch (error) {
       if (error?.code === 'ER_DUP_ENTRY') fail('Username or email already exists.', 409);

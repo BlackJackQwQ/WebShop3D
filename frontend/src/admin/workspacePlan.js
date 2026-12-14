@@ -62,6 +62,13 @@ const SECTIONS = {
     icon: '◆',
     roles: ['admin', 'owner'],
   },
+  membership: {
+    id: 'membership',
+    labelKey: 'workspace.sections.membership.label',
+    descriptionKey: 'workspace.sections.membership.description',
+    icon: '♛',
+    roles: ['admin', 'owner'],
+  },
 };
 
 const ROLE_PLANS = {
@@ -117,6 +124,7 @@ export function buildWorkspacePlan(role, t = key => key) {
       manageVouchers: ids.has('vouchers'),
       manageWallet: ids.has('wallet'),
       manageCredits: ids.has('credits'),
+      manageMembership: ids.has('membership'),
     },
   };
 }

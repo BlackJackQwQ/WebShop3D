@@ -12,6 +12,7 @@ function mapReward(row) {
     credit_cost: Number(row.credit_cost || 0),
     voucher_id: row.voucher_id === null || row.voucher_id === undefined ? null : Number(row.voucher_id),
     product_id: row.product_id === null || row.product_id === undefined ? null : Number(row.product_id),
+    min_tier: row.min_tier || 'bronze',
     is_active: Number(row.is_active ?? 1),
     voucher: row.voucher_code ? {
       code: row.voucher_code,
@@ -85,12 +86,17 @@ function parseReward(data) {
     productId = toInt(data.product_id ?? data.productId ?? 0);
     if (productId < 1) fail('Freebie reward needs a product.', 422, { product_id: 'Pick a product.' });
   }
+  const minTier = String(data.min_tier ?? data.minTier ?? 'bronze').trim().toLowerCase();
+  if (!['bronze', 'silver', 'gold', 'diamond'].includes(minTier)) {
+    fail('Invalid minimum tier.', 422, { min_tier: 'Choose bronze, silver, gold or diamond.' });
+  }
   return {
     title,
     kind,
     creditCost,
     voucherId,
     productId,
+    minTier,
     isActive: data.is_active === undefined && data.isActive === undefined ? true : Boolean(data.is_active ?? data.isActive),
   };
 }

@@ -18,6 +18,7 @@ import DiscountsPanel from '../components/admin/DiscountsPanel';
 import VouchersPanel from '../components/admin/VouchersPanel';
 import WalletsPanel from '../components/admin/WalletsPanel';
 import CreditsPanel from '../components/admin/CreditsPanel';
+import MembershipPanel from '../components/admin/MembershipPanel';
 
 export default function AdminPage() {
   const { theme } = useTheme();
@@ -47,6 +48,7 @@ export default function AdminPage() {
   const canManageVouchers = Boolean(plan?.capabilities.manageVouchers);
   const canManageWallet = Boolean(plan?.capabilities.manageWallet);
   const canManageCredits = Boolean(plan?.capabilities.manageCredits);
+  const canManageMembership = Boolean(plan?.capabilities.manageMembership);
 
   const palette = {
     isDark,
@@ -418,6 +420,13 @@ export default function AdminPage() {
 
           {activeSection === 'credits' && canManageCredits && (
             <CreditsPanel
+              palette={palette}
+              onNotice={(type, text) => setNotice({ type, text })}
+            />
+          )}
+
+          {activeSection === 'membership' && canManageMembership && (
+            <MembershipPanel
               palette={palette}
               onNotice={(type, text) => setNotice({ type, text })}
             />

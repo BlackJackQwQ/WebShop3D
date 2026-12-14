@@ -187,6 +187,31 @@ export const emailApi = {
   confirm: (code) => request('/email/confirm', { method: 'POST', body: { code } }),
 };
 
+export const profileApi = {
+  update: (payload) => request('/auth/profile', { method: 'PATCH', body: payload }),
+  phoneRequest: (phone) => request('/phone/request', { method: 'POST', body: { phone } }),
+  phoneConfirm: (code) => request('/phone/confirm', { method: 'POST', body: { code } }),
+  preferences: () => request('/profile/preferences'),
+  updatePreferences: (payload) => request('/profile/preferences', { method: 'PATCH', body: payload }),
+  addresses: () => request('/addresses'),
+  createAddress: (payload) => request('/addresses', { method: 'POST', body: payload }),
+  updateAddress: (id, payload) => request(`/addresses/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload }),
+  deleteAddress: (id) => request(`/addresses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+};
+
+export const membershipApi = {
+  me: () => request('/membership/me'),
+  plans: () => request('/membership/plans'),
+  subscribe: (planId) => request('/membership/subscribe', { method: 'POST', body: { plan_id: planId } }),
+  adminSettings: () => request('/admin/membership/settings'),
+  updateSettings: (payload) => request('/admin/membership/settings', { method: 'POST', body: payload }),
+  adminStats: () => request('/admin/membership/stats'),
+  adminPlans: () => request('/admin/vip-plans'),
+  createPlan: (payload) => request('/admin/vip-plans', { method: 'POST', body: payload }),
+  updatePlan: (payload) => request('/admin/vip-plans/update', { method: 'POST', body: payload }),
+  removePlan: (id) => request('/admin/vip-plans/delete', { method: 'POST', body: { id } }),
+};
+
 export const analyticsApi = {
   get: (days = 14) => request(`/admin/analytics?days=${encodeURIComponent(days)}`),
 };

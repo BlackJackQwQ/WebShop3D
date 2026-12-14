@@ -9,8 +9,9 @@
  */
 export const CREDITS_PER_DOLLAR = 5;
 
-export function earnCreditsFor(paidMerchandise) {
+export function earnCreditsFor(paidMerchandise, multiplier = 1) {
   const amount = Number(paidMerchandise || 0);
-  if (!Number.isFinite(amount) || amount <= 0) return 0;
-  return Math.floor(amount * CREDITS_PER_DOLLAR);
+  const mult = Number(multiplier || 1);
+  if (!Number.isFinite(amount) || amount <= 0 || !(mult > 0)) return 0;
+  return Math.floor(amount * CREDITS_PER_DOLLAR * mult);
 }

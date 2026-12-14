@@ -424,6 +424,109 @@ export async function ensureTables() {
       KEY idx_notifications_account (account_id, is_read, created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+
+  await ensureColumn('accounts', 'nickname', 'VARCHAR(50) NULL');
+  await ensureColumn('accounts', 'phone', 'VARCHAR(20) NULL');
+  await ensureColumn('accounts', 'phone_verified_at', 'DATETIME NULL');
+  await ensureColumn('accounts', 'pending_email', 'VARCHAR(100) NULL');
+  await ensureColumn('accounts', 'pending_phone', 'VARCHAR(20) NULL');
+  await ensureColumn('accounts', 'phone_verification_code', 'VARCHAR(10) NULL');
+  await ensureColumn('accounts', 'phone_verification_expires', 'DATETIME NULL');
+  await ensureColumn('accounts', 'provider', "VARCHAR(20) NOT NULL DEFAULT 'local'");
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_addresses (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NOT NULL,
+      label VARCHAR(40) NOT NULL DEFAULT 'Home',
+      full_name VARCHAR(100) NOT NULL DEFAULT '',
+      line1 VARCHAR(255) NOT NULL DEFAULT '',
+      line2 VARCHAR(255) NULL,
+      city VARCHAR(100) NOT NULL DEFAULT '',
+      region VARCHAR(100) NULL,
+      postal_code VARCHAR(20) NULL,
+      country VARCHAR(100) NOT NULL DEFAULT '',
+      is_default TINYINT NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_user_addresses_account (account_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_preferences (
+      account_id INT UNSIGNED NOT NULL,
+      email_notifications TINYINT NOT NULL DEFAULT 1,
+      order_receipts TINYINT NOT NULL DEFAULT 1,
+      promotion_alerts TINYINT NOT NULL DEFAULT 1,
+      stock_alerts TINYINT NOT NULL DEFAULT 0,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (account_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await ensureColumn('accounts', 'last_tier', "VARCHAR(20) NULL");
+  await ensureColumn('credit_rewards', 'min_tier', "VARCHAR(20) NOT NULL DEFAULT 'bronze'");
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS membership_settings (
+      id INT UNSIGNED NOT NULL,
+      silver_vnd BIGINT NOT NULL DEFAULT 1000000,
+      gold_vnd BIGINT NOT NULL DEFAULT 2000000,
+      diamond_vnd BIGINT NOT NULL DEFAULT 5000000,
+      mult_silver DECIMAL(3,1) NOT NULL DEFAULT 1.5,
+      mult_gold DECIMAL(3,1) NOT NULL DEFAULT 2.0,
+      mult_diamond DECIMAL(3,1) NOT NULL DEFAULT 3.0,
+      welcome_silver_voucher_id INT UNSIGNED NULL,
+      welcome_gold_voucher_id INT UNSIGNED NULL,
+      welcome_diamond_voucher_id INT UNSIGNED NULL,
+      PRIMARY KEY (id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS membership_tier_changes (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NOT NULL,
+      from_tier VARCHAR(20) NULL,
+      to_tier VARCHAR(20) NOT NULL DEFAULT 'bronze',
+      spent_vnd BIGINT NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_tier_changes_account (account_id, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS vip_plans (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      title VARCHAR(120) NOT NULL DEFAULT '',
+      price_usd DECIMAL(10,2) NOT NULL DEFAULT 0,
+      duration_days INT UNSIGNED NOT NULL DEFAULT 30,
+      bonus_multiplier DECIMAL(3,1) NOT NULL DEFAULT 1.0,
+      is_active TINYINT NOT NULL DEFAULT 1,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+  await pool.query(
+    `INSERT IGNORE INTO vip_plans (id, title, price_usd, duration_days, bonus_multiplier, is_active)
+     VALUES (1, 'VIP Monthly', 2.90, 30, 1.0, 1)`,
+  );
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_subscriptions (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      account_id INT UNSIGNED NOT NULL,
+      plan_id INT UNSIGNED NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'active',
+      started_at DATETIME NOT NULL,
+      expires_at DATETIME NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_subscriptions_account (account_id, status, expires_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
 }
 
 export async function health() {

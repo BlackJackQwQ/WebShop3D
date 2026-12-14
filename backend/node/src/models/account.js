@@ -2,7 +2,8 @@ import { execute, query, queryOne } from '../db.js';
 
 // Every accounts query lives here. Routes pass values as `?` parameters so a
 // request can never change the shape of the statement.
-const PUBLIC_COLUMNS = `id, username, email, email_verified_at, first_name, last_name, profile_picture,
+const PUBLIC_COLUMNS = `id, username, email, email_verified_at, nickname, phone, phone_verified_at,
+       provider, first_name, last_name, profile_picture,
        role, is_active, created_at, last_login`;
 
 export function findForLogin(identifier) {
@@ -20,6 +21,8 @@ export function findByEmail(email) {
 export function findById(id) {
   return queryOne(
     `SELECT id, username, email, email_verified_at, email_verification_code, email_verification_expires,
+            pending_email, nickname, phone, phone_verified_at, pending_phone,
+            phone_verification_code, phone_verification_expires, provider,
             password_hash, first_name, last_name, profile_picture,
             role, is_active, created_at, last_login
        FROM accounts WHERE id = ? LIMIT 1`,
@@ -27,23 +30,58 @@ export function findById(id) {
   );
 }
 
-export function setEmailVerification(id, email, code) {
+export function setEmailVerification(id, pendingEmail, code) {
   return execute(
     `UPDATE accounts
-        SET email = ?, email_verification_code = ?,
+        SET pending_email = ?, email_verification_code = ?,
             email_verification_expires = DATE_ADD(NOW(), INTERVAL 15 MINUTE)
       WHERE id = ?`,
-    [email, code, id],
+    [pendingEmail, code, id],
   );
 }
 
 export function markEmailVerified(id) {
   return execute(
     `UPDATE accounts
-        SET email_verified_at = COALESCE(email_verified_at, NOW()),
+        SET email = COALESCE(pending_email, email),
+            email_verified_at = COALESCE(email_verified_at, NOW()),
+            pending_email = NULL,
             email_verification_code = NULL, email_verification_expires = NULL
       WHERE id = ?`,
     [id],
+  );
+}
+
+export function setPhoneVerification(id, pendingPhone, code) {
+  return execute(
+    `UPDATE accounts
+        SET pending_phone = ?, phone_verification_code = ?,
+            phone_verification_expires = DATE_ADD(NOW(), INTERVAL 15 MINUTE)
+      WHERE id = ?`,
+    [pendingPhone, code, id],
+  );
+}
+
+export function markPhoneVerified(id) {
+  return execute(
+    `UPDATE accounts
+        SET phone = COALESCE(pending_phone, phone),
+            phone_verified_at = COALESCE(phone_verified_at, NOW()),
+            pending_phone = NULL,
+            phone_verification_code = NULL, phone_verification_expires = NULL
+      WHERE id = ?`,
+    [id],
+  );
+}
+
+export function findByPhone(phone) {
+  return queryOne('SELECT * FROM accounts WHERE phone = ? LIMIT 1', [phone]);
+}
+
+export function updateProfile(id, { nickname, firstName, lastName }) {
+  return execute(
+    'UPDATE accounts SET nickname = ?, first_name = ?, last_name = ? WHERE id = ?',
+    [nickname, firstName, lastName, id],
   );
 }
 
@@ -84,11 +122,11 @@ export function maxId() {
   return queryOne('SELECT MAX(id) AS n FROM accounts');
 }
 
-export function create({ username, email, passwordHash, firstName, lastName }) {
+export function create({ username, email, passwordHash, firstName, lastName, provider = 'local' }) {
   return execute(
-    `INSERT INTO accounts (username, email, password_hash, first_name, last_name, role, is_active)
-     VALUES (?, ?, ?, ?, ?, 'user', 1)`,
-    [username, email, passwordHash ?? null, firstName ?? null, lastName ?? null]
+    `INSERT INTO accounts (username, email, password_hash, first_name, last_name, role, is_active, provider)
+     VALUES (?, ?, ?, ?, ?, 'user', 1, ?)`,
+    [username, email, passwordHash ?? null, firstName ?? null, lastName ?? null, provider]
   );
 }
 

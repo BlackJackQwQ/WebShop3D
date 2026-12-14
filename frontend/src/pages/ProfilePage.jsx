@@ -1,47 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
+import { useWishlist } from '../wishlist/WishlistContext';
+import {
+  authApi, orderApi, creditsApi, productApi, profileApi, emailApi,
+} from '../api/client';
+import { formatPrice, mapApiProduct } from '../data/catalog';
 import PageShell from '../components/layout/PageShell';
 import AuthField from '../components/auth/AuthField';
 import AuthNotice from '../components/auth/AuthNotice';
 import PasswordStrength from '../components/auth/PasswordStrength';
 import { passwordRequirements } from '../auth/validation';
 import { authErrorToKey, fieldErrorsToKeys } from '../auth/errors';
-import { orderApi } from '../api/client';
-import { formatPrice } from '../data/catalog';
-
-const ORDERS = [
-  { n: 'Wireless Headphones', d: 'Oct 24, 2025', id: '#ORD-001', statusKey: 'profile.delivered', p: '$189.99' },
-  { n: 'USB-C Cable (3pk)', d: 'Nov 02, 2025', id: '#ORD-003', statusKey: 'profile.processing', p: '$47.50' },
-  { n: 'Mechanical Keyboard', d: 'Nov 08, 2025', id: '#ORD-005', statusKey: 'profile.delivered', p: '$329.00' },
-];
-
-const WISHLIST = [
-  { n: 'Gaming Mouse RGB', p: '$59.99' },
-  { n: '4K Monitor 27"', p: '$349.00' },
-  { n: 'Webcam 1080p', p: '$69.00' },
-];
-
-const ADDRESSES = [
-  { labelKey: 'profile.home', line: '780 Spadina Ave', city: 'Toronto, ON M5V 3L9', extra: 'Apt 4B' },
-  { labelKey: 'profile.office', line: '124 King St West', city: 'Toronto, ON M5H 1J6', extra: 'Suite 100' },
-];
-
-const PREFERENCES = [
-  ['profile.emailNotifications', true],
-  ['profile.orderReceipts', true],
-  ['profile.promotionAlerts', true],
-  ['profile.stockAlerts', false],
-];
-
-const CONNECTED = [
-  { nameKey: 'profile.googleAccount', linked: true },
-  { nameKey: 'profile.appleId', linked: false },
-];
 
 const NAV_ITEMS = [
+  ['contact', 'profile.contact'],
   ['orders', 'profile.orders'],
   ['wishlist', 'profile.wishlist'],
   ['addresses', 'profile.addresses'],
@@ -50,10 +25,19 @@ const NAV_ITEMS = [
   ['danger', 'profile.dangerZone'],
 ];
 
+const EMPTY_ADDRESS = {
+  label: 'Home', full_name: '', line1: '', line2: '', city: '', region: '', postal_code: '', country: 'Vietnam', is_default: false,
+};
+
+const DEFAULT_PREFS = {
+  email_notifications: true, order_receipts: true, promotion_alerts: true, stock_alerts: false,
+};
+
 export default function ProfilePage() {
   const { theme } = useTheme();
   const { t, language, roleLabel } = useLanguage();
-  const { user, logout, updatePassword } = useAuth();
+  const { user, logout, refresh, updatePassword } = useAuth();
+  const { ids: wishlistIds, toggle: toggleWishlist } = useWishlist();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
 
@@ -62,26 +46,86 @@ export default function ProfilePage() {
   const border = 'var(--border)';
   const panelBg = 'var(--surface)';
   const insetBg = 'var(--bg)';
-
-  const [savedTotal, setSavedTotal] = useState(null);
-
-  useEffect(() => {
-    if (!user) return undefined;
-    let cancelled = false;
-    orderApi.stats(6)
-      .then((data) => { if (!cancelled) setSavedTotal(Number(data?.stats?.totals?.saved || 0)); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [user]);
+  const accent = 'var(--accent)';
 
   const [pwd, setPwd] = useState({ current: '', new: '', confirm: '', submitting: false });
   const [pwdErrors, setPwdErrors] = useState({});
   const [notice, setNotice] = useState(null);
 
+  const [profileForm, setProfileForm] = useState({ username: '', nickname: '', first_name: '', last_name: '' });
+  const [profileNotice, setProfileNotice] = useState(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+
+  const [recentOrders, setRecentOrders] = useState([]);
+  const [savedTotal, setSavedTotal] = useState(0);
+  const [creditsBalance, setCreditsBalance] = useState(0);
+  const [wishlistItems, setWishlistItems] = useState([]);
+
+  const [emailForm, setEmailForm] = useState({ email: '', code: '', step: 'idle', busy: false, notice: null });
+  const [phoneForm, setPhoneForm] = useState({ phone: '', code: '', step: 'idle', busy: false, notice: null });
+
+  const [addressList, setAddressList] = useState([]);
+  const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS);
+  const [addressNotice, setAddressNotice] = useState(null);
+
+  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+
   const currentPwdRef = useRef(null);
   const newPwdRef = useRef(null);
   const confirmPwdRef = useRef(null);
   const hasPassword = user?.has_password === true;
+
+  useEffect(() => {
+    if (user) {
+      setProfileForm({
+        username: user.username || '',
+        nickname: user.nickname || '',
+        first_name: user.first_name || '',
+        last_name: user.last_name || '',
+      });
+      setEmailForm((c) => ({ ...c, email: user.email || '' }));
+      setPhoneForm((c) => ({ ...c, phone: user.phone || '' }));
+    }
+  }, [user]);
+
+  const loadData = useCallback(async () => {
+    if (!user) return;
+    const [orderData, statsData, creditsData, addressData, prefData] = await Promise.all([
+      orderApi.list({ limit: 5 }).catch(() => ({ items: [] })),
+      orderApi.stats(6).catch(() => null),
+      creditsApi.get().catch(() => null),
+      profileApi.addresses().catch(() => ({ items: [] })),
+      profileApi.preferences().catch(() => null),
+    ]);
+    setRecentOrders(Array.isArray(orderData?.items) ? orderData.items : []);
+    setSavedTotal(Number(statsData?.stats?.totals?.saved || 0));
+    setCreditsBalance(Number(creditsData?.credits?.balance || 0));
+    setAddressList(Array.isArray(addressData?.items) ? addressData.items : []);
+    if (prefData?.preferences) setPrefs(prefData.preferences);
+  }, [user]);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const wishlistKey = wishlistIds.join(',');
+  useEffect(() => {
+    if (!wishlistKey) {
+      setWishlistItems([]);
+      return undefined;
+    }
+    let cancelled = false;
+    Promise.all(wishlistIds.slice(0, 4).map(async (id) => {
+      try {
+        const data = await productApi.get(id);
+        return data?.item ? mapApiProduct(data.item) : null;
+      } catch {
+        return null;
+      }
+    })).then((rows) => {
+      if (!cancelled) setWishlistItems(rows.filter(Boolean));
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wishlistKey]);
 
   const panel = (id, title, body, style = {}) => (
     <section
@@ -110,15 +154,10 @@ export default function ProfilePage() {
     </section>
   );
 
-  const passwordRefs = {
-    current: currentPwdRef,
-    new: newPwdRef,
-    confirm: confirmPwdRef,
-  };
-
-  const focusFirstPasswordError = (keys) => {
-    const first = keys.find(key => passwordRefs[key]?.current);
-    passwordRefs[first]?.current?.focus();
+  const inputStyle = {
+    width: '100%', minWidth: 0, padding: '0.5rem 0.65rem', borderRadius: '0.45rem',
+    border: `1px solid ${border}`, backgroundColor: insetBg, color: fg,
+    fontSize: '0.9rem', fontFamily: 'inherit', boxSizing: 'border-box',
   };
 
   const setPwdField = (key) => (event) => {
@@ -130,6 +169,16 @@ export default function ProfilePage() {
       ...(key === 'new' ? { confirm: undefined } : {}),
     }));
     setNotice(null);
+  };
+
+  const focusFirstPasswordError = (keys) => {
+    const passwordRefs = {
+      current: currentPwdRef,
+      new: newPwdRef,
+      confirm: confirmPwdRef,
+    };
+    const first = keys.find(key => passwordRefs[key]?.current);
+    passwordRefs[first]?.current?.focus();
   };
 
   const handlePasswordChange = async (event) => {
@@ -186,6 +235,135 @@ export default function ProfilePage() {
     }
   };
 
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    setProfileBusy(true);
+    setProfileNotice(null);
+    try {
+      const newUsername = profileForm.username.trim();
+      if (newUsername && newUsername !== user.username) {
+        await authApi.updateUsername({ username: newUsername });
+      }
+      await profileApi.update({
+        nickname: profileForm.nickname.trim(),
+        first_name: profileForm.first_name.trim(),
+        last_name: profileForm.last_name.trim(),
+      });
+      await refresh();
+      setProfileNotice({ type: 'success', text: t('profile.profileSaved') });
+    } catch (error) {
+      setProfileNotice({ type: 'error', text: error.message || t('profile.profileSaved') });
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
+  const requestEmailCode = async () => {
+    setEmailForm((c) => ({ ...c, busy: true, notice: null }));
+    try {
+      const data = await emailApi.request(emailForm.email.trim());
+      setEmailForm((c) => ({
+        ...c, step: 'sent', busy: false,
+        notice: {
+          type: 'success',
+          text: data?.dev_code
+            ? `${t('profile.codeSentTo', { target: data.email })} ${t('email.devCode', { code: data.dev_code })}`
+            : t('profile.codeSentTo', { target: data.email }),
+        },
+      }));
+    } catch (error) {
+      setEmailForm((c) => ({ ...c, busy: false, notice: { type: 'error', text: error.message } }));
+    }
+  };
+
+  const confirmEmailCode = async () => {
+    setEmailForm((c) => ({ ...c, busy: true, notice: null }));
+    try {
+      await emailApi.confirm(emailForm.code.trim());
+      await refresh();
+      setEmailForm((c) => ({ ...c, step: 'idle', code: '', busy: false, notice: { type: 'success', text: t('email.verified') } }));
+    } catch (error) {
+      setEmailForm((c) => ({ ...c, busy: false, notice: { type: 'error', text: error.message || t('email.invalidCode') } }));
+    }
+  };
+
+  const requestPhoneCode = async () => {
+    setPhoneForm((c) => ({ ...c, busy: true, notice: null }));
+    try {
+      const data = await profileApi.phoneRequest(phoneForm.phone.trim());
+      setPhoneForm((c) => ({
+        ...c, step: 'sent', busy: false,
+        notice: {
+          type: 'success',
+          text: data?.dev_code
+            ? `${t('profile.codeSentTo', { target: data.phone })} ${t('email.devCode', { code: data.dev_code })}`
+            : t('profile.codeSentTo', { target: data.phone }),
+        },
+      }));
+    } catch (error) {
+      setPhoneForm((c) => ({ ...c, busy: false, notice: { type: 'error', text: error.message } }));
+    }
+  };
+
+  const confirmPhoneCode = async () => {
+    setPhoneForm((c) => ({ ...c, busy: true, notice: null }));
+    try {
+      await profileApi.phoneConfirm(phoneForm.code.trim());
+      await refresh();
+      setPhoneForm((c) => ({ ...c, step: 'idle', code: '', busy: false, notice: { type: 'success', text: t('profile.phoneVerified') } }));
+    } catch (error) {
+      setPhoneForm((c) => ({ ...c, busy: false, notice: { type: 'error', text: error.message || t('email.invalidCode') } }));
+    }
+  };
+
+  const submitAddress = async (event) => {
+    event.preventDefault();
+    setAddressNotice(null);
+    try {
+      await profileApi.createAddress(addressForm);
+      setAddressForm(EMPTY_ADDRESS);
+      const data = await profileApi.addresses();
+      setAddressList(Array.isArray(data?.items) ? data.items : []);
+      setAddressNotice({ type: 'success', text: t('profile.profileSaved') });
+    } catch (error) {
+      setAddressNotice({ type: 'error', text: error.message });
+    }
+  };
+
+  const setDefaultAddress = async (address) => {
+    try {
+      await profileApi.updateAddress(address.id, { ...address, is_default: true });
+      const data = await profileApi.addresses();
+      setAddressList(Array.isArray(data?.items) ? data.items : []);
+    } catch (error) {
+      setAddressNotice({ type: 'error', text: error.message });
+    }
+  };
+
+  const removeAddress = async (id) => {
+    try {
+      await profileApi.deleteAddress(id);
+      setAddressList((current) => current.filter((row) => row.id !== id));
+    } catch (error) {
+      setAddressNotice({ type: 'error', text: error.message });
+    }
+  };
+
+  const togglePreference = async (key) => {
+    const next = { ...prefs, [key]: !prefs[key] };
+    setPrefs(next);
+    try {
+      const data = await profileApi.updatePreferences(next);
+      if (data?.preferences) setPrefs(data.preferences);
+    } catch {
+      setPrefs(prefs);
+    }
+  };
+
+  const displayName = user?.nickname
+    || [user?.first_name, user?.last_name].filter(Boolean).join(' ')
+    || user?.username || '';
+
   const listRowStyle = {
     display: 'flex',
     alignItems: 'center',
@@ -197,6 +375,29 @@ export default function ProfilePage() {
     background: insetBg,
     border: `1px solid ${border}`,
   };
+
+  const smallBtnStyle = {
+    padding: '0.35rem 0.7rem',
+    borderRadius: '0.35rem',
+    border: `1px solid ${border}`,
+    fontSize: '0.75rem',
+    background: 'transparent',
+    color: fg,
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+  };
+
+  const verifiedBadge = (verified) => (
+    <span style={{
+      display: 'inline-block', padding: '0.1rem 0.5rem', borderRadius: '9999px',
+      fontSize: '0.7rem', fontWeight: 700,
+      background: verified ? 'var(--success-soft, var(--accent-soft))' : 'var(--border)',
+      color: verified ? 'var(--success)' : muted,
+      marginLeft: '0.45rem', verticalAlign: 'middle',
+    }}>
+      {verified ? t('profile.verifiedBadge') : t('profile.unverifiedBadge')}
+    </span>
+  );
 
   const identity = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -216,14 +417,14 @@ export default function ProfilePage() {
             flexShrink: 0,
           }}
         >
-          {(user?.first_name?.[0] || user?.username?.[0] || '?').toUpperCase()}
+          {(displayName?.[0] || '?').toUpperCase()}
         </div>
         <div style={{ minWidth: 0 }}>
           <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.2rem', fontWeight: 700, color: fg, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {user?.username || t('common.customer')}
+            {displayName || t('common.customer')}
           </h3>
           <p style={{ margin: '0 0 0.5rem', color: muted, fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {user?.email || t('profile.notSignedIn')}
+            @{user?.username || '—'} · {t('profile.userId')} #{user?.id ?? '—'}
           </p>
           <span
             style={{
@@ -243,10 +444,10 @@ export default function ProfilePage() {
 
       <div className="profile-stats">
         {[
-          [t('profile.statsOrders'), '4'],
-          [t('profile.statsViewed'), '32'],
-          [t('profile.statsWishlist'), '3'],
-          [t('profile.statsActive'), user?.is_active ? t('common.yes') : t('common.no')],
+          [t('profile.statsOrders'), String(recentOrders.length)],
+          [t('profile.statsWishlist'), String(wishlistIds.length)],
+          [t('profile.totalSaved'), formatPrice(savedTotal, language)],
+          [t('credits.title'), creditsBalance.toLocaleString(language)],
         ].map(([label, value]) => (
           <div
             key={label}
@@ -268,110 +469,150 @@ export default function ProfilePage() {
   );
 
   const accountDetails = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-      {[
-        [t('profile.username'), user?.username || '—'],
-        [t('profile.email'), user?.email || '—'],
-        [t('profile.role'), user?.role ? roleLabel(user.role) : '—'],
-        [t('profile.memberSince'), user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—'],
-        [t('profile.lastLogin'), user?.last_login ? new Date(user.last_login).toLocaleString() : '—'],
-      ].map(([label, value]) => (
-        <div
-          key={label}
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
-            paddingBottom: '0.55rem',
-            borderBottom: `1px solid ${border}`,
-          }}
-        >
-          <span style={{ fontSize: '0.68rem', fontWeight: 600, color: muted, letterSpacing: '0.03em', textTransform: 'uppercase', flexShrink: 0 }}>
-            {label}
-          </span>
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: fg, textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {value}
-          </span>
+    <form onSubmit={saveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+      {profileNotice && <AuthNotice type={profileNotice.type}>{profileNotice.text}</AuthNotice>}
+      <label>
+        <span style={{ fontSize: '0.68rem', fontWeight: 600, color: muted, textTransform: 'uppercase', letterSpacing: '0.03em' }}>{t('profile.username')}</span>
+        <input style={inputStyle} value={profileForm.username} onChange={(e) => setProfileForm((c) => ({ ...c, username: e.target.value }))} autoComplete="username" />
+        <span style={{ fontSize: '0.72rem', color: muted }}>{t('profile.usernameHint')}</span>
+      </label>
+      <label>
+        <span style={{ fontSize: '0.68rem', fontWeight: 600, color: muted, textTransform: 'uppercase', letterSpacing: '0.03em' }}>{t('profile.nickname')}</span>
+        <input style={inputStyle} value={profileForm.nickname} onChange={(e) => setProfileForm((c) => ({ ...c, nickname: e.target.value }))} maxLength={30} placeholder={t('profile.nickname')} />
+        <span style={{ fontSize: '0.72rem', color: muted }}>{t('profile.nicknameHint')}</span>
+      </label>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+        <label>
+          <span style={{ fontSize: '0.68rem', fontWeight: 600, color: muted, textTransform: 'uppercase', letterSpacing: '0.03em' }}>{t('auth.firstName')}</span>
+          <input style={inputStyle} value={profileForm.first_name} onChange={(e) => setProfileForm((c) => ({ ...c, first_name: e.target.value }))} autoComplete="given-name" />
+        </label>
+        <label>
+          <span style={{ fontSize: '0.68rem', fontWeight: 600, color: muted, textTransform: 'uppercase', letterSpacing: '0.03em' }}>{t('auth.lastName')}</span>
+          <input style={inputStyle} value={profileForm.last_name} onChange={(e) => setProfileForm((c) => ({ ...c, last_name: e.target.value }))} autoComplete="family-name" />
+        </label>
+      </div>
+      <button type="submit" className="btn-primary" disabled={profileBusy} style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
+        {profileBusy ? t('profile.saving') : t('common.save')}
+      </button>
+      <div style={{ marginTop: '0.4rem' }}>
+        {[
+          [t('profile.userId'), user?.id ? `#${user.id}` : '—'],
+          [t('profile.role'), user?.role ? roleLabel(user.role) : '—'],
+          [t('profile.memberSince'), user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—'],
+          [t('profile.lastLogin'), user?.last_login ? new Date(user.last_login).toLocaleString() : '—'],
+        ].map(([label, value]) => (
+          <div
+            key={label}
+            style={{
+              display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.75rem',
+              paddingBottom: '0.55rem', borderBottom: `1px solid ${border}`,
+            }}
+          >
+            <span style={{ fontSize: '0.68rem', fontWeight: 600, color: muted, letterSpacing: '0.03em', textTransform: 'uppercase', flexShrink: 0 }}>{label}</span>
+            <span style={{ fontSize: '0.85rem', fontWeight: 500, color: fg, textAlign: 'right' }}>{value}</span>
+          </div>
+        ))}
+      </div>
+    </form>
+  );
+
+  const contact = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      <div>
+        <div style={{ fontSize: '0.9rem', color: fg }}>
+          <strong>{t('profile.email')}</strong>
+          {verifiedBadge(Boolean(user?.email_verified))}
         </div>
-      ))}
+        <p style={{ margin: '0.2rem 0 0.5rem', fontSize: '0.88rem', color: muted }}>{user?.email || '—'}</p>
+        {emailForm.notice && <AuthNotice type={emailForm.notice.type}>{emailForm.notice.text}</AuthNotice>}
+        {emailForm.step !== 'sent' ? (
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <input style={{ ...inputStyle, flex: '1 1 200px' }} type="email" value={emailForm.email} onChange={(e) => setEmailForm((c) => ({ ...c, email: e.target.value }))} placeholder={t('profile.newEmail')} aria-label={t('profile.newEmail')} />
+            <button type="button" className="btn-secondary" style={{ borderColor: border, color: fg }} disabled={emailForm.busy || !emailForm.email.trim()} onClick={requestEmailCode}>
+              {t('profile.sendCode')}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <input style={{ ...inputStyle, flex: '1 1 140px', fontFamily: 'var(--font-mono)' }} value={emailForm.code} onChange={(e) => setEmailForm((c) => ({ ...c, code: e.target.value }))} inputMode="numeric" maxLength={6} placeholder={t('email.codeLabel')} aria-label={t('email.codeLabel')} />
+            <button type="button" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }} disabled={emailForm.busy || emailForm.code.trim().length !== 6} onClick={confirmEmailCode}>
+              {t('profile.confirm')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <div style={{ fontSize: '0.9rem', color: fg }}>
+          <strong>{t('profile.phone')}</strong>
+          {verifiedBadge(Boolean(user?.phone_verified))}
+        </div>
+        <p style={{ margin: '0.2rem 0 0.5rem', fontSize: '0.88rem', color: muted }}>{user?.phone || '—'}</p>
+        {phoneForm.notice && <AuthNotice type={phoneForm.notice.type}>{phoneForm.notice.text}</AuthNotice>}
+        {phoneForm.step !== 'sent' ? (
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <input style={{ ...inputStyle, flex: '1 1 200px' }} type="tel" value={phoneForm.phone} onChange={(e) => setPhoneForm((c) => ({ ...c, phone: e.target.value }))} placeholder={t('profile.newPhone')} aria-label={t('profile.newPhone')} />
+            <button type="button" className="btn-secondary" style={{ borderColor: border, color: fg }} disabled={phoneForm.busy || !phoneForm.phone.trim()} onClick={requestPhoneCode}>
+              {t('profile.sendCode')}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <input style={{ ...inputStyle, flex: '1 1 140px', fontFamily: 'var(--font-mono)' }} value={phoneForm.code} onChange={(e) => setPhoneForm((c) => ({ ...c, code: e.target.value }))} inputMode="numeric" maxLength={6} placeholder={t('email.codeLabel')} aria-label={t('email.codeLabel')} />
+            <button type="button" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }} disabled={phoneForm.busy || phoneForm.code.trim().length !== 6} onClick={confirmPhoneCode}>
+              {t('profile.confirm')}
+            </button>
+          </div>
+        )}
+        <p style={{ fontSize: '0.75rem', color: muted, margin: '0.45rem 0 0' }}>{t('profile.phoneHint')}</p>
+      </div>
     </div>
   );
 
   const connected = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      {CONNECTED.map(item => (
-        <div key={item.nameKey} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: fg }}>{t(item.nameKey)}</span>
-          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: item.linked ? ('var(--success)') : muted }}>
-            {item.linked ? t('profile.linked') : t('profile.notLinked')}
-          </span>
-        </div>
-      ))}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+        <span style={{ fontSize: '0.85rem', fontWeight: 500, color: fg }}>{t('profile.googleAccount')}</span>
+        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: user?.provider === 'google' ? 'var(--success)' : muted }}>
+          {user?.provider === 'google' ? t('profile.linked') : t('profile.notLinked')}
+        </span>
+      </div>
+      <p style={{ fontSize: '0.8rem', color: muted, margin: 0 }}>
+        {user?.provider === 'google' ? t('profile.googleLinkedStatus') : t('profile.localAccountStatus')}
+      </p>
     </div>
   );
 
   const orders = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      {savedTotal !== null && (
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.75rem' }}>
-          <span style={{ fontSize: '0.85rem', color: muted }}>{t('profile.totalSaved')}</span>
-          <strong style={{ fontSize: '1rem', color: 'var(--success)' }}>{formatPrice(savedTotal, language)}</strong>
-        </div>
-      )}
-      {ORDERS.map(order => (
-        <div key={order.id} style={listRowStyle}>
+      {recentOrders.length === 0 ? (
+        <p style={{ color: muted }}>{t('profile.noOrders')}</p>
+      ) : recentOrders.map(order => (
+        <Link key={order.id} to={`/order/${order.id}`} style={{ ...listRowStyle, textDecoration: 'none' }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: '0.95rem', color: fg, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {order.n}
-            </div>
-            <div style={{ fontSize: '0.75rem', color: muted, marginTop: '0.15rem' }}>
-              {order.d} · {order.id}
+            <div style={{ fontWeight: 600, fontSize: '0.95rem', color: fg }}>{order.code}</div>
+            <div style={{ fontSize: '0.75rem', color: muted }}>
+              {String(order.created_at || '').slice(0, 10)} · {order.status} · {order.item_count || 0}
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
-            <span
-              style={{
-                fontSize: '0.75rem',
-                padding: '0.15rem 0.45rem',
-                borderRadius: '9999px',
-                background: order.statusKey === 'profile.delivered' ? ('var(--success-soft)') : ('var(--border)'),
-                color: order.statusKey === 'profile.delivered' ? ('var(--success)') : ('var(--text-body)'),
-                fontWeight: 600,
-              }}
-            >
-              {t(order.statusKey)}
-            </span>
-            <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--accent)' }}>{order.p}</span>
-          </div>
-        </div>
+          <strong style={{ fontWeight: 700, fontSize: '0.85rem', color: accent }}>{formatPrice(order.total, language)}</strong>
+        </Link>
       ))}
+      <Link to="/history" style={{ color: accent, fontSize: '0.85rem' }}>{t('history.title')} →</Link>
     </div>
   );
 
   const wishlist = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      {WISHLIST.map(item => (
-        <div key={item.n} style={listRowStyle}>
+      {wishlistItems.length === 0 ? (
+        <p style={{ color: muted }}>{t('profile.noWishlist')}</p>
+      ) : wishlistItems.map(item => (
+        <div key={item.id} style={listRowStyle}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 500, fontSize: '0.9rem', color: fg, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {item.n}
-            </div>
-            <div style={{ fontSize: '0.8rem', color: muted }}>{item.p}</div>
+            <Link to={`/product/${item.id}`} style={{ fontWeight: 600, fontSize: '0.9rem', color: fg, textDecoration: 'none' }}>{item.name}</Link>
+            <div style={{ fontSize: '0.8rem', color: muted }}>{formatPrice(item.price, language)}</div>
           </div>
-          <button
-            disabled
-            style={{
-              padding: '0.35rem 0.7rem',
-              borderRadius: '0.35rem',
-              border: `1px solid ${border}`,
-              fontSize: '0.75rem',
-              opacity: 0.5,
-              cursor: 'not-allowed',
-              background: 'transparent',
-              color: muted,
-            }}
-          >
+          <button type="button" style={smallBtnStyle} onClick={() => toggleWishlist(item.id)}>
             {t('common.remove')}
           </button>
         </div>
@@ -381,33 +622,61 @@ export default function ProfilePage() {
 
   const addresses = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      {ADDRESSES.map(address => (
-        <div key={address.labelKey} style={listRowStyle}>
+      {addressNotice && <AuthNotice type={addressNotice.type}>{addressNotice.text}</AuthNotice>}
+      {addressList.length === 0 ? (
+        <p style={{ color: muted }}>{t('profile.addressesEmpty')}</p>
+      ) : addressList.map(address => (
+        <div key={address.id} style={listRowStyle}>
           <div style={{ minWidth: 0 }}>
-            <span
-              style={{
-                display: 'inline-block',
-                padding: '0.15rem 0.5rem',
-                borderRadius: '9999px',
-                background: 'var(--border)',
-                color: 'var(--text-body)',
-                fontWeight: 600,
-                fontSize: '0.72rem',
-                textTransform: 'capitalize',
-              }}
-            >
-              {t(address.labelKey)}
+            <span style={{
+              display: 'inline-block', padding: '0.15rem 0.5rem', borderRadius: '9999px',
+              background: 'var(--border)', color: 'var(--text-body)', fontWeight: 600,
+              fontSize: '0.72rem', textTransform: 'capitalize',
+            }}>
+              {address.label}
             </span>
+            {address.is_default && (
+              <span style={{ marginLeft: '0.4rem', fontSize: '0.72rem', fontWeight: 700, color: 'var(--success)' }}>{t('profile.defaultBadge')}</span>
+            )}
             <div style={{ marginTop: '0.4rem', fontSize: '0.85rem', lineHeight: 1.45, color: fg }}>
-              {address.line}
-              <br />
-              {address.city}
-              <br />
-              <strong style={{ fontSize: '0.75rem' }}>{address.extra}</strong>
+              {address.full_name && <>{address.full_name}<br /></>}
+              {address.line1}
+              {address.line2 ? <><br />{address.line2}</> : null}
+              <br />{address.city}{address.region ? `, ${address.region}` : ''} {address.postal_code || ''}
+              <br />{address.country}
             </div>
+          </div>
+          <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
+            {!address.is_default && (
+              <button type="button" style={smallBtnStyle} onClick={() => setDefaultAddress(address)}>{t('profile.setDefault')}</button>
+            )}
+            <button type="button" style={{ ...smallBtnStyle, color: 'var(--danger)' }} onClick={() => removeAddress(address.id)}>{t('profile.deleteAddress')}</button>
           </div>
         </div>
       ))}
+      <form onSubmit={submitAddress} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.4rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+          <input style={inputStyle} value={addressForm.label} onChange={(e) => setAddressForm((c) => ({ ...c, label: e.target.value }))} placeholder={t('profile.label')} aria-label={t('profile.label')} />
+          <input style={inputStyle} value={addressForm.full_name} onChange={(e) => setAddressForm((c) => ({ ...c, full_name: e.target.value }))} placeholder={t('profile.fullName')} aria-label={t('profile.fullName')} />
+        </div>
+        <input style={inputStyle} value={addressForm.line1} onChange={(e) => setAddressForm((c) => ({ ...c, line1: e.target.value }))} placeholder={t('profile.addressLine1')} aria-label={t('profile.addressLine1')} required />
+        <input style={inputStyle} value={addressForm.line2} onChange={(e) => setAddressForm((c) => ({ ...c, line2: e.target.value }))} placeholder={t('profile.addressLine2')} aria-label={t('profile.addressLine2')} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+          <input style={inputStyle} value={addressForm.city} onChange={(e) => setAddressForm((c) => ({ ...c, city: e.target.value }))} placeholder={t('profile.city')} aria-label={t('profile.city')} required />
+          <input style={inputStyle} value={addressForm.region} onChange={(e) => setAddressForm((c) => ({ ...c, region: e.target.value }))} placeholder={t('profile.region')} aria-label={t('profile.region')} />
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+          <input style={inputStyle} value={addressForm.postal_code} onChange={(e) => setAddressForm((c) => ({ ...c, postal_code: e.target.value }))} placeholder={t('profile.postalCode')} aria-label={t('profile.postalCode')} />
+          <input style={inputStyle} value={addressForm.country} onChange={(e) => setAddressForm((c) => ({ ...c, country: e.target.value }))} placeholder={t('profile.country')} aria-label={t('profile.country')} required />
+        </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: fg }}>
+          <input type="checkbox" checked={addressForm.is_default} onChange={(e) => setAddressForm((c) => ({ ...c, is_default: e.target.checked }))} />
+          {t('profile.isDefault')}
+        </label>
+        <button type="submit" className="btn-secondary" style={{ borderColor: border, color: fg, alignSelf: 'flex-start' }}>
+          {t('profile.addAddress')}
+        </button>
+      </form>
     </div>
   );
 
@@ -464,37 +733,27 @@ export default function ProfilePage() {
           {pwd.submitting ? t('common.saving') : t('common.save')}
         </button>
       </form>
-
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
-        <button disabled style={{ padding: '0.4rem 0.7rem', borderRadius: '9999px', border: `1px solid ${border}`, fontSize: '0.75rem', opacity: 0.6, cursor: 'not-allowed', background: 'transparent', color: muted }}>
-          {t('profile.twoFactor')}
-        </button>
-        <button disabled style={{ padding: '0.4rem 0.7rem', borderRadius: '9999px', border: `1px solid ${border}`, fontSize: '0.75rem', opacity: 0.6, cursor: 'not-allowed', background: 'transparent', color: muted }}>
-          {t('profile.googleLinked')}
-        </button>
-      </div>
     </div>
   );
 
   const preferences = (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {PREFERENCES.map(([labelKey, enabled]) => (
-        <div
-          key={labelKey}
+      {[
+        ['email_notifications', 'profile.emailNotifications'],
+        ['order_receipts', 'profile.orderReceipts'],
+        ['promotion_alerts', 'profile.promotionAlerts'],
+        ['stock_alerts', 'profile.stockAlerts'],
+      ].map(([key, labelKey]) => (
+        <label
+          key={key}
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
-            padding: '0.7rem 0',
-            borderBottom: `1px solid ${border}`,
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem',
+            padding: '0.7rem 0', borderBottom: `1px solid ${border}`, cursor: 'pointer',
           }}
         >
           <span style={{ fontSize: '0.9rem', fontWeight: 500, color: fg }}>{t(labelKey)}</span>
-          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: muted, textTransform: 'capitalize' }}>
-            {enabled ? t('common.on') : t('common.off')}
-          </span>
-        </div>
+          <input type="checkbox" checked={Boolean(prefs[key])} onChange={() => togglePreference(key)} />
+        </label>
       ))}
     </div>
   );
@@ -569,6 +828,7 @@ export default function ProfilePage() {
         </aside>
 
         <div className="profile-main">
+          {panel('contact', t('profile.contact'), contact)}
           {panel('orders', t('profile.orders'), orders)}
 
           <div className="profile-split">

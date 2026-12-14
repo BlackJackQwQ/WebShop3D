@@ -20,6 +20,7 @@ import VoucherCenterPage from './pages/VoucherCenterPage';
 import WalletPage from './pages/WalletPage';
 import CreditsPage from './pages/CreditsPage';
 import NotificationsPage from './pages/NotificationsPage';
+import MembershipPage from './pages/MembershipPage';
 import SystemPage from './pages/SystemPage';
 import NotFoundPage from './pages/NotFoundPage';
 import SiteFooter from './components/SiteFooter';
@@ -68,6 +69,7 @@ export default function App() {
           <Route path="/wallet" element={<WalletPage />} />
           <Route path="/credits" element={<CreditsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/vip" element={<MembershipPage />} />
           <Route path="/system" element={<SystemPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

@@ -63,6 +63,14 @@ export default function NotificationBell() {
     if (item.link) navigate(item.link);
   };
 
+  const localVars = (item) => {
+    const vars = { ...(item.vars || {}) };
+    for (const key of ['toTier', 'fromTier']) {
+      if (vars[key]) vars[key] = t(`membership.tiers.${vars[key]}`);
+    }
+    return vars;
+  };
+
   const markAll = async () => {
     try {
       await notificationApi.markAllRead();
@@ -144,7 +152,7 @@ export default function NotificationBell() {
                     )}
                     <span style={{ minWidth: 0 }}>
                       <span style={{ display: 'block', fontSize: '0.88rem', fontWeight: item.is_read ? 400 : 600 }}>
-                        {t(item.title_key, item.vars || {})}
+                        {t(item.title_key, localVars(item))}
                       </span>
                       <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                         {String(item.created_at || '').slice(0, 16).replace('T', ' ')}

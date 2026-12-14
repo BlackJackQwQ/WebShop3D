@@ -10,6 +10,7 @@ const EMPTY_FORM = {
   credit_cost: '',
   voucher_id: '',
   product_id: '',
+  min_tier: 'bronze',
   is_active: true,
 };
 
@@ -75,6 +76,7 @@ export default function CreditsPanel({ palette, onNotice }) {
       credit_cost: String(reward.credit_cost),
       voucher_id: reward.voucher_id ? String(reward.voucher_id) : '',
       product_id: reward.product_id ? String(reward.product_id) : '',
+      min_tier: reward.min_tier || 'bronze',
       is_active: Boolean(reward.is_active),
     });
     setFormError('');
@@ -96,6 +98,7 @@ export default function CreditsPanel({ palette, onNotice }) {
       credit_cost: cost,
       voucher_id: form.kind === 'voucher' ? Number(form.voucher_id) : null,
       product_id: form.kind === 'freebie' ? Number(form.product_id) : null,
+      min_tier: form.min_tier || 'bronze',
       is_active: form.is_active,
     };
     try {
@@ -207,6 +210,15 @@ export default function CreditsPanel({ palette, onNotice }) {
             </label>
           )}
           <label className="discounts-field">
+            <span style={{ color: palette.muted }}>{t('membership.requiresTier', { tier: '' }).replace('+', '').trim() || t('membership.currentTier')}</span>
+            <select style={inputStyle} value={form.min_tier} onChange={(e) => setField('min_tier', e.target.value)}>
+              <option value="bronze">{t('membership.tiers.bronze')}</option>
+              <option value="silver">{t('membership.tiers.silver')}</option>
+              <option value="gold">{t('membership.tiers.gold')}</option>
+              <option value="diamond">{t('membership.tiers.diamond')}</option>
+            </select>
+          </label>
+          <label className="discounts-field">
             <span style={{ color: palette.muted }}>{t('credits.admin.creditCost')}</span>
             <input style={inputStyle} type="number" min="1" step="1" value={form.credit_cost} onChange={(e) => setField('credit_cost', e.target.value)} required />
           </label>
@@ -243,6 +255,7 @@ export default function CreditsPanel({ palette, onNotice }) {
                   {reward.kind === 'voucher' ? t('credits.voucherReward') : t('credits.freebieReward')}
                   {reward.voucher?.code ? ` · ${reward.voucher.code}` : ''}
                   {reward.product ? ` · ${reward.product.name}` : ''}
+                  {reward.min_tier && reward.min_tier !== 'bronze' ? ` · ${t('membership.requiresTier', { tier: t(`membership.tiers.${reward.min_tier}`) })}` : ''}
                 </span>
               </span>
               <span className={`discounts-row__state${reward.is_active ? ' is-active' : ''}`}>{reward.is_active ? t('credits.admin.active') : t('credits.admin.deactivate')}</span>
