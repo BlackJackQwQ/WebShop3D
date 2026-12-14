@@ -17,6 +17,7 @@ function mapRule(row) {
     scope_type: row.scope_type,
     scope_value: row.scope_value ?? null,
     value: Number(row.value || 0),
+    max_discount: row.max_discount === null || row.max_discount === undefined ? null : Number(row.max_discount),
     min_subtotal: Number(row.min_subtotal || 0),
     starts_at: row.starts_at ?? null,
     ends_at: row.ends_at ?? null,
@@ -26,9 +27,11 @@ function mapRule(row) {
 
 function toDbDate(value) {
   if (value === null || value === undefined || value === '') return null;
-  const date = new Date(String(value).replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString().slice(0, 19).replace('T', ' ');
+  // Keep the admin's wall-clock time as-is (datetime-local has no zone):
+  // converting through UTC shifted schedules by the server/browser offset.
+  const str = String(value).trim().replace('T', ' ');
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(str)) return null;
+  return str.length === 16 ? `${str}:00` : str;
 }
 
 function parseRule(data) {
@@ -62,12 +65,19 @@ function parseRule(data) {
   const minSubtotal = Number(data.min_subtotal ?? data.minSubtotal ?? 0);
   if (!Number.isFinite(minSubtotal) || minSubtotal < 0) fail('Minimum subtotal must be zero or more.', 422, { min_subtotal: 'Enter zero or more.' });
 
+  const rawCap = data.max_discount ?? data.maxDiscount;
+  const maxDiscount = rawCap === null || rawCap === undefined || rawCap === '' ? null : Number(rawCap);
+  if (maxDiscount !== null && (!Number.isFinite(maxDiscount) || maxDiscount < 0)) {
+    fail('Max discount must be zero or more.', 422, { max_discount: 'Enter zero or more, or leave blank.' });
+  }
+
   return {
     name,
     type,
     scopeType,
     scopeValue,
     value,
+    maxDiscount,
     minSubtotal,
     startsAt: toDbDate(data.starts_at ?? data.startsAt),
     endsAt: toDbDate(data.ends_at ?? data.endsAt),

@@ -16,12 +16,14 @@ import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderPage from './pages/OrderPage';
 import WishlistPage from './pages/WishlistPage';
+import VoucherCenterPage from './pages/VoucherCenterPage';
 import SystemPage from './pages/SystemPage';
 import NotFoundPage from './pages/NotFoundPage';
 import SiteFooter from './components/SiteFooter';
 import CartDrawer from './components/cart/CartDrawer';
 import { QuickViewProvider } from './components/products/QuickViewContext';
 import { WishlistProvider } from './wishlist/WishlistContext';
+import { DealsProvider } from './hooks/DealsContext';
 
 export default function App() {
   const { theme } = useTheme();
@@ -31,8 +33,9 @@ export default function App() {
   const isFocusedAuthRoute = pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password' || pathname === '/google-setup';
 
   return (
-    <QuickViewProvider>
+    <DealsProvider>
       <WishlistProvider>
+      <QuickViewProvider>
       <div style={{
         minHeight: '100vh',
         backgroundColor: 'var(--bg)',
@@ -58,12 +61,14 @@ export default function App() {
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/order/:id" element={<OrderPage />} />
           <Route path="/wishlist" element={<WishlistPage />} />
+          <Route path="/vouchers" element={<VoucherCenterPage />} />
           <Route path="/system" element={<SystemPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         {!isAuthRoute && <SiteFooter />}
       </div>
+      </QuickViewProvider>
       </WishlistProvider>
-    </QuickViewProvider>
+    </DealsProvider>
   );
 }

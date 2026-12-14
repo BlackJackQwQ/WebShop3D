@@ -118,6 +118,14 @@ async function ensureOrderSchema() {
   await ensureColumn('orders', 'subtotal_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
   await ensureColumn('orders', 'discount_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
   await ensureColumn('orders', 'shipping_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+  // Voucher breakdown (additive; discount_amount stays auto + voucher total).
+  await ensureColumn('orders', 'auto_discount_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+  await ensureColumn('orders', 'voucher_discount_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+  await ensureColumn('orders', 'shipping_discount_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+  await ensureColumn('orders', 'discount_voucher_id', 'INT UNSIGNED NULL');
+  await ensureColumn('orders', 'shipping_voucher_id', 'INT UNSIGNED NULL');
+  await ensureColumn('orders', 'discount_voucher_code', 'VARCHAR(32) NULL');
+  await ensureColumn('orders', 'shipping_voucher_code', 'VARCHAR(32) NULL');
   await ensureColumn('orders', 'payment_method', "VARCHAR(20) NOT NULL DEFAULT 'cod'");
   await ensureColumn('orders', 'payment_status', "VARCHAR(20) NOT NULL DEFAULT 'unpaid'");
   await ensureColumn('orders', 'currency', "CHAR(3) NOT NULL DEFAULT 'USD'");
@@ -211,6 +219,53 @@ export async function ensureTables() {
       updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       PRIMARY KEY (id),
       KEY idx_discount_active (is_active, starts_at, ends_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await ensureColumn('discount_rules', 'max_discount', 'DECIMAL(10,2) NULL');
+
+  // Shopee-style vouchers: codes a shopper must claim, then apply at checkout.
+  // type: 'discount' (percent/amount off) | 'shipping' (free/fixed off delivery).
+  // Unlike discount_rules these never change displayed storefront prices.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS vouchers (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      code VARCHAR(32) NOT NULL,
+      title VARCHAR(120) NOT NULL DEFAULT '',
+      type VARCHAR(20) NOT NULL DEFAULT 'discount',
+      kind VARCHAR(20) NOT NULL DEFAULT 'percent',
+      scope_type VARCHAR(20) NOT NULL DEFAULT 'all',
+      scope_value VARCHAR(120) NULL,
+      value DECIMAL(10,2) NOT NULL DEFAULT 0,
+      max_discount DECIMAL(10,2) NULL,
+      min_spend DECIMAL(10,2) NOT NULL DEFAULT 0,
+      starts_at DATETIME NULL,
+      ends_at DATETIME NULL,
+      total_limit INT UNSIGNED NULL,
+      per_user_limit INT UNSIGNED NOT NULL DEFAULT 1,
+      is_active TINYINT NOT NULL DEFAULT 1,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uniq_voucher_code (code),
+      KEY idx_voucher_active (is_active, starts_at, ends_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS voucher_claims (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      voucher_id INT UNSIGNED NOT NULL,
+      account_id INT UNSIGNED NOT NULL,
+      order_id INT UNSIGNED NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'claimed',
+      discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+      shipping_discount DECIMAL(10,2) NOT NULL DEFAULT 0,
+      claimed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      used_at DATETIME NULL,
+      PRIMARY KEY (id),
+      KEY idx_voucher_claims_voucher (voucher_id, status),
+      KEY idx_voucher_claims_account (account_id, status)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 }

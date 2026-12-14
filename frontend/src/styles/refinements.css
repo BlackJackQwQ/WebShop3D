@@ -4069,6 +4069,42 @@ a.btn-secondary:active,
   }
 }
 
+/* Overview polish: wrapped names, visible bar minimums, tidy mobile hero */
+.overview-bar-fill {
+  min-width: 10px;
+}
+
+.overview-recent-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .overview-hero {
+    padding: 1rem;
+  }
+
+  .overview-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .overview-actions .btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-grid .overview-stat:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ==========================================================================
    19. Reduced motion
    ========================================================================== */

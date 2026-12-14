@@ -273,7 +273,25 @@ export default function OrderPage() {
                 <span style={{ color: muted }}>{t('order.subtotal')}</span>
                 <strong style={{ color: fg }}>{formatPrice(order.subtotal, language)}</strong>
               </div>
-              {Number(order.discount || 0) > 0 && (
+              {Number(order.auto_discount || 0) > 0 && (
+                <div className="cart-summary-row cart-summary-row--discount">
+                  <span style={{ color: 'var(--success)' }}>{t('discount.label')}</span>
+                  <strong style={{ color: 'var(--success)' }}>−{formatPrice(order.auto_discount, language)}</strong>
+                </div>
+              )}
+              {Number(order.voucher_discount || 0) > 0 && (
+                <div className="cart-summary-row cart-summary-row--discount">
+                  <span style={{ color: 'var(--success)' }}>{t('vouchers.appliedDiscount')}{order.discount_voucher_code ? ` (${order.discount_voucher_code})` : ''}</span>
+                  <strong style={{ color: 'var(--success)' }}>−{formatPrice(order.voucher_discount, language)}</strong>
+                </div>
+              )}
+              {Number(order.shipping_discount || 0) > 0 && (
+                <div className="cart-summary-row cart-summary-row--discount">
+                  <span style={{ color: 'var(--success)' }}>{t('vouchers.appliedShipping')}{order.shipping_voucher_code ? ` (${order.shipping_voucher_code})` : ''}</span>
+                  <strong style={{ color: 'var(--success)' }}>−{formatPrice(order.shipping_discount, language)}</strong>
+                </div>
+              )}
+              {Number(order.auto_discount || 0) === 0 && Number(order.voucher_discount || 0) === 0 && Number(order.discount || 0) > 0 && (
                 <div className="cart-summary-row cart-summary-row--discount">
                   <span style={{ color: 'var(--success)' }}>{t('discount.label')}</span>
                   <strong style={{ color: 'var(--success)' }}>−{formatPrice(order.discount, language)}</strong>

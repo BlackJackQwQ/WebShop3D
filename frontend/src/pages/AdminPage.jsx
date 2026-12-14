@@ -15,6 +15,7 @@ import CategoriesPanel from '../components/admin/CategoriesPanel';
 import OrdersPanel from '../components/admin/OrdersPanel';
 import AccountsPanel from '../components/admin/AccountsPanel';
 import DiscountsPanel from '../components/admin/DiscountsPanel';
+import VouchersPanel from '../components/admin/VouchersPanel';
 
 export default function AdminPage() {
   const { theme } = useTheme();
@@ -41,6 +42,7 @@ export default function AdminPage() {
   const canManageOrders = Boolean(plan?.capabilities.manageOrders);
   const canManageAccounts = Boolean(plan?.capabilities.manageAccounts);
   const canManageDiscounts = Boolean(plan?.capabilities.manageDiscounts);
+  const canManageVouchers = Boolean(plan?.capabilities.manageVouchers);
 
   const palette = {
     isDark,
@@ -391,6 +393,13 @@ export default function AdminPage() {
 
           {activeSection === 'discounts' && canManageDiscounts && (
             <DiscountsPanel
+              palette={palette}
+              onNotice={(type, text) => setNotice({ type, text })}
+            />
+          )}
+
+          {activeSection === 'vouchers' && canManageVouchers && (
+            <VouchersPanel
               palette={palette}
               onNotice={(type, text) => setNotice({ type, text })}
             />

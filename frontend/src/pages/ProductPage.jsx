@@ -4,10 +4,10 @@ import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { productApi } from '../api/client';
 import {
-  discountPercent,
   formatPrice,
   mapApiProduct,
 } from '../data/catalog';
+import { useDealsContext } from '../hooks/DealsContext';
 import { useCategories } from '../categories/CategoryContext';
 import { recordView } from '../hooks/useRecentlyViewed';
 import { useCart } from '../cart/CartContext';
@@ -29,6 +29,7 @@ export default function ProductPage() {
   const { add } = useCart();
   const { user, ready } = useAuth();
   const { has, toggle } = useWishlist();
+  const { discountFor, effectivePrice } = useDealsContext();
   const isDark = theme === 'dark';
 
   const [state, setState] = useState({ product: null, loading: true, notFound: false });
@@ -166,7 +167,9 @@ export default function ProductPage() {
   }
 
   const { product } = state;
-  const discount = discountPercent(product);
+  const dealDiscount = discountFor(product);
+  const displayPrice = effectivePrice(product);
+  const discount = product.price > 0 ? Math.round((dealDiscount / product.price) * 100) : 0;
   const highlights = [
     { icon: <TruckIcon size={16} />, title: t('product.shipsIn'), text: t('product.fromWarehouse') },
     { icon: <RotateCcwIcon size={16} />, title: t('product.returns'), text: t('product.noQuestions') },
@@ -256,9 +259,9 @@ export default function ProductPage() {
           </span>
 
           <div className="product-detail__price">
-            <strong style={{ color: fg }}>{formatPrice(product.price, language)}</strong>
-            {discount > 0 && (
-              <s style={{ color: muted }}>{formatPrice(product.compareAtPrice, language)}</s>
+            <strong style={{ color: fg }}>{formatPrice(displayPrice, language)}</strong>
+            {dealDiscount > 0 && (
+              <s style={{ color: muted }}>{formatPrice(product.price, language)}</s>
             )}
             <span className="product-detail__stock" style={{ color: 'var(--success)' }}>
               {t('productDetail.inStock')}
@@ -432,7 +435,7 @@ export default function ProductPage() {
       <div className={`product-sticky-bar${showStickyBar ? ' is-visible' : ''}`} aria-hidden={!showStickyBar}>
         <img src={product.image} alt="" className="product-sticky-bar__thumb" />
         <span className="product-sticky-bar__name">{product.name}</span>
-        <strong className="product-sticky-bar__price">{formatPrice(product.price, language)}</strong>
+        <strong className="product-sticky-bar__price">{formatPrice(displayPrice, language)}</strong>
         <button
           type="button"
           className="btn-primary"

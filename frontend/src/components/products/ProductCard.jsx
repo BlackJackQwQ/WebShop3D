@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useCategories } from '../../categories/CategoryContext';
-import { discountPercent, formatPrice } from '../../data/catalog';
+import { formatPrice } from '../../data/catalog';
+import { useDealsContext } from '../../hooks/DealsContext';
 import { recordView } from '../../hooks/useRecentlyViewed';
 import { useCart } from '../../cart/CartContext';
 import { useQuickView } from './QuickViewContext';
@@ -26,11 +27,14 @@ export default function ProductCard({ product, rank }) {
   const border = 'var(--border)';
   const accent = 'var(--accent)';
 
-  const discount = discountPercent(product);
+  const { discountFor, effectivePrice } = useDealsContext();
+  const dealDiscount = discountFor(product);
+  const displayPrice = effectivePrice(product);
+  const dealPercent = product.price > 0 ? Math.round((dealDiscount / product.price) * 100) : 0;
   const badge = rank
     ? `#${rank}`
-    : discount > 0
-      ? `-${discount}%`
+    : dealPercent > 0
+      ? `-${dealPercent}%`
       : product.featured
         ? t('product.featured')
         : null;
@@ -91,9 +95,9 @@ export default function ProductCard({ product, rank }) {
         </Link>
 
         <div className="product-card__price-row">
-          <strong style={{ color: fg }}>{formatPrice(product.price, language)}</strong>
-          {discount > 0 && (
-            <s style={{ color: muted, fontSize: '0.78rem' }}>{formatPrice(product.compareAtPrice, language)}</s>
+          <strong style={{ color: fg }}>{formatPrice(displayPrice, language)}</strong>
+          {dealDiscount > 0 && (
+            <s style={{ color: muted, fontSize: '0.78rem' }}>{formatPrice(product.price, language)}</s>
           )}
         </div>
 

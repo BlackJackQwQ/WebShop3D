@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { discountApi } from '../../api/client';
+import { discountApi, productApi } from '../../api/client';
+import { useCategories } from '../../categories/CategoryContext';
 import { formatPrice } from '../../data/catalog';
 
 const EMPTY_FORM = {
@@ -10,6 +11,7 @@ const EMPTY_FORM = {
   scope_type: 'all',
   scope_value: '',
   value: '',
+  max_discount: '',
   min_subtotal: '0',
   starts_at: '',
   ends_at: '',
@@ -18,13 +20,15 @@ const EMPTY_FORM = {
 
 function toLocalInput(value) {
   if (!value) return '';
-  const date = new Date(String(value).replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toISOString().slice(0, 16);
+  // Stored times are naive wall-clock; show them back unchanged.
+  const str = String(value).trim().replace(' ', 'T');
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str) ? str.slice(0, 16) : '';
 }
 
 export default function DiscountsPanel({ palette, onNotice }) {
   const { t, language } = useLanguage();
+  const { categories, label: categoryLabel } = useCategories();
+  const [productOptions, setProductOptions] = useState([]);
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -48,6 +52,12 @@ export default function DiscountsPanel({ palette, onNotice }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    productApi.list({ limit: 200 })
+      .then((data) => setProductOptions(Array.isArray(data?.items) ? data.items : []))
+      .catch(() => setProductOptions([]));
+  }, []);
 
   const inputStyle = {
     width: '100%',
@@ -79,6 +89,7 @@ export default function DiscountsPanel({ palette, onNotice }) {
       scope_type: rule.scope_type,
       scope_value: rule.scope_value ?? '',
       value: String(rule.value),
+      max_discount: rule.max_discount === null || rule.max_discount === undefined ? '' : String(rule.max_discount),
       min_subtotal: String(rule.min_subtotal),
       starts_at: toLocalInput(rule.starts_at),
       ends_at: toLocalInput(rule.ends_at),
@@ -104,6 +115,7 @@ export default function DiscountsPanel({ palette, onNotice }) {
       scope_type: form.scope_type,
       scope_value: form.scope_type === 'all' ? null : String(form.scope_value).trim(),
       value,
+      max_discount: form.type === 'percent' && form.max_discount !== '' ? Number(form.max_discount) : null,
       min_subtotal: Number(form.min_subtotal || 0),
       starts_at: form.starts_at || null,
       ends_at: form.ends_at || null,
@@ -192,13 +204,37 @@ export default function DiscountsPanel({ palette, onNotice }) {
           {form.scope_type !== 'all' && (
             <label className="discounts-field">
               <span style={{ color: palette.muted }}>{t('discounts.scopeValue')}</span>
-              <input style={inputStyle} value={form.scope_value} onChange={e => setField('scope_value', e.target.value)} required />
+              {form.scope_type === 'category' ? (
+                <select style={inputStyle} value={form.scope_value} onChange={e => setField('scope_value', e.target.value)} required>
+                  <option value="" disabled>{t('discounts.scopeCategory')}</option>
+                  {categories.map(category => (
+                    <option key={category.id || category.slug} value={category.name_en}>
+                      {categoryLabel(category.name_en)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select style={inputStyle} value={form.scope_value} onChange={e => setField('scope_value', e.target.value)} required>
+                  <option value="" disabled>{t('discounts.scopeProduct')}</option>
+                  {productOptions.map(product => (
+                    <option key={product.id} value={product.id}>
+                      #{product.id} {product.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </label>
           )}
           <label className="discounts-field">
             <span style={{ color: palette.muted }}>{t('discounts.value')}</span>
             <input style={inputStyle} type="number" min="0" step="0.01" value={form.value} onChange={e => setField('value', e.target.value)} required />
           </label>
+          {form.type === 'percent' && (
+            <label className="discounts-field">
+              <span style={{ color: palette.muted }}>{t('discounts.maxDiscount')}</span>
+              <input style={inputStyle} type="number" min="0" step="0.01" value={form.max_discount} onChange={e => setField('max_discount', e.target.value)} />
+            </label>
+          )}
           <label className="discounts-field">
             <span style={{ color: palette.muted }}>{t('discounts.minSubtotal')}</span>
             <input style={inputStyle} type="number" min="0" step="0.01" value={form.min_subtotal} onChange={e => setField('min_subtotal', e.target.value)} />

@@ -21,14 +21,15 @@ export function findById(id) {
 export function create(payload) {
   return execute(
     `INSERT INTO discount_rules
-       (name, type, scope_type, scope_value, value, min_subtotal, starts_at, ends_at, is_active)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (name, type, scope_type, scope_value, value, max_discount, min_subtotal, starts_at, ends_at, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       payload.name,
       payload.type,
       payload.scopeType,
       payload.scopeValue,
       payload.value,
+      payload.maxDiscount ?? null,
       payload.minSubtotal,
       payload.startsAt,
       payload.endsAt,
@@ -40,7 +41,7 @@ export function create(payload) {
 export function update(id, payload) {
   return execute(
     `UPDATE discount_rules
-        SET name = ?, type = ?, scope_type = ?, scope_value = ?, value = ?,
+        SET name = ?, type = ?, scope_type = ?, scope_value = ?, value = ?, max_discount = ?,
             min_subtotal = ?, starts_at = ?, ends_at = ?, is_active = ?
       WHERE id = ?`,
     [
@@ -49,6 +50,7 @@ export function update(id, payload) {
       payload.scopeType,
       payload.scopeValue,
       payload.value,
+      payload.maxDiscount ?? null,
       payload.minSubtotal,
       payload.startsAt,
       payload.endsAt,

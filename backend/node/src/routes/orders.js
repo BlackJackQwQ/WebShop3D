@@ -28,6 +28,11 @@ function mapOrder(row, items) {
     payment_status: row.payment_status || 'unpaid',
     subtotal: Number(row.subtotal_amount || 0),
     discount: Number(row.discount_amount || 0),
+    auto_discount: Number(row.auto_discount_amount || 0),
+    voucher_discount: Number(row.voucher_discount_amount || 0),
+    shipping_discount: Number(row.shipping_discount_amount || 0),
+    discount_voucher_code: row.discount_voucher_code || null,
+    shipping_voucher_code: row.shipping_voucher_code || null,
     shipping_fee: Number(row.shipping_amount || 0),
     total: Number(row.total_amount || 0),
     currency: row.currency || 'USD',
@@ -177,6 +182,8 @@ export function ordersRouter() {
       freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       shippingFee: SHIPPING_FEE,
       discountRules,
+      discountClaimId: data.discount_claim_id ? toInt(data.discount_claim_id) : null,
+      shippingClaimId: data.shipping_claim_id ? toInt(data.shipping_claim_id) : null,
     });
 
     const order = await loadOrder(orderId);

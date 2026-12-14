@@ -1,6 +1,31 @@
 import express from 'express';
-import { productRepo, categoryRepo } from '../models/index.js';
+import { productRepo, categoryRepo, discountRepo } from '../models/index.js';
+import { computeDiscount } from '../discount.js';
 import { route, sendJson, fail, field, toInt } from '../http.js';
+
+const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+
+function applyActiveDeals(products, rules) {
+  return products
+    .map((product) => {
+      const discount = computeDiscount(
+        [{ productId: product.id, category: product.category, lineTotal: product.price || 0 }],
+        rules,
+      );
+      return { product, discount };
+    })
+    .filter(({ discount }) => discount > 0)
+    .sort((a, b) => {
+      const aPct = a.product.price > 0 ? a.discount / a.product.price : 0;
+      const bPct = b.product.price > 0 ? b.discount / b.product.price : 0;
+      return bPct - aPct;
+    })
+    .map(({ product, discount }) => ({
+      ...product,
+      price: round2(product.price - discount),
+      compare_at_price: product.price,
+    }));
+}
 
 export function moveProduct(row) {
   return {
@@ -30,6 +55,14 @@ export function productsRouter() {
 
   router.get('/catalog/stats', route(async (_req, res) => {
     const stats = await productRepo.catalogStats();
+    // "On sale" follows the live discount rules, not stored compare-at prices.
+    const rules = await discountRepo.listActive();
+    if (rules.length) {
+      const { rows } = await productRepo.search({ limit: 200, offset: 0 });
+      stats.on_sale = applyActiveDeals(rows.map(moveProduct), rules).length;
+    } else {
+      stats.on_sale = 0;
+    }
     res.setHeader('Cache-Control', 'public, max-age=30');
     sendJson(res, { stats });
   }));
@@ -52,6 +85,30 @@ export function productsRouter() {
       ? null
       : ((await categoryRepo.findNameBySlug(category))?.name_en ?? category);
 
+    // Sale filtering and deals sorting are driven by live discount rules.
+    if (onSale || sort === 'deals') {
+      const rules = await discountRepo.listActive();
+      const { rows } = await productRepo.search({
+        search,
+        category: categoryName,
+        limit: 200,
+        offset: 0,
+        sort: 'featured',
+        minPrice,
+        maxPrice,
+        onSale: false,
+      });
+      const deals = applyActiveDeals(rows.map(moveProduct), rules);
+      res.setHeader('Cache-Control', 'public, max-age=30');
+      sendJson(res, {
+        items: deals.slice(offset, offset + limit),
+        total: deals.length,
+        limit,
+        offset,
+      });
+      return;
+    }
+
     const { rows, total } = await productRepo.search({
       search,
       category: categoryName,
@@ -60,7 +117,7 @@ export function productsRouter() {
       sort,
       minPrice,
       maxPrice,
-      onSale,
+      onSale: false,
     });
 
     res.setHeader('Cache-Control', 'public, max-age=30');
@@ -80,14 +137,19 @@ export function productsRouter() {
     }
     const limit = Math.min(8, Math.max(1, toInt(req.query.limit ?? 6)));
     const { rows } = await productRepo.search({ search, limit, offset: 0 });
+    const rules = await discountRepo.listActive();
     res.setHeader('Cache-Control', 'public, max-age=15');
     sendJson(res, {
       items: rows.map((row) => {
         const product = moveProduct(row);
+        const discount = computeDiscount(
+          [{ productId: product.id, category: product.category, lineTotal: product.price || 0 }],
+          rules,
+        );
         return {
           id: product.id,
           name: product.name,
-          price: product.price,
+          price: round2(product.price - discount),
           image: product.image,
           category: product.category,
         };

@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
-import { orderApi } from '../api/client';
+import { orderApi, voucherApi } from '../api/client';
 import { formatPrice } from '../data/catalog';
-import { orderTotal, shippingFeeFor, applyDeals, roundMoney } from '../orders/pricing';
+import { priceBreakdown } from '../orders/pricing';
+import VoucherPicker from '../components/cart/VoucherPicker';
 import useDeals from '../hooks/useDeals';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageShell from '../components/layout/PageShell';
@@ -119,6 +120,9 @@ function CheckoutForm({ user }) {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [discountClaim, setDiscountClaim] = useState(null);
+  const [shippingClaim, setShippingClaim] = useState(null);
+  const [previewState, setPreviewState] = useState({ key: '', data: null });
 
   const fg = 'var(--text)';
   const muted = 'var(--text-muted)';
@@ -128,9 +132,37 @@ function CheckoutForm({ user }) {
   const accent = 'var(--accent)';
 
   const { rules } = useDeals();
-  const discount = applyDeals(items, rules);
-  const shipping = shippingFeeFor(subtotal);
-  const total = roundMoney(orderTotal(subtotal) - discount);
+  const local = priceBreakdown(items, rules, {
+    discountVoucher: discountClaim?.voucher || null,
+    shippingVoucher: shippingClaim?.voucher || null,
+  });
+  const itemsKey = items.map(item => `${item.id}x${item.quantity}`).join(',');
+  const previewKey = `${itemsKey}|${discountClaim?.id || ''}|${shippingClaim?.id || ''}`;
+  const preview = previewState.key === previewKey ? previewState.data : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const data = await voucherApi.preview({
+          items: items.map(item => ({ product_id: item.id, quantity: item.quantity })),
+          discount_claim_id: discountClaim?.id || undefined,
+          shipping_claim_id: shippingClaim?.id || undefined,
+        });
+        if (!cancelled) setPreviewState({ key: previewKey, data });
+      } catch {
+        if (!cancelled) setPreviewState({ key: previewKey, data: null });
+      }
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [items, itemsKey, discountClaim, shippingClaim, previewKey]);
+
+  const discount = preview ? Number(preview.auto_discount || 0) : local.autoDiscount;
+  const voucherDiscount = preview ? Number(preview.voucher_discount || 0) : local.voucherDiscount;
+  const shipping = preview ? Number(preview.shipping || 0) : local.shipping;
+  const shippingDiscount = preview ? Number(preview.shipping_discount || 0) : local.shippingDiscount;
+  const total = preview ? Number(preview.total || 0) : local.total;
+  const voucherErrors = preview?.voucher_errors || {};
 
   const setField = (key) => (event) => {
     const { value } = event.target;
@@ -155,6 +187,8 @@ function CheckoutForm({ user }) {
     try {
       const data = await orderApi.create({
         items: items.map((item) => ({ product_id: item.id, quantity: item.quantity })),
+        discount_claim_id: discountClaim?.id || undefined,
+        shipping_claim_id: shippingClaim?.id || undefined,
         payment_method: 'cod',
         full_name: form.full_name.trim(),
         email: form.email.trim(),
@@ -275,6 +309,21 @@ function CheckoutForm({ user }) {
         </section>
 
         <section className="panel checkout-section" style={{ backgroundColor: surface, borderColor: border }}>
+          <h2 className="panel-title" style={{ color: fg }}>{t('vouchers.title')}</h2>
+          <VoucherPicker
+            discountClaim={discountClaim}
+            shippingClaim={shippingClaim}
+            onSelectDiscount={setDiscountClaim}
+            onSelectShipping={setShippingClaim}
+          />
+          {Object.values(voucherErrors).map((code) => (
+            <p key={code} role="alert" style={{ color: 'var(--danger)', fontSize: '0.85rem', margin: '0.5rem 0 0' }}>
+              {t(`vouchers.errors.${code}`)}
+            </p>
+          ))}
+        </section>
+
+        <section className="panel checkout-section" style={{ backgroundColor: surface, borderColor: border }}>
           <h2 className="panel-title" style={{ color: fg }}>{t('checkout.payment')}</h2>
 
           <label
@@ -341,6 +390,18 @@ function CheckoutForm({ user }) {
           <div className="cart-summary-row cart-summary-row--discount">
             <span style={{ color: 'var(--success)' }}>{t('discount.applied')}</span>
             <strong style={{ color: 'var(--success)' }}>−{formatPrice(discount, language)}</strong>
+          </div>
+        )}
+        {voucherDiscount > 0 && (
+          <div className="cart-summary-row cart-summary-row--discount">
+            <span style={{ color: 'var(--success)' }}>{t('vouchers.appliedDiscount')}</span>
+            <strong style={{ color: 'var(--success)' }}>−{formatPrice(voucherDiscount, language)}</strong>
+          </div>
+        )}
+        {shippingDiscount > 0 && (
+          <div className="cart-summary-row cart-summary-row--discount">
+            <span style={{ color: 'var(--success)' }}>{t('vouchers.appliedShipping')}</span>
+            <strong style={{ color: 'var(--success)' }}>−{formatPrice(shippingDiscount, language)}</strong>
           </div>
         )}
         <div className="cart-summary-row">

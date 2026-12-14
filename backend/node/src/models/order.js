@@ -1,6 +1,8 @@
 import { execute, query, queryOne, withTransaction } from '../db.js';
 import { fail } from '../http.js';
-import { computeDiscount } from '../discount.js';
+import { computeAutoDiscount } from '../discount.js';
+import { evaluateDiscountVoucher, evaluateShippingVoucher } from '../vouchers.js';
+import { findClaimForUpdate, findVoucherForUpdate, markClaimUsed } from './voucher.js';
 import { findForCheckout, incrementSales } from './product.js';
 
 const ORDER_STATUSES = new Set(['pending', 'processing', 'shipped', 'delivered', 'cancelled']);
@@ -11,6 +13,13 @@ const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 1
  * Create an order and its order_items in one transaction, re-reading prices
  * from the database and bumping sales_count per line. Returns the new order id.
  */
+function voucherWindowOk(voucher) {
+  const now = Date.now();
+  if (voucher.starts_at && new Date(String(voucher.starts_at).replace(' ', 'T')).getTime() > now) return false;
+  if (voucher.ends_at && new Date(String(voucher.ends_at).replace(' ', 'T')).getTime() < now) return false;
+  return true;
+}
+
 export function createCheckout({
   accountId,
   items,
@@ -18,6 +27,8 @@ export function createCheckout({
   freeShippingThreshold,
   shippingFee,
   discountRules = [],
+  discountClaimId = null,
+  shippingClaimId = null,
 }) {
   return withTransaction(async (connection) => {
     const lines = [];
@@ -49,22 +60,73 @@ export function createCheckout({
     }
 
     const subtotal = round2(lines.reduce((sum, line) => sum + line.lineTotal, 0));
-    const discount = computeDiscount(lines, discountRules);
-    const shipping = subtotal >= freeShippingThreshold ? 0 : round2(shippingFee);
+    const autoDiscount = computeAutoDiscount(lines, discountRules).total;
+    const remaining = round2(subtotal - autoDiscount);
+    const baseShipping = subtotal >= freeShippingThreshold ? 0 : round2(shippingFee);
+
+    let voucherDiscount = 0;
+    let discountVoucher = null;
+    let discountClaim = null;
+    if (discountClaimId) {
+      discountClaim = await findClaimForUpdate(connection, discountClaimId, accountId);
+      if (!discountClaim || discountClaim.status !== 'claimed') {
+        fail('That discount voucher is no longer available.', 422, { voucher: 'voucher_not_claimed' });
+      }
+      discountVoucher = await findVoucherForUpdate(connection, discountClaim.voucher_id);
+      if (!discountVoucher || Number(discountVoucher.is_active) !== 1 || !voucherWindowOk(discountVoucher)) {
+        fail('That discount voucher is no longer available.', 422, { voucher: 'voucher_inactive' });
+      }
+      const evaluated = evaluateDiscountVoucher(discountVoucher, lines, { subtotal, remaining });
+      if (evaluated.error) {
+        fail('That discount voucher cannot be used for this order.', 422, { voucher: evaluated.error });
+      }
+      voucherDiscount = evaluated.amount;
+    }
+
+    let shippingDiscount = 0;
+    let shippingVoucher = null;
+    let shippingClaim = null;
+    if (shippingClaimId) {
+      shippingClaim = await findClaimForUpdate(connection, shippingClaimId, accountId);
+      if (!shippingClaim || shippingClaim.status !== 'claimed') {
+        fail('That shipping voucher is no longer available.', 422, { shipping_voucher: 'voucher_not_claimed' });
+      }
+      shippingVoucher = await findVoucherForUpdate(connection, shippingClaim.voucher_id);
+      if (!shippingVoucher || Number(shippingVoucher.is_active) !== 1 || !voucherWindowOk(shippingVoucher)) {
+        fail('That shipping voucher is no longer available.', 422, { shipping_voucher: 'voucher_inactive' });
+      }
+      const evaluated = evaluateShippingVoucher(shippingVoucher, { subtotal, shippingFee: baseShipping });
+      if (evaluated.error) {
+        fail('That shipping voucher cannot be used for this order.', 422, { shipping_voucher: evaluated.error });
+      }
+      shippingDiscount = evaluated.amount;
+    }
+
+    const discount = round2(autoDiscount + voucherDiscount);
+    const shipping = round2(baseShipping - shippingDiscount);
     const total = round2(subtotal - discount + shipping);
 
     const [result] = await connection.execute(
       `INSERT INTO orders
          (account_id, total_amount, status, subtotal_amount, discount_amount, shipping_amount,
+          auto_discount_amount, voucher_discount_amount, shipping_discount_amount,
+          discount_voucher_id, shipping_voucher_id, discount_voucher_code, shipping_voucher_code,
           payment_method, payment_status, currency, full_name, email, phone,
           address_line1, address_line2, city, region, postal_code, country, notes)
-       VALUES (?, ?, 'pending', ?, ?, ?, ?, 'unpaid', 'USD', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpaid', 'USD', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         accountId,
         total,
         subtotal,
         discount,
         shipping,
+        autoDiscount,
+        voucherDiscount,
+        shippingDiscount,
+        discountVoucher ? Number(discountVoucher.id) : null,
+        shippingVoucher ? Number(shippingVoucher.id) : null,
+        discountVoucher ? discountVoucher.code : null,
+        shippingVoucher ? shippingVoucher.code : null,
         checkout.paymentMethod,
         checkout.fullName,
         checkout.email,
@@ -99,6 +161,13 @@ export function createCheckout({
       );
 
       await incrementSales(connection, line.productId, line.quantity);
+    }
+
+    if (discountClaim) {
+      await markClaimUsed(connection, discountClaim.id, orderId, voucherDiscount, 0);
+    }
+    if (shippingClaim) {
+      await markClaimUsed(connection, shippingClaim.id, orderId, 0, shippingDiscount);
     }
 
     return orderId;

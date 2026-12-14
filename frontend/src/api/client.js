@@ -138,6 +138,17 @@ export const discountApi = {
   remove: (id) => request('/admin/discounts/delete', { method: 'POST', body: { id } }),
 };
 
+export const voucherApi = {
+  available: () => request('/vouchers/available'),
+  mine: () => request('/vouchers/mine'),
+  claim: (code) => request('/vouchers/claim', { method: 'POST', body: { code } }),
+  preview: (payload) => request('/vouchers/preview', { method: 'POST', body: payload }),
+  adminList: () => request('/admin/vouchers'),
+  create: (payload) => request('/admin/vouchers', { method: 'POST', body: payload }),
+  update: (payload) => request('/admin/vouchers/update', { method: 'POST', body: payload }),
+  remove: (id) => request('/admin/vouchers/delete', { method: 'POST', body: { id } }),
+};
+
 export const analyticsApi = {
   get: (days = 14) => request(`/admin/analytics?days=${encodeURIComponent(days)}`),
 };

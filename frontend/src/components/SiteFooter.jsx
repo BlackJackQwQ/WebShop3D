@@ -10,6 +10,7 @@ export default function SiteFooter() {
   const links = [
     { to: '/catalog', label: t('common.catalog') },
     { to: '/wishlist', label: t('wishlist.nav') },
+    { to: '/vouchers', label: t('vouchers.title') },
     { to: '/history', label: t('common.history') },
     { to: '/profile', label: t('common.profile') },
     { to: '/system', label: t('system.nav') },

@@ -151,6 +151,9 @@ export default function CartPage() {
             <Link to="/checkout" className="btn-primary" style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
               {t('cart.checkout')}
             </Link>
+            <Link to="/vouchers" className="btn-secondary" style={{ borderColor: border, color: fg }}>
+              {t('vouchers.title')}
+            </Link>
             <p className="cart-note" style={{ color: muted }}>{t('cart.checkoutNote')}</p>
             <Link to="/catalog" className="btn-secondary" style={{ borderColor: border, color: fg }}>
               {t('cart.continue')}

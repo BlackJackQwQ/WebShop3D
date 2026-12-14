@@ -3,14 +3,16 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useCategories } from '../../categories/CategoryContext';
-import { discountPercent, formatPrice } from '../../data/catalog';
+import { formatPrice } from '../../data/catalog';
 import { useCart } from '../../cart/CartContext';
+import { useDealsContext } from '../../hooks/DealsContext';
 
 export default function QuickViewModal({ product, onClose }) {
   const { theme } = useTheme();
   const { t, language } = useLanguage();
   const { label: categoryLabel } = useCategories();
   const { add } = useCart();
+  const { discountFor, effectivePrice } = useDealsContext();
   const isDark = theme === 'dark';
   const closeRef = useRef(null);
   const [added, setAdded] = useState(false);
@@ -49,7 +51,9 @@ export default function QuickViewModal({ product, onClose }) {
   const muted = 'var(--text-muted)';
   const border = 'var(--border)';
   const accent = 'var(--accent)';
-  const discount = discountPercent(product);
+  const dealDiscount = discountFor(product);
+  const displayPrice = effectivePrice(product);
+  const discount = product.price > 0 ? Math.round((dealDiscount / product.price) * 100) : 0;
   const to = `/product/${product.id}`;
   const highlights = [
     { title: t('product.shipsIn'), text: t('product.fromWarehouse') },
@@ -95,10 +99,10 @@ export default function QuickViewModal({ product, onClose }) {
           </span>
 
           <div className="quickview__price">
-            <strong style={{ color: fg }}>{formatPrice(product.price, language)}</strong>
-            {discount > 0 && (
+            <strong style={{ color: fg }}>{formatPrice(displayPrice, language)}</strong>
+            {dealDiscount > 0 && (
               <>
-                <s style={{ color: muted }}>{formatPrice(product.compareAtPrice, language)}</s>
+                <s style={{ color: muted }}>{formatPrice(product.price, language)}</s>
                 <span className="quickview__discount" style={{ backgroundColor: accent }}>
                   -{discount}%
                 </span>
