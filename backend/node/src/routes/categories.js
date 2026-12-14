@@ -81,6 +81,7 @@ export function categoriesRouter() {
 
   router.get('/categories', route(async (_req, res) => {
     const rows = await categoryRepo.list();
+    res.setHeader('Cache-Control', 'public, max-age=60');
     sendJson(res, { items: rows.map(mapCategory) });
   }));
 

@@ -89,6 +89,7 @@ async function ensureOrderSchema() {
       status VARCHAR(50) NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       subtotal_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+      discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
       shipping_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
       payment_method VARCHAR(20) NOT NULL DEFAULT 'cod',
       payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid',
@@ -115,6 +116,7 @@ async function ensureOrderSchema() {
   await ensureColumn('orders', 'status', 'VARCHAR(50) NULL');
   await ensureColumn('orders', 'created_at', 'TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP');
   await ensureColumn('orders', 'subtotal_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+  await ensureColumn('orders', 'discount_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
   await ensureColumn('orders', 'shipping_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
   await ensureColumn('orders', 'payment_method', "VARCHAR(20) NOT NULL DEFAULT 'cod'");
   await ensureColumn('orders', 'payment_status', "VARCHAR(20) NOT NULL DEFAULT 'unpaid'");
@@ -175,6 +177,42 @@ export async function ensureTables() {
   `);
 
   await ensureOrderSchema();
+
+  await ensureColumn('products', 'base_rating', 'DECIMAL(5,2) NULL');
+  await ensureColumn('products', 'base_review_count', 'INT NOT NULL DEFAULT 0');
+  await ensureColumn('products', 'base_initialized', 'TINYINT NOT NULL DEFAULT 0');
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reviews (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      product_id INT UNSIGNED NOT NULL,
+      account_id INT UNSIGNED NULL,
+      rating TINYINT NOT NULL,
+      comment VARCHAR(1000) NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_reviews_product (product_id, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS discount_rules (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      name VARCHAR(120) NOT NULL DEFAULT '',
+      type VARCHAR(20) NOT NULL DEFAULT 'percent',
+      scope_type VARCHAR(20) NOT NULL DEFAULT 'all',
+      scope_value VARCHAR(120) NULL,
+      value DECIMAL(10,2) NOT NULL DEFAULT 0,
+      min_subtotal DECIMAL(10,2) NOT NULL DEFAULT 0,
+      starts_at DATETIME NULL,
+      ends_at DATETIME NULL,
+      is_active TINYINT NOT NULL DEFAULT 1,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_discount_active (is_active, starts_at, ends_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
 }
 
 export async function health() {

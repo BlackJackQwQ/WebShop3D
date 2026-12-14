@@ -7,7 +7,8 @@ import { discountPercent, formatPrice } from '../../data/catalog';
 import { recordView } from '../../hooks/useRecentlyViewed';
 import { useCart } from '../../cart/CartContext';
 import { useQuickView } from './QuickViewContext';
-import { StarIcon } from '../icons/FlatIcons';
+import { useWishlist } from '../../wishlist/WishlistContext';
+import { StarIcon, HeartIcon } from '../icons/FlatIcons';
 
 export default function ProductCard({ product, rank }) {
   const { theme } = useTheme();
@@ -15,6 +16,8 @@ export default function ProductCard({ product, rank }) {
   const { label: categoryLabel } = useCategories();
   const { add } = useCart();
   const { open } = useQuickView();
+  const { has, toggle } = useWishlist();
+  const wished = has(product.id);
   const [added, setAdded] = useState(false);
   const isDark = theme === 'dark';
 
@@ -61,6 +64,15 @@ export default function ProductCard({ product, rank }) {
             {badge}
           </span>
         )}
+        <button
+          type="button"
+          className={`product-card__wish${wished ? ' is-active' : ''}`}
+          onClick={() => toggle(product.id)}
+          aria-pressed={wished}
+          aria-label={`${t('wishlist.toggle')}: ${product.name}`}
+        >
+          <HeartIcon size={15} filled={wished} />
+        </button>
         <button
           type="button"
           className="product-card__quick"

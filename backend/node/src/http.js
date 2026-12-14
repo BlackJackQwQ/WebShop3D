@@ -14,7 +14,9 @@ export function fail(message, status = 400, fields = null) {
 }
 
 export function sendJson(res, data, status = 200) {
-  res.setHeader('Cache-Control', 'no-store');
+  // Routes may set their own Cache-Control (e.g. public catalog reads);
+  // everything else stays no-store by default.
+  if (!res.getHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-store');
   res.status(status).type('application/json; charset=utf-8').json(data);
 }
 

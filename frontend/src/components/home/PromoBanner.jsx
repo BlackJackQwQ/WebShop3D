@@ -15,10 +15,7 @@ export default function PromoBanner() {
     <section className="home-section" aria-label={t('promo.aria')}>
       <div
         className="promo-banner"
-        style={{
-          borderColor: 'var(--border)',
-          background: 'linear-gradient(135deg, var(--surface) 0%, var(--bg-subtle) 100%)',
-        }}
+        style={{ borderColor: 'var(--border)' }}
       >
         <div className="promo-banner__text">
           <span className="promo-banner__eyebrow" style={{ color: accent }}>{t('promo.eyebrow')}</span>

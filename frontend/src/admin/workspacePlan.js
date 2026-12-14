@@ -34,6 +34,13 @@ const SECTIONS = {
     icon: '◎',
     roles: ['owner'],
   },
+  discounts: {
+    id: 'discounts',
+    labelKey: 'workspace.sections.discounts.label',
+    descriptionKey: 'workspace.sections.discounts.description',
+    icon: '%',
+    roles: ['admin', 'owner'],
+  },
 };
 
 const ROLE_PLANS = {
@@ -85,6 +92,7 @@ export function buildWorkspacePlan(role, t = key => key) {
       manageCategories: ids.has('categories'),
       manageOrders: ids.has('orders'),
       manageAccounts: ids.has('accounts'),
+      manageDiscounts: ids.has('discounts'),
     },
   };
 }

@@ -15,10 +15,13 @@ import ProductPage from './pages/ProductPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderPage from './pages/OrderPage';
+import WishlistPage from './pages/WishlistPage';
+import SystemPage from './pages/SystemPage';
 import NotFoundPage from './pages/NotFoundPage';
 import SiteFooter from './components/SiteFooter';
 import CartDrawer from './components/cart/CartDrawer';
 import { QuickViewProvider } from './components/products/QuickViewContext';
+import { WishlistProvider } from './wishlist/WishlistContext';
 
 export default function App() {
   const { theme } = useTheme();
@@ -29,6 +32,7 @@ export default function App() {
 
   return (
     <QuickViewProvider>
+      <WishlistProvider>
       <div style={{
         minHeight: '100vh',
         backgroundColor: 'var(--bg)',
@@ -53,10 +57,13 @@ export default function App() {
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/order/:id" element={<OrderPage />} />
+          <Route path="/wishlist" element={<WishlistPage />} />
+          <Route path="/system" element={<SystemPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         {!isAuthRoute && <SiteFooter />}
       </div>
+      </WishlistProvider>
     </QuickViewProvider>
   );
 }

@@ -6,7 +6,8 @@ import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
 import { orderApi } from '../api/client';
 import { formatPrice } from '../data/catalog';
-import { orderTotal, shippingFeeFor } from '../orders/pricing';
+import { orderTotal, shippingFeeFor, applyDeals, roundMoney } from '../orders/pricing';
+import useDeals from '../hooks/useDeals';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageShell from '../components/layout/PageShell';
 import AuthField from '../components/auth/AuthField';
@@ -126,8 +127,10 @@ function CheckoutForm({ user }) {
   const inset = 'var(--bg)';
   const accent = 'var(--accent)';
 
+  const { rules } = useDeals();
+  const discount = applyDeals(items, rules);
   const shipping = shippingFeeFor(subtotal);
-  const total = orderTotal(subtotal);
+  const total = roundMoney(orderTotal(subtotal) - discount);
 
   const setField = (key) => (event) => {
     const { value } = event.target;
@@ -194,6 +197,19 @@ function CheckoutForm({ user }) {
 
   return (
     <form className="checkout-page" onSubmit={handleSubmit} noValidate>
+      <ol className="checkout-steps" aria-label={t('checkout.title')}>
+        {[t('checkout.contact'), t('checkout.shipping'), t('checkout.payment')].map((label, index) => (
+          <li
+            key={label}
+            className={`checkout-steps__item${index === 0 ? ' is-current' : ''}`}
+            aria-current={index === 0 ? 'step' : undefined}
+          >
+            <span className="checkout-steps__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+            <span style={{ color: index === 0 ? fg : muted }}>{label}</span>
+          </li>
+        ))}
+      </ol>
+
       <div className="checkout-main">
         <section className="panel checkout-section" style={{ backgroundColor: surface, borderColor: border }}>
           <h2 className="panel-title" style={{ color: fg }}>{t('checkout.contact')}</h2>
@@ -321,6 +337,12 @@ function CheckoutForm({ user }) {
           <span style={{ color: muted }}>{t('checkout.subtotal')}</span>
           <strong style={{ color: fg }}>{formatPrice(subtotal, language)}</strong>
         </div>
+        {discount > 0 && (
+          <div className="cart-summary-row cart-summary-row--discount">
+            <span style={{ color: 'var(--success)' }}>{t('discount.applied')}</span>
+            <strong style={{ color: 'var(--success)' }}>−{formatPrice(discount, language)}</strong>
+          </div>
+        )}
         <div className="cart-summary-row">
           <span style={{ color: muted }}>{t('checkout.shippingFee')}</span>
           <strong style={{ color: fg }}>

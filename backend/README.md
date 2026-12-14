@@ -42,6 +42,27 @@ database: @{connected=True; name=webshop3d; accounts=4; products=90}
 
 If `connected` is `False`, MySQL is not running or `backend/config.php` has the wrong password.
 
+### 2.1. Node API alternative (server-side JavaScript)
+
+The Node API lives in `backend/node/` and implements the same `/api` contract. It uses the same MySQL database and now serves `/uploads` locally as well.
+
+From the project root, start Vite and the Node API together:
+
+```powershell
+node run-dev.js --node
+```
+
+The runner picks a free port (default `3000`), points the Vite proxy at it, and serves uploaded images from `backend/public/uploads`. Set `API_PORT` for the API port and `PORT` for Vite; set `PHP_BIN` if `php` is not on `PATH`.
+
+Manual start (after setting `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` if they differ from the XAMPP defaults):
+
+```powershell
+cd backend\node
+node src/server.js
+```
+
+The Node API creates any missing tables on startup, so it can run against the same `webshop3d` database as PHP. For a fresh install, `backend/schema.sql` is the canonical schema for all 9 tables (import once with `mysql ... webshop3d < backend/schema.sql`).
+
 ## 3. Demo account (test login right away)
 
 A seeded account already exists:
@@ -73,6 +94,12 @@ From the project root, the one-command option starts the PHP API and Vite togeth
 
 ```powershell
 node run-dev.js
+```
+
+Add `--node` to use the Node API instead of PHP:
+
+```powershell
+node run-dev.js --node
 ```
 
 Or run the frontend on its own:

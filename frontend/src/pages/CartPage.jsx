@@ -1,11 +1,16 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { formatPrice } from '../data/catalog';
 import { useCart } from '../cart/CartContext';
-import { orderTotal, shippingFeeFor } from '../orders/pricing';
+import { orderTotal, shippingFeeFor, applyDeals, roundMoney } from '../orders/pricing';
+import useDeals from '../hooks/useDeals';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import useProductQuery from '../hooks/useProductQuery';
 import PageShell from '../components/layout/PageShell';
+import ProductGrid from '../components/products/ProductGrid';
+import SectionHeader from '../components/home/SectionHeader';
 import ShippingProgress from '../components/cart/ShippingProgress';
 
 export default function CartPage() {
@@ -14,10 +19,26 @@ export default function CartPage() {
   const { items, count, subtotal, setQuantity, remove, clear } = useCart();
   const isDark = theme === 'dark';
 
+  const { products: relatedPool } = useProductQuery({
+    category: items[0]?.category || items[0]?.categorySlug || '',
+    limit: 8,
+  });
+
+  const related = useMemo(() => {
+    if (items.length === 0) return [];
+    const categories = new Set(items.map(item => item.category).filter(Boolean));
+    const cartIds = new Set(items.map(item => item.id));
+    return relatedPool
+      .filter(product => categories.has(product.category) && !cartIds.has(product.id))
+      .slice(0, 4);
+  }, [items, relatedPool]);
+
   useDocumentTitle(t('cart.title'));
 
+  const { rules } = useDeals();
+  const discount = applyDeals(items, rules);
   const shipping = shippingFeeFor(subtotal);
-  const total = orderTotal(subtotal);
+  const total = roundMoney(orderTotal(subtotal) - discount);
 
   const fg = 'var(--text)';
   const muted = 'var(--text-muted)';
@@ -48,6 +69,7 @@ export default function CartPage() {
           </Link>
         </div>
       ) : (
+        <>
         <div className="cart-page">
           <ul className="cart-page__list panel" style={{ backgroundColor: surface, borderColor: border }}>
             {items.map(item => (
@@ -109,6 +131,12 @@ export default function CartPage() {
               <span style={{ color: muted }}>{t('cart.subtotal')}</span>
               <strong style={{ color: fg }}>{formatPrice(subtotal, language)}</strong>
             </div>
+            {discount > 0 && (
+              <div className="cart-summary-row cart-summary-row--discount">
+                <span style={{ color: 'var(--success)' }}>{t('discount.label')}</span>
+                <strong style={{ color: 'var(--success)' }}>−{formatPrice(discount, language)}</strong>
+              </div>
+            )}
             <div className="cart-summary-row">
               <span style={{ color: muted }}>{t('cart.shipping')}</span>
               <strong style={{ color: fg }}>
@@ -129,6 +157,18 @@ export default function CartPage() {
             </Link>
           </aside>
         </div>
+
+        {related.length > 0 && (
+          <section className="cart-related" aria-label={t('cartRelated.title')}>
+            <SectionHeader
+              eyebrow={t('cartRelated.eyebrow')}
+              title={t('cartRelated.title')}
+              subtitle={t('cartRelated.subtitle')}
+            />
+            <ProductGrid products={related} />
+          </section>
+        )}
+        </>
       )}
     </PageShell>
   );

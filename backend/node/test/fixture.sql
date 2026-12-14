@@ -99,8 +99,18 @@ CREATE TABLE IF NOT EXISTS reviews (
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO accounts (id, username, email, password_hash, first_name, last_name, role, is_active)
-VALUES (2, 'admin', 'admin@webshop3d.local', '$2a$10$jjAzf36Wk0IsuFIrKQ/WEOaucOekw7ihAWRwXSoA8bk6EKK.gJbX.', 'Admin', 'Account', 'admin', 1);
+-- Both fixture accounts use the same known test password: TestPass123!
+-- Keep the hash in sync with TEST_PASSWORD / TEST_USER_PASSWORD in CI.
+-- ON DUPLICATE KEY UPDATE makes re-running the fixture on a persistent local
+-- test database deterministic, even if the accounts already existed.
+INSERT INTO accounts (username, email, password_hash, first_name, last_name, role, is_active)
+VALUES
+  ('admin', 'admin@webshop3d.local', '$2a$10$XJBiiBR2DuYJcfobeSVCx.9FXeiZIy5jmsB4Kgyo09Te8WA3U3m36', 'Admin', 'Account', 'admin', 1),
+  ('buyer', 'buyer@webshop3d.local', '$2a$10$XJBiiBR2DuYJcfobeSVCx.9FXeiZIy5jmsB4Kgyo09Te8WA3U3m36', 'Fixture', 'Buyer', 'user', 1)
+ON DUPLICATE KEY UPDATE
+  password_hash = VALUES(password_hash),
+  role = VALUES(role),
+  is_active = VALUES(is_active);
 
 INSERT IGNORE INTO categories (id, name_en, name_vi, slug, description) VALUES
   (1, 'Printers', 'Máy in', 'printers', NULL),

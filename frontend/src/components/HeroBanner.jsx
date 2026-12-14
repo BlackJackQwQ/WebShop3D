@@ -92,13 +92,13 @@ export default function HeroBanner() {
       style={{
         position: 'relative',
         overflow: 'hidden',
-        borderRadius: '0.75rem',
+        borderRadius: '8px',
         width: 'calc(100% - 2rem)',
         maxWidth: '1200px',
-        margin: '1.25rem auto 0',
+        margin: '1rem auto 0',
         minHeight: '360px',
-        border: `1px solid ${'var(--border)'}`,
-        backgroundColor: 'var(--bg)',
+        border: '1px solid var(--border)',
+        backgroundColor: '#1e293b',
       }}
     >
       <span className="sr-only" aria-live="polite">
@@ -109,15 +109,6 @@ export default function HeroBanner() {
         const copy = t(slide.copy);
         const active = i === currentSlide;
         const shouldLoadImage = i === currentSlide || i === nextIndex;
-        const titleStyle = {
-          margin: '0 0 0.5rem',
-          fontSize: 'clamp(2rem, 6vw, 3rem)',
-          fontWeight: 800,
-          color: '#fff',
-          letterSpacing: '-0.04em',
-          textShadow: '0 4px 30px rgba(0,0,0,0.5), 0 2px 10px rgba(0,0,0,0.3)',
-          lineHeight: 1.2,
-        };
         const TitleTag = active ? 'h1' : 'p';
 
         return (
@@ -134,73 +125,67 @@ export default function HeroBanner() {
               position: 'absolute',
               inset: 0,
               display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              padding: '3rem 2rem',
+              alignItems: 'flex-end',
+              justifyContent: 'flex-start',
+              textAlign: 'left',
+              padding: '2rem',
               textDecoration: 'none',
               color: 'inherit',
               opacity: active ? 1 : 0,
-              transition: reducedMotion ? 'none' : 'opacity 0.7s ease-in-out',
+              transition: reducedMotion ? 'none' : 'opacity 0.5s ease',
               backgroundImage: shouldLoadImage
-                ? `linear-gradient(135deg, rgba(15,23,42,0.45), rgba(30,41,59,0.6)), url(${slide.img})`
-                : 'linear-gradient(135deg, #0f172a, #1e293b)',
+                ? `linear-gradient(90deg, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.35) 55%, rgba(15,23,42,0.15) 100%), url(${slide.img})`
+                : 'linear-gradient(135deg, #1e293b, #334155)',
               backgroundSize: 'cover',
-              backgroundPosition: 'center 30%',
+              backgroundPosition: 'center',
               backgroundRepeat: 'no-repeat',
               pointerEvents: active ? 'auto' : 'none',
               zIndex: active ? 2 : 0,
             }}
           >
-            {copy.eyebrow && (
-              <span
+            <div className="hero-slide__content" style={{ maxWidth: '560px', paddingBottom: '1.5rem' }}>
+              {copy.eyebrow && (
+                <p style={{ margin: '0 0 0.5rem', color: 'rgba(255,255,255,0.8)', fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                  {copy.eyebrow}
+                  <span style={{ opacity: 0.65 }}>
+                    {' — '}
+                    {String(i + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}
+                  </span>
+                </p>
+              )}
+              <TitleTag
                 style={{
-                  display: 'inline-block',
-                  marginBottom: '0.75rem',
-                  padding: '0.25rem 0.7rem',
-                  borderRadius: '9999px',
-                  border: '1px solid rgba(255,255,255,0.35)',
-                  backgroundColor: 'rgba(255,255,255,0.12)',
-                  color: '#fff',
-                  fontSize: '0.72rem',
+                  margin: '0 0 0.5rem',
+                  fontSize: 'clamp(1.75rem, 4vw, 2.75rem)',
                   fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                  textShadow: '0 1px 6px rgba(0,0,0,0.35)',
+                  color: '#fff',
+                  letterSpacing: '-0.02em',
+                  lineHeight: 1.2,
+                  maxWidth: '720px',
                 }}
               >
-                {copy.eyebrow}
+                {copy.title}
+              </TitleTag>
+              <p style={{ margin: 0, color: 'rgba(255,255,255,0.88)', maxWidth: '480px', fontSize: '0.98rem', lineHeight: 1.6 }}>
+                {copy.desc}
+              </p>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  marginTop: '1rem',
+                  minHeight: '40px',
+                  padding: '0 1rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--on-accent)',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                }}
+              >
+                {copy.cta || t('hero.shopNow')}
               </span>
-            )}
-            <TitleTag style={titleStyle}>{copy.title}</TitleTag>
-            <p
-              style={{
-                margin: 0,
-                color: 'rgba(255,255,255,0.95)',
-                maxWidth: '540px',
-                fontSize: '1.05rem',
-                fontWeight: 400,
-                textShadow: '0 2px 12px rgba(0,0,0,0.4)',
-                lineHeight: 1.5,
-              }}
-            >
-              {copy.desc}
-            </p>
-            <span
-              style={{
-                marginTop: '1.25rem',
-                padding: '0.6rem 1.15rem',
-                borderRadius: '0.5rem',
-                backgroundColor: 'var(--accent)',
-                color: 'var(--on-accent)',
-                fontSize: '0.9rem',
-                fontWeight: 600,
-                boxShadow: '0 8px 20px -6px rgba(14,165,233,0.65)',
-              }}
-            >
-              {copy.cta || t('hero.shopNow')}
-            </span>
+            </div>
           </Link>
         );
       })}
@@ -319,6 +304,18 @@ export default function HeroBanner() {
             }}
           />
         ))}
+      </div>
+
+      {/* Autoplay progress */}
+      <div className="hero-progress" aria-hidden="true">
+        <span
+          key={`${currentSlide}-${paused}-${isHovered}-${reducedMotion}-${pageVisible}`}
+          className="hero-progress__bar"
+          style={{
+            animationDuration: `${AUTOPLAY_MS}ms`,
+            animationPlayState: paused || isHovered || reducedMotion || !pageVisible ? 'paused' : 'running',
+          }}
+        />
       </div>
     </section>
   );

@@ -1,4 +1,6 @@
+import path from 'node:path';
 import express from 'express';
+import compression from 'compression';
 import { config } from './config.js';
 import { ensureTables, closePool } from './db.js';
 import { corsMiddleware, errorMiddleware, setAllowedOrigins, fail, route } from './http.js';
@@ -12,6 +14,10 @@ import { categoriesRouter } from './routes/categories.js';
 import { accountsRouter } from './routes/accounts.js';
 import { newsletterRouter } from './routes/newsletter.js';
 import { ordersRouter } from './routes/orders.js';
+import { discountsRouter } from './routes/discounts.js';
+import { eventsRouter } from './routes/events.js';
+import { analyticsRouter } from './routes/analytics.js';
+import { reviewsRouter } from './routes/reviews.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -19,6 +25,18 @@ app.set('trust proxy', 1);
 setAllowedOrigins(config.allowedOrigins);
 
 app.use(corsMiddleware);
+app.use(compression());
+
+// Nginx serves /uploads directly in production. Mount the same folder here so
+// the Node API is self-contained during local development.
+app.use('/uploads', express.static(path.dirname(config.uploadDir), {
+  index: false,
+  dotfiles: 'deny',
+  maxAge: '7d',
+  setHeaders(res) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+  },
+}));
 
 // PHP's front controller stripped the /api prefix before matching routes.
 app.use((req, _res, next) => {
@@ -43,6 +61,10 @@ app.use(categoriesRouter());
 app.use(accountsRouter());
 app.use(newsletterRouter());
 app.use(ordersRouter());
+app.use(discountsRouter());
+app.use(eventsRouter());
+app.use(analyticsRouter());
+app.use(reviewsRouter());
 
 app.use(route(async (req) => {
   fail(`Not found: ${req.method} ${req.path}`, 404);

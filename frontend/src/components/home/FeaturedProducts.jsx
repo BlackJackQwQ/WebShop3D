@@ -1,12 +1,12 @@
-import { selectFeatured } from '../../data/catalog';
 import { useLanguage } from '../../i18n/LanguageContext';
+import useProductQuery from '../../hooks/useProductQuery';
 import ProductGrid from '../products/ProductGrid';
 import SectionHeader from './SectionHeader';
 import SectionState from './SectionState';
 
-export default function FeaturedProducts({ products, loading }) {
+export default function FeaturedProducts() {
   const { t } = useLanguage();
-  const featured = selectFeatured(products, 6);
+  const { products: featured, loading } = useProductQuery({ sort: 'featured', limit: 6 });
 
   return (
     <section className="home-section" aria-label={t('featured.aria')}>

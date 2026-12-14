@@ -1,6 +1,7 @@
 import express from 'express';
-import { orderRepo, accountRepo } from '../models/index.js';
+import { orderRepo, accountRepo, discountRepo } from '../models/index.js';
 import { requireAdmin } from '../auth.js';
+import { publish } from '../events.js';
 import {
   route, sendJson, fail, body, field, toInt, charLength, isValidEmail,
 } from '../http.js';
@@ -26,6 +27,7 @@ function mapOrder(row, items) {
     payment_method: row.payment_method || 'cod',
     payment_status: row.payment_status || 'unpaid',
     subtotal: Number(row.subtotal_amount || 0),
+    discount: Number(row.discount_amount || 0),
     shipping_fee: Number(row.shipping_amount || 0),
     total: Number(row.total_amount || 0),
     currency: row.currency || 'USD',
@@ -167,16 +169,21 @@ export function ordersRouter() {
     const items = parseItems(data);
     const checkout = parseCheckout(data);
 
+    const discountRules = await discountRepo.listActive();
     const orderId = await orderRepo.createCheckout({
       accountId: req.accountId,
       items,
       checkout,
       freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       shippingFee: SHIPPING_FEE,
+      discountRules,
     });
 
     const order = await loadOrder(orderId);
     if (!order) fail('Order could not be loaded after checkout.', 500);
+
+    publish('admin', 'order.created', { orderId: order.id, code: order.code, total: order.total });
+    publish('public', 'order.created', {});
 
     sendJson(res, { order }, 201);
   }));
@@ -280,6 +287,14 @@ export function ordersRouter() {
     await orderRepo.update(id, updates);
 
     const order = await loadOrder(id);
+    if (order && existing.account_id !== null && existing.account_id !== undefined) {
+      publish(`user:${existing.account_id}`, 'order.status', {
+        orderId: order.id,
+        code: order.code,
+        status: order.status,
+        payment_status: order.payment_status,
+      });
+    }
     sendJson(res, { order });
   }));
 

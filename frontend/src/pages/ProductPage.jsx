@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -11,12 +11,14 @@ import {
 import { useCategories } from '../categories/CategoryContext';
 import { recordView } from '../hooks/useRecentlyViewed';
 import { useCart } from '../cart/CartContext';
-import useCatalog from '../hooks/useCatalog';
+import { useAuth } from '../auth/AuthContext';
+import { useWishlist } from '../wishlist/WishlistContext';
+import useProductQuery from '../hooks/useProductQuery';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageShell from '../components/layout/PageShell';
 import ProductRail from '../components/products/ProductRail';
 import SectionHeader from '../components/home/SectionHeader';
-import { StarIcon, TruckIcon, RotateCcwIcon, ShieldCheckIcon, ChevronLeftIcon } from '../components/icons/FlatIcons';
+import { StarIcon, TruckIcon, RotateCcwIcon, ShieldCheckIcon, ChevronLeftIcon, HeartIcon } from '../components/icons/FlatIcons';
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -25,12 +27,21 @@ export default function ProductPage() {
   const { t, language } = useLanguage();
   const { label: categoryLabel } = useCategories();
   const { add } = useCart();
-  const { products } = useCatalog();
+  const { user, ready } = useAuth();
+  const { has, toggle } = useWishlist();
   const isDark = theme === 'dark';
 
   const [state, setState] = useState({ product: null, loading: true, notFound: false });
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const buyRef = useRef(null);
+  const [reviews, setReviews] = useState([]);
+  const [myRating, setMyRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const [reviewThanks, setReviewThanks] = useState(false);
 
   const fg = 'var(--text)';
   const muted = 'var(--text-muted)';
@@ -45,6 +56,36 @@ export default function ProductPage() {
         ? t('productDetail.notFound')
         : t('productDetail.eyebrow')
   );
+
+  useEffect(() => {
+    const buyBlock = buyRef.current;
+    if (!buyBlock || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(buyBlock);
+    return () => observer.disconnect();
+  }, [state.product]);
+
+  useEffect(() => {
+    const productId = Number(id);
+    if (!Number.isFinite(productId) || productId <= 0) return undefined;
+    let cancelled = false;
+    productApi.reviews(productId)
+      .then((data) => {
+        if (!cancelled) setReviews(Array.isArray(data?.items) ? data.items : []);
+      })
+      .catch(() => {
+        if (!cancelled) setReviews([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   useEffect(() => {
     const productId = Number(id);
@@ -86,16 +127,13 @@ export default function ProductPage() {
     return () => clearTimeout(timer);
   }, [added]);
 
-  const related = useMemo(() => {
-    if (!state.product) return [];
-    const sameCategory = products.filter(
-      product => product.category === state.product.category && product.id !== state.product.id
-    );
-    const pool = sameCategory.length > 0
-      ? sameCategory
-      : products.filter(product => product.id !== state.product.id);
-    return pool.slice(0, 6);
-  }, [products, state.product]);
+  const { products: relatedPool } = useProductQuery({
+    category: state.product?.categorySlug || state.product?.category || '',
+    limit: 7,
+  });
+  const related = state.product
+    ? relatedPool.filter(product => product.id !== state.product.id).slice(0, 6)
+    : [];
 
   if (state.loading) {
     return (
@@ -134,6 +172,32 @@ export default function ProductPage() {
     { icon: <RotateCcwIcon size={16} />, title: t('product.returns'), text: t('product.noQuestions') },
     { icon: <ShieldCheckIcon size={16} />, title: t('product.secureCheckout'), text: t('product.encrypted') },
   ];
+
+  const submitReview = async (event) => {
+    event.preventDefault();
+    setReviewSubmitting(true);
+    setReviewError('');
+    setReviewThanks(false);
+    try {
+      const data = await productApi.addReview(product.id, { rating: myRating, comment: reviewComment.trim() });
+      const fresh = await productApi.reviews(product.id);
+      setReviews(Array.isArray(fresh?.items) ? fresh.items : []);
+      if (data?.aggregate) {
+        setState(current => ({
+          ...current,
+          product: current.product
+            ? { ...current.product, rating: data.aggregate.rating, reviewCount: data.aggregate.review_count }
+            : current.product,
+        }));
+      }
+      setReviewComment('');
+      setReviewThanks(true);
+    } catch (submitError) {
+      setReviewError(submitError.message || t('reviews.submit'));
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
 
   return (
     <PageShell
@@ -217,7 +281,7 @@ export default function ProductPage() {
             ))}
           </div>
 
-          <div className="product-detail__buy">
+          <div className="product-detail__buy" ref={buyRef}>
             <div className="cart-qty" role="group" aria-label={t('cart.quantity')}>
               <button
                 type="button"
@@ -261,6 +325,18 @@ export default function ProductPage() {
             >
               {language === 'vi' ? 'Mua ngay' : 'Buy now'}
             </button>
+
+            <button
+              type="button"
+              className={`btn-secondary product-detail__wish${has(product.id) ? ' is-active' : ''}`}
+              onClick={() => toggle(product.id)}
+              aria-pressed={has(product.id)}
+              aria-label={`${t('wishlist.toggle')}: ${product.name}`}
+              title={t('wishlist.toggle')}
+              style={{ borderColor: border, color: has(product.id) ? accent : fg }}
+            >
+              <HeartIcon size={16} filled={has(product.id)} />
+            </button>
           </div>
 
           <p className="cart-note" style={{ color: muted }}>
@@ -270,6 +346,77 @@ export default function ProductPage() {
           </p>
         </div>
       </div>
+
+      <section className="product-reviews" aria-label={t('reviews.title')}>
+        <SectionHeader
+          eyebrow={t('reviews.eyebrow')}
+          title={t('reviews.title')}
+          subtitle={t('reviews.subtitle')}
+        />
+
+        {reviews.length > 0 ? (
+          <ul className="product-reviews__list">
+            {reviews.map(review => (
+              <li key={review.id} className="product-reviews__item panel" style={{ backgroundColor: surface, borderColor: border }}>
+                <div className="product-reviews__head">
+                  <strong style={{ color: fg }}>{review.author_name || '—'}</strong>
+                  <span className="product-reviews__stars" aria-label={`${review.rating}/5`}>
+                    {[1, 2, 3, 4, 5].map(value => (
+                      <span key={value} style={{ color: value <= review.rating ? 'var(--star)' : 'var(--border-strong)' }}>
+                        <StarIcon size={12} />
+                      </span>
+                    ))}
+                  </span>
+                </div>
+                {review.comment && <p style={{ color: muted }}>{review.comment}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="product-reviews__empty" style={{ color: muted }}>{t('reviews.empty')}</p>
+        )}
+
+        {ready && user ? (
+          <form className="product-reviews__form panel" style={{ backgroundColor: surface, borderColor: border }} onSubmit={submitReview}>
+            <h3 style={{ color: fg }}>{t('reviews.writeTitle')}</h3>
+            <div className="product-reviews__rating" role="radiogroup" aria-label={t('reviews.yourRating')}>
+              {[1, 2, 3, 4, 5].map(value => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={myRating === value}
+                  aria-label={`${value}/5`}
+                  className={`review-star${value <= myRating ? ' is-on' : ''}`}
+                  onClick={() => setMyRating(value)}
+                >
+                  <StarIcon size={20} />
+                </button>
+              ))}
+            </div>
+            <label className="product-reviews__comment">
+              <span style={{ color: muted }}>{t('reviews.comment')}</span>
+              <textarea
+                value={reviewComment}
+                onChange={event => setReviewComment(event.target.value)}
+                maxLength={1000}
+                rows={3}
+                style={{ borderColor: border, backgroundColor: 'var(--bg)', color: fg }}
+              />
+            </label>
+            {reviewError && <p role="alert" style={{ color: 'var(--danger)' }}>{reviewError}</p>}
+            {reviewThanks && <p role="status" style={{ color: 'var(--success)' }}>{t('reviews.posted')}</p>}
+            <button type="submit" className="btn-primary" disabled={reviewSubmitting} style={{ backgroundColor: accent, color: 'var(--on-accent)' }}>
+              {t('reviews.submit')}
+            </button>
+          </form>
+        ) : ready ? (
+          <p className="product-reviews__login" style={{ color: muted }}>
+            {t('reviews.loginPrompt')}{' '}
+            <Link to="/login" style={{ color: accent }}>{t('reviews.login')}</Link>
+          </p>
+        ) : null}
+      </section>
 
       {related.length > 0 && (
         <section className="product-detail__related" aria-label={t('productDetail.related')}>
@@ -281,6 +428,24 @@ export default function ProductPage() {
           <ProductRail products={related} />
         </section>
       )}
+
+      <div className={`product-sticky-bar${showStickyBar ? ' is-visible' : ''}`} aria-hidden={!showStickyBar}>
+        <img src={product.image} alt="" className="product-sticky-bar__thumb" />
+        <span className="product-sticky-bar__name">{product.name}</span>
+        <strong className="product-sticky-bar__price">{formatPrice(product.price, language)}</strong>
+        <button
+          type="button"
+          className="btn-primary"
+          tabIndex={showStickyBar ? 0 : -1}
+          onClick={() => {
+            add(product, quantity);
+            setAdded(true);
+          }}
+          style={{ backgroundColor: accent, color: 'var(--on-accent)' }}
+        >
+          {added ? t('cart.added') : t('cart.add')}
+        </button>
+      </div>
     </PageShell>
   );
 }

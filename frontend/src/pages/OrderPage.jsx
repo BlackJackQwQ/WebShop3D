@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { orderApi } from '../api/client';
 import { formatPrice } from '../data/catalog';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { useLiveEvents } from '../hooks/liveEvents';
 import PageShell from '../components/layout/PageShell';
 import AuthNotice from '../components/auth/AuthNotice';
 
@@ -101,6 +102,14 @@ export default function OrderPage() {
     load();
     return undefined;
   }, [ready, user, load]);
+
+  const handleLiveEvent = useCallback((event) => {
+    if (event.type === 'order.status' && Number(event.orderId) === Number(id)) {
+      load();
+    }
+  }, [id, load]);
+
+  useLiveEvents(handleLiveEvent);
 
   const shell = (children) => (
     <PageShell
@@ -264,6 +273,12 @@ export default function OrderPage() {
                 <span style={{ color: muted }}>{t('order.subtotal')}</span>
                 <strong style={{ color: fg }}>{formatPrice(order.subtotal, language)}</strong>
               </div>
+              {Number(order.discount || 0) > 0 && (
+                <div className="cart-summary-row cart-summary-row--discount">
+                  <span style={{ color: 'var(--success)' }}>{t('discount.label')}</span>
+                  <strong style={{ color: 'var(--success)' }}>−{formatPrice(order.discount, language)}</strong>
+                </div>
+              )}
               <div className="cart-summary-row">
                 <span style={{ color: muted }}>{t('order.shippingFee')}</span>
                 <strong style={{ color: fg }}>

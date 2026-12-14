@@ -28,6 +28,7 @@ export default function AuthNotice({ type = 'info', children }) {
 
   return (
     <div
+      className="auth-notice"
       role={type === 'error' ? 'alert' : 'status'}
       aria-live="polite"
       style={{

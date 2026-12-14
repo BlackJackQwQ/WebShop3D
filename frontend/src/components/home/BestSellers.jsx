@@ -1,12 +1,12 @@
-import { selectBestSellers } from '../../data/catalog';
 import { useLanguage } from '../../i18n/LanguageContext';
+import useProductQuery from '../../hooks/useProductQuery';
 import ProductGrid from '../products/ProductGrid';
 import SectionHeader from './SectionHeader';
 import SectionState from './SectionState';
 
-export default function BestSellers({ products, loading }) {
+export default function BestSellers() {
   const { t } = useLanguage();
-  const bestSellers = selectBestSellers(products, 6);
+  const { products: bestSellers, loading } = useProductQuery({ sort: 'best', limit: 6 });
 
   return (
     <section className="home-section" aria-label={t('bestSellers.aria')}>

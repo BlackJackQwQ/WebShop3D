@@ -1,5 +1,6 @@
 import { execute, query, queryOne, withTransaction } from '../db.js';
 import { fail } from '../http.js';
+import { computeDiscount } from '../discount.js';
 import { findForCheckout, incrementSales } from './product.js';
 
 const ORDER_STATUSES = new Set(['pending', 'processing', 'shipped', 'delivered', 'cancelled']);
@@ -16,6 +17,7 @@ export function createCheckout({
   checkout,
   freeShippingThreshold,
   shippingFee,
+  discountRules = [],
 }) {
   return withTransaction(async (connection) => {
     const lines = [];
@@ -38,6 +40,7 @@ export function createCheckout({
       lines.push({
         productId: item.productId,
         quantity: item.quantity,
+        category: product.category ?? null,
         name: product.name,
         image: product.image ?? null,
         unitPrice: round2(unitPrice),
@@ -46,19 +49,21 @@ export function createCheckout({
     }
 
     const subtotal = round2(lines.reduce((sum, line) => sum + line.lineTotal, 0));
+    const discount = computeDiscount(lines, discountRules);
     const shipping = subtotal >= freeShippingThreshold ? 0 : round2(shippingFee);
-    const total = round2(subtotal + shipping);
+    const total = round2(subtotal - discount + shipping);
 
     const [result] = await connection.execute(
       `INSERT INTO orders
-         (account_id, total_amount, status, subtotal_amount, shipping_amount,
+         (account_id, total_amount, status, subtotal_amount, discount_amount, shipping_amount,
           payment_method, payment_status, currency, full_name, email, phone,
           address_line1, address_line2, city, region, postal_code, country, notes)
-       VALUES (?, ?, 'pending', ?, ?, ?, 'unpaid', 'USD', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, 'pending', ?, ?, ?, ?, 'unpaid', 'USD', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         accountId,
         total,
         subtotal,
+        discount,
         shipping,
         checkout.paymentMethod,
         checkout.fullName,
@@ -174,4 +179,88 @@ export function update(id, { status = null, paymentStatus = null } = {}) {
 
   params.push(id);
   return execute(`UPDATE orders SET ${sets.join(', ')} WHERE id = ?`, params);
+}
+
+export async function revenueByDay(days = 14) {
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 19)
+    .replace('T', ' ');
+  const rows = await query(
+    `SELECT DATE(created_at) AS day, COUNT(*) AS orders, COALESCE(SUM(total_amount), 0) AS revenue
+       FROM orders
+      WHERE status <> 'cancelled' AND created_at >= ?
+      GROUP BY DATE(created_at)
+      ORDER BY day ASC`,
+    [since]
+  );
+  return rows.map((row) => ({
+    day: row.day ? String(row.day).slice(0, 10) : null,
+    orders: Number(row.orders || 0),
+    revenue: Number(row.revenue || 0),
+  }));
+}
+
+export async function ordersByStatus() {
+  const rows = await query(
+    `SELECT status, COUNT(*) AS orders, COALESCE(SUM(total_amount), 0) AS revenue
+       FROM orders
+      GROUP BY status
+      ORDER BY orders DESC`
+  );
+  return rows.map((row) => ({
+    status: row.status || 'pending',
+    orders: Number(row.orders || 0),
+    revenue: Number(row.revenue || 0),
+  }));
+}
+
+export async function topProducts(limit = 5) {
+  const rows = await query(
+    `SELECT oi.product_id, oi.product_name, SUM(oi.quantity) AS quantity, SUM(oi.line_total) AS revenue
+       FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+      WHERE o.status <> 'cancelled'
+      GROUP BY oi.product_id, oi.product_name
+      ORDER BY revenue DESC
+      LIMIT ?`,
+    [Math.min(20, Math.max(1, Number(limit) || 5))]
+  );
+  return rows.map((row) => ({
+    product_id: row.product_id === null || row.product_id === undefined ? null : Number(row.product_id),
+    name: row.product_name || '',
+    quantity: Number(row.quantity || 0),
+    revenue: Number(row.revenue || 0),
+  }));
+}
+
+export async function totals() {
+  const [orders, products, accounts] = await Promise.all([
+    queryOne("SELECT COUNT(*) AS n, COALESCE(SUM(total_amount), 0) AS revenue FROM orders WHERE status <> 'cancelled'"),
+    queryOne(
+      `SELECT COUNT(*) AS n,
+              COALESCE(AVG(price), 0) AS avg_price,
+              COALESCE(SUM(price), 0) AS catalogue_value,
+              COALESCE(SUM(sales_count), 0) AS units_sold,
+              AVG(NULLIF(rating, 0)) AS avg_rating,
+              COALESCE(SUM(review_count), 0) AS review_count,
+              COALESCE(SUM(is_featured), 0) AS featured_count,
+              COALESCE(SUM(CASE WHEN compare_at_price IS NOT NULL AND compare_at_price > price THEN 1 ELSE 0 END), 0) AS on_sale_count
+         FROM products`
+    ),
+    queryOne('SELECT COUNT(*) AS n FROM accounts'),
+  ]);
+  return {
+    orders: Number(orders?.n ?? 0),
+    revenue: Number(orders?.revenue ?? 0),
+    products: Number(products?.n ?? 0),
+    accounts: Number(accounts?.n ?? 0),
+    avg_price: Number(products?.avg_price ?? 0),
+    catalogue_value: Number(products?.catalogue_value ?? 0),
+    units_sold: Number(products?.units_sold ?? 0),
+    avg_rating: products?.avg_rating === null || products?.avg_rating === undefined ? null : Number(products.avg_rating),
+    review_count: Number(products?.review_count ?? 0),
+    featured_count: Number(products?.featured_count ?? 0),
+    on_sale_count: Number(products?.on_sale_count ?? 0),
+  };
 }

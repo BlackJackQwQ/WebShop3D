@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -6,23 +6,21 @@ import PageShell from '../components/layout/PageShell';
 import ProductGrid from '../components/products/ProductGrid';
 import SectionState from '../components/home/SectionState';
 import DataNotice from '../components/home/DataNotice';
-import { SearchIcon } from '../components/icons/FlatIcons';
-import useCatalog from '../hooks/useCatalog';
+import { SearchIcon, GridIcon, ListIcon } from '../components/icons/FlatIcons';
+import useCatalogStats from '../hooks/useCatalogStats';
+import { productApi } from '../api/client';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useCategories } from '../categories/CategoryContext';
 import {
   SORT_OPTIONS,
-  countOnSale,
-  discountPercent,
-  selectCategoryCounts,
-  sortProducts,
+  mapApiProduct,
 } from '../data/catalog';
 
 const PRICE_RANGES = [
-  { id: 'all', en: 'All prices', vi: 'Mọi mức giá', match: () => true },
-  { id: 'under25', en: 'Under $25', vi: 'Dưới $25', match: (p) => p < 25 },
-  { id: '25to100', en: '$25 – $100', vi: '$25 – $100', match: (p) => p >= 25 && p <= 100 },
-  { id: 'over100', en: '$100+', vi: 'Trên $100', match: (p) => p > 100 },
+  { id: 'all', en: 'All prices', vi: 'Mọi mức giá', min: null, max: null },
+  { id: 'under25', en: 'Under $25', vi: 'Dưới $25', min: null, max: 25 },
+  { id: '25to100', en: '$25 – $100', vi: '$25 – $100', min: 25, max: 100 },
+  { id: 'over100', en: '$100+', vi: 'Trên $100', min: 100, max: null },
 ];
 
 export default function CatalogPage() {
@@ -31,7 +29,10 @@ export default function CatalogPage() {
   const { categories, label, nameFor, slugFor } = useCategories();
   const isDark = theme === 'dark';
   const [params, setParams] = useSearchParams();
-  const { products, loading, error, reload } = useCatalog();
+  const [viewMode, setViewMode] = useState('grid');
+  const { stats } = useCatalogStats();
+  const [result, setResult] = useState({ items: [], total: 0, loading: true, error: null });
+  const requestRef = useRef(0);
 
   useDocumentTitle(t('catalog.title'));
 
@@ -51,34 +52,48 @@ export default function CatalogPage() {
   const activeBg = 'var(--accent-soft)';
   const activeFg = 'var(--link)';
 
-  const counts = selectCategoryCounts(products, categories.map(item => item.name_en));
-  const saleCount = countOnSale(products);
+  const saleCount = stats?.on_sale ?? 0;
 
-  const visible = useMemo(() => {
-    let list = products;
+  const loadResults = useCallback(() => {
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    const range = PRICE_RANGES.find(r => r.id === priceRange) || PRICE_RANGES[0];
 
-    if (category !== 'All') {
-      list = list.filter(product => product.category === category);
-    }
+    setResult(current => ({ ...current, loading: true, error: null }));
+    productApi.list({
+      q: query.trim(),
+      category: activeSlug === 'All' ? '' : activeSlug,
+      sort,
+      sale: onlySale,
+      minPrice: range.min,
+      maxPrice: range.max,
+      limit: 200,
+      offset: 0,
+    })
+      .then((data) => {
+        if (requestRef.current !== requestId) return;
+        const rows = Array.isArray(data.items) ? data.items : [];
+        setResult({
+          items: rows.map(mapApiProduct),
+          total: Number(data.total ?? rows.length),
+          loading: false,
+          error: null,
+        });
+      })
+      .catch((fetchError) => {
+        if (requestRef.current !== requestId) return;
+        setResult({ items: [], total: 0, loading: false, error: fetchError });
+      });
+  }, [activeSlug, onlySale, priceRange, query, sort]);
 
-    if (onlySale) {
-      list = list.filter(product => discountPercent(product) > 0);
-    }
+  useEffect(() => {
+    const timer = setTimeout(loadResults, 200);
+    return () => clearTimeout(timer);
+  }, [loadResults]);
 
-    const range = PRICE_RANGES.find(r => r.id === priceRange);
-    if (range && range.id !== 'all') {
-      list = list.filter(product => range.match(Number(product.price || 0)));
-    }
-
-    if (query.trim()) {
-      const needle = query.trim().toLowerCase();
-      list = list.filter(product =>
-        `${product.name} ${product.description || ''}`.toLowerCase().includes(needle)
-      );
-    }
-
-    return sortProducts(list, sort);
-  }, [products, category, onlySale, priceRange, query, sort]);
+  const visible = result.items;
+  const loading = result.loading;
+  const error = result.error;
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(params);
@@ -111,7 +126,7 @@ export default function CatalogPage() {
       title={t('catalog.title')}
       subtitle={t('catalog.subtitle')}
     >
-      {!loading && error && <DataNotice error onRetry={reload} />}
+      {!loading && error && <DataNotice error onRetry={loadResults} />}
 
       <div className="catalog-modern">
         {/* Top Filter Bar */}
@@ -123,7 +138,7 @@ export default function CatalogPage() {
           <div className="catalog-chips" role="tablist" aria-label={t('catalog.categories')}>
             {[{ slug: 'All', name_en: 'All' }, ...categories].map(item => {
               const active = activeSlug === item.slug;
-              const count = item.slug === 'All' ? products.length : (counts[item.name_en] || 0);
+              const count = item.slug === 'All' ? (stats?.products ?? result.total) : (item.product_count ?? 0);
               return (
                 <button
                   key={item.slug}
@@ -218,10 +233,33 @@ export default function CatalogPage() {
                 </button>
               )}
 
+              <div className="catalog-view-toggle" role="group" aria-label={t('catalogView.grid')}>
+                <button
+                  type="button"
+                  className={`catalog-view-toggle__btn${viewMode === 'grid' ? ' is-active' : ''}`}
+                  onClick={() => setViewMode('grid')}
+                  aria-pressed={viewMode === 'grid'}
+                  aria-label={t('catalogView.grid')}
+                  title={t('catalogView.grid')}
+                >
+                  <GridIcon size={15} />
+                </button>
+                <button
+                  type="button"
+                  className={`catalog-view-toggle__btn${viewMode === 'list' ? ' is-active' : ''}`}
+                  onClick={() => setViewMode('list')}
+                  aria-pressed={viewMode === 'list'}
+                  aria-label={t('catalogView.list')}
+                  title={t('catalogView.list')}
+                >
+                  <ListIcon size={15} />
+                </button>
+              </div>
+
               <span className="catalog-count" style={{ color: muted }}>
                 {loading
                   ? t('common.loading')
-                  : t(visible.length === 1 ? 'catalog.itemsOne' : 'catalog.itemsMany', { count: visible.length })}
+                  : t(result.total === 1 ? 'catalog.itemsOne' : 'catalog.itemsMany', { count: result.total })}
               </span>
             </div>
           </div>
@@ -229,10 +267,10 @@ export default function CatalogPage() {
 
         {/* Full-width Product Grid */}
         <section className="catalog-results" aria-label={t('catalog.aria')}>
-          {loading ? (
+          {loading && visible.length === 0 ? (
             <SectionState variant="loading" count={8} />
           ) : visible.length > 0 ? (
-            <ProductGrid products={visible} />
+            <ProductGrid products={visible} className={viewMode === 'list' ? 'product-grid--list' : ''} />
           ) : (
             <div className="product-empty" style={{ borderColor: border, color: muted }}>
               <p style={{ marginBottom: '0.75rem' }}>{t('catalog.empty')}</p>

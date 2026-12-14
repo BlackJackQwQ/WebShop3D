@@ -184,3 +184,31 @@ export const LogOutIcon = ({ size = 16 }) => (
     <path d="M21 12H9" />
   </svg>
 );
+
+export const HeartIcon = ({ size = 16, filled = false }) => (
+  <svg {...baseProps(size)} fill={filled ? 'currentColor' : 'none'}>
+    <path d="M12 20.5C7 16.5 3 13.3 3 9.3 3 6.4 5.2 4.5 7.7 4.5c1.7 0 3.4.9 4.3 2.4.9-1.5 2.6-2.4 4.3-2.4 2.5 0 4.7 1.9 4.7 4.8 0 4-4 7.2-9 11.2Z" />
+  </svg>
+);
+
+export const GridIcon = ({ size = 16 }) => (
+  <svg {...baseProps(size)}>
+    <rect x="4" y="4" width="7" height="7" rx="1" />
+    <rect x="13" y="4" width="7" height="7" rx="1" />
+    <rect x="4" y="13" width="7" height="7" rx="1" />
+    <rect x="13" y="13" width="7" height="7" rx="1" />
+  </svg>
+);
+
+export const ListIcon = ({ size = 16 }) => (
+  <svg {...baseProps(size)}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <path d="M4 6h.01M4 12h.01M4 18h.01" />
+  </svg>
+);
+
+export const ActivityIcon = ({ size = 16 }) => (
+  <svg {...baseProps(size)}>
+    <path d="M3 12h4l2.5-6 4 12L16 12h5" />
+  </svg>
+);

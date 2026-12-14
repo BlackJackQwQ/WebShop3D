@@ -5,9 +5,12 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
 import { useCategories } from '../categories/CategoryContext';
+import { useWishlist } from '../wishlist/WishlistContext';
+import { productApi } from '../api/client';
+import { formatPrice } from '../data/catalog';
 import {
   SearchIcon, CartIcon, GlobeIcon, MoonIcon, SunIcon, ChevronDownIcon,
-  WrenchIcon, UserIcon, ClockIcon, LogOutIcon,
+  WrenchIcon, UserIcon, ClockIcon, LogOutIcon, HeartIcon,
 } from './icons/FlatIcons';
 
 export default function PrimaryNav() {
@@ -15,11 +18,14 @@ export default function PrimaryNav() {
   const { t, language, toggleLanguage, currentLanguage } = useLanguage();
   const { user, ready, logout } = useAuth();
   const { count, openCart } = useCart();
+  const { count: wishlistCount } = useWishlist();
   const { categories, label: categoryLabel } = useCategories();
   const navigate = useNavigate();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const catalogLinks = [
     { label: t('nav.allProducts'), to: '/catalog' },
@@ -58,28 +64,25 @@ export default function PrimaryNav() {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '0.75rem clamp(1rem, 3vw, 2rem)',
+    padding: '0.6rem clamp(1rem, 3vw, 2rem)',
     backgroundColor: 'var(--nav-bg)',
-    backdropFilter: 'blur(14px) saturate(1.4)',
-    WebkitBackdropFilter: 'blur(14px) saturate(1.4)',
-    boxShadow: 'var(--nav-shadow)',
     color: 'var(--text)',
-    borderBottom: `1px solid ${'var(--border)'}`,
+    borderBottom: '1px solid var(--border)',
     fontFamily: 'inherit',
     gap: '1.25rem',
   };
 
-  const leftStyle = { display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1.25rem' };
-  const centerStyle = { display: 'flex', alignItems: 'center', flex: 1, maxWidth: '600px', margin: '0 auto' };
+  const leftStyle = { display: 'flex', alignItems: 'center', gap: '0.6rem', fontWeight: 700, fontSize: '1.15rem' };
+  const centerStyle = { display: 'flex', alignItems: 'center', flex: 1, maxWidth: '640px', margin: '0 auto' };
   const rightStyle = { display: 'flex', alignItems: 'center', gap: '0.5rem' };
 
   const inputStyle = {
     flex: 1,
     minWidth: 0,
-    height: '44px',
+    height: '40px',
     boxSizing: 'border-box',
-    padding: '0 0.85rem',
-    borderRadius: 'var(--radius-sm) 0 0 var(--radius-sm)',
+    padding: '0 0.75rem',
+    borderRadius: '6px 0 0 6px',
     border: `1px solid ${fieldBorder}`,
     borderRight: 'none',
     backgroundColor: fieldBg,
@@ -89,9 +92,9 @@ export default function PrimaryNav() {
   };
 
   const searchButtonStyle = {
-    height: '44px',
-    minHeight: '44px',
-    width: '44px',
+    height: '40px',
+    minHeight: '40px',
+    width: '40px',
     padding: 0,
     boxSizing: 'border-box',
     borderRadius: 0,
@@ -102,11 +105,11 @@ export default function PrimaryNav() {
   };
 
   const catalogButtonStyle = {
-    height: '44px',
-    minHeight: '44px',
-    padding: '0 0.85rem',
+    height: '40px',
+    minHeight: '40px',
+    padding: '0 0.75rem',
     boxSizing: 'border-box',
-    borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
+    borderRadius: '0 6px 6px 0',
     borderLeft: 'none',
     borderColor: fieldBorder,
     backgroundColor: controlBg,
@@ -115,11 +118,28 @@ export default function PrimaryNav() {
     fontWeight: 600,
   };
 
+  useEffect(() => {
+    const query = searchValue.trim();
+    if (query.length < 1) {
+      setSuggestions([]);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      productApi.suggest(query, 6)
+        .then(data => setSuggestions(Array.isArray(data?.items) ? data.items : []))
+        .catch(() => setSuggestions([]));
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [searchValue]);
+
+  const showSuggestions = searchFocused && searchValue.trim().length > 0 && suggestions.length > 0;
+
   const submitSearch = (event) => {
     event.preventDefault();
     const query = searchValue.trim();
     navigate(query ? `/catalog?q=${encodeURIComponent(query)}` : '/catalog');
     setCatalogOpen(false);
+    setSearchFocused(false);
   };
 
   return (
@@ -136,16 +156,48 @@ export default function PrimaryNav() {
           className="nav-search"
           onSubmit={submitSearch}
           role="search"
-          style={{ display: 'flex', width: '100%' }}
+          style={{ display: 'flex', width: '100%', position: 'relative' }}
         >
           <input
             type="search"
             value={searchValue}
             onChange={e => setSearchValue(e.target.value)}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            onKeyDown={e => {
+              if (e.key === 'Escape') {
+                setSearchFocused(false);
+                e.currentTarget.blur();
+              }
+            }}
             placeholder={t('nav.searchProducts')}
             aria-label={t('nav.searchProducts')}
+            aria-expanded={showSuggestions}
             style={inputStyle}
           />
+          {showSuggestions && (
+            <div className="nav-suggest nav-dropdown" role="listbox" aria-label={t('nav.searchProducts')}>
+              {suggestions.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="option"
+                  aria-selected="false"
+                  className="nav-suggest__item"
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    navigate(`/product/${item.id}`);
+                    setSearchFocused(false);
+                    setSearchValue('');
+                  }}
+                >
+                  {item.image && <img src={item.image} alt="" className="nav-suggest__thumb" />}
+                  <span className="nav-suggest__name">{item.name}</span>
+                  <span className="nav-suggest__price">{formatPrice(item.price, language)}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="submit"
             className="btn-secondary"
@@ -164,10 +216,13 @@ export default function PrimaryNav() {
               style={{ ...catalogButtonStyle, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
             >
               <span>{t('nav.catalog')}</span>
-              <ChevronDownIcon size={14} />
+              <span className="nav-chevron" style={{ transform: catalogOpen ? 'rotate(180deg)' : 'none' }}>
+                <ChevronDownIcon size={14} />
+              </span>
             </button>
             {catalogOpen && (
               <div
+                className="nav-dropdown"
                 style={{
                   position: 'absolute',
                   top: '110%',
@@ -252,6 +307,16 @@ export default function PrimaryNav() {
 
       {/* Right: Language + Theme Toggle + Auth + User */}
       <div className="nav-right" style={rightStyle}>
+        <Link
+          to="/wishlist"
+          className="nav-wishlist"
+          aria-label={`${t('wishlist.nav')}${wishlistCount > 0 ? ` (${wishlistCount})` : ''}`}
+          title={t('wishlist.nav')}
+        >
+          <HeartIcon size={16} filled={wishlistCount > 0} />
+          {wishlistCount > 0 && <span className="nav-wishlist__count">{wishlistCount}</span>}
+        </Link>
+
         <button
           type="button"
           onClick={toggleLanguage}
@@ -355,6 +420,7 @@ export default function PrimaryNav() {
 
               {userDropdownOpen && (
                 <div
+                  className="nav-dropdown"
                   style={{
                     position: 'absolute',
                     top: '110%',

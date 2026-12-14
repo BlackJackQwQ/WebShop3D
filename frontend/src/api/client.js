@@ -99,14 +99,19 @@ export const authApi = {
 };
 
 export const productApi = {
-  list: ({ q = '', category = '', limit = 24, offset = 0 } = {}) => {
+  list: ({ q = '', category = '', limit = 24, offset = 0, sort = '', sale = false, minPrice = null, maxPrice = null } = {}) => {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (category) params.set('category', category);
+    if (sort) params.set('sort', sort);
+    if (sale) params.set('sale', '1');
+    if (minPrice !== null && minPrice !== undefined && minPrice !== '') params.set('min_price', String(minPrice));
+    if (maxPrice !== null && maxPrice !== undefined && maxPrice !== '') params.set('max_price', String(maxPrice));
     params.set('limit', String(limit));
     params.set('offset', String(offset));
     return request(`/products?${params.toString()}`);
   },
+  stats: () => request('/catalog/stats'),
   get: (id) => request(`/products/${encodeURIComponent(id)}`),
   create: (payload) => request('/products/create', { method: 'POST', body: payload }),
   update: (payload) => request('/products/update', { method: 'POST', body: payload }),
@@ -116,6 +121,25 @@ export const productApi = {
     formData.append('file', file);
     return request('/products/upload-image', { method: 'POST', formData });
   },
+  suggest: (q, limit = 6) => {
+    const params = new URLSearchParams({ q, limit: String(limit) });
+    return request(`/products/suggest?${params.toString()}`);
+  },
+  reviews: (id) => request(`/products/${encodeURIComponent(id)}/reviews`),
+  addReview: (id, payload) => request(`/products/${encodeURIComponent(id)}/reviews`, { method: 'POST', body: payload }),
+};
+
+export const discountApi = {
+  active: () => request('/deals/active'),
+  products: () => request('/deals/products'),
+  adminList: () => request('/admin/discounts'),
+  create: (payload) => request('/admin/discounts', { method: 'POST', body: payload }),
+  update: (payload) => request('/admin/discounts/update', { method: 'POST', body: payload }),
+  remove: (id) => request('/admin/discounts/delete', { method: 'POST', body: { id } }),
+};
+
+export const analyticsApi = {
+  get: (days = 14) => request(`/admin/analytics?days=${encodeURIComponent(days)}`),
 };
 
 export const categoryApi = {

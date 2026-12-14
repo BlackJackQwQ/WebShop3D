@@ -185,8 +185,53 @@ describe('PHP contract parity', () => {
 
 // Mutating calls are opt-in so this suite is safe to run against production.
 if (process.env.RUN_MUTATIONS === '1') {
+  // These defaults match backend/node/test/fixture.sql and the CI env block.
   const username = process.env.TEST_USERNAME || 'admin';
-  const password = process.env.TEST_PASSWORD || 'admin';
+  const password = process.env.TEST_PASSWORD || 'TestPass123!';
+  const userUsername = process.env.TEST_USER_USERNAME || 'buyer';
+  const userPassword = process.env.TEST_USER_PASSWORD || 'TestPass123!';
+
+  async function login(identifier, secret) {
+    const response = await call('/auth/login', {
+      method: 'POST', body: { identifier, password: secret },
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    const cookie = cookieFrom(response);
+    assert.ok(cookie && cookie.startsWith('webshop3d_session='));
+    return { cookie, user: response.data.user };
+  }
+
+  async function postMultipart(path, form, cookie) {
+    const pair = await csrfPair();
+    const headers = {};
+    if (pair.token) headers['X-CSRF-Token'] = pair.token;
+    const mergedCookie = [cookie, pair.cookie].filter(Boolean).join('; ');
+    if (mergedCookie) headers.Cookie = mergedCookie;
+    const response = await fetch(`${API}${path}`, { method: 'POST', headers, body: form });
+    const text = await response.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { /* keep null */ }
+    return { status: response.status, data };
+  }
+
+  async function createOrder(cookie) {
+    const created = await call('/orders', {
+      method: 'POST',
+      cookie,
+      body: {
+        items: [{ product_id: 1, quantity: 1 }],
+        payment_method: 'cod',
+        full_name: 'Fixture Buyer',
+        email: 'buyer@example.com',
+        phone: '+84 912 345 678',
+        address_line1: '1 Test Street',
+        city: 'Hanoi',
+        country: 'Vietnam',
+      },
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    return created.data.order;
+  }
 
   describe('session + authenticated contract (mutations enabled)', () => {
     test('authenticated mutations reject a missing or wrong CSRF token', async () => {
@@ -350,6 +395,165 @@ if (process.env.RUN_MUTATIONS === '1') {
       const missing = await call('/orders/999999', { cookie });
       assert.equal(missing.status, 404);
       assert.deepEqual(missing.data, { error: { message: 'Order not found.' } });
+    });
+  });
+
+  describe('role-based access control (mutations enabled)', () => {
+    test('regular users cannot reach admin or owner endpoints', async () => {
+      const buyer = await login(userUsername, userPassword);
+      assert.equal(buyer.user.role, 'user');
+
+      const orders = await call('/admin/orders', { cookie: buyer.cookie });
+      assert.equal(orders.status, 403);
+      assert.deepEqual(orders.data, { error: { message: 'Administrator access required.' } });
+
+      const create = await call('/products/create', {
+        method: 'POST', cookie: buyer.cookie, body: { name: 'Not allowed' },
+      });
+      assert.equal(create.status, 403);
+      assert.deepEqual(create.data, { error: { message: 'Administrator access required.' } });
+
+      const accounts = await call('/accounts', { cookie: buyer.cookie });
+      assert.equal(accounts.status, 403);
+      assert.deepEqual(accounts.data, { error: { message: 'Owner access required.' } });
+
+      const admin = await login(username, password);
+      assert.ok(['admin', 'owner'].includes(admin.user.role));
+      const adminOrders = await call('/admin/orders', { cookie: admin.cookie });
+      assert.equal(adminOrders.status, 200);
+      assert.ok(Array.isArray(adminOrders.data.items));
+    });
+  });
+
+  describe('admin order management (mutations enabled)', () => {
+    test('only admins can update orders and invalid values are rejected', async () => {
+      const buyer = await login(userUsername, userPassword);
+      const order = await createOrder(buyer.cookie);
+
+      const forbidden = await call(`/admin/orders/${order.id}`, {
+        method: 'PATCH', cookie: buyer.cookie, body: { status: 'shipped' },
+      });
+      assert.equal(forbidden.status, 403);
+      assert.deepEqual(forbidden.data, { error: { message: 'Administrator access required.' } });
+
+      const admin = await login(username, password);
+
+      const invalidStatus = await call(`/admin/orders/${order.id}`, {
+        method: 'PATCH', cookie: admin.cookie, body: { status: 'lost' },
+      });
+      assert.equal(invalidStatus.status, 422);
+      assert.deepEqual(invalidStatus.data, {
+        error: {
+          message: 'Invalid order status.',
+          fields: { status: 'Choose a valid order status.' },
+        },
+      });
+
+      const invalidPayment = await call(`/admin/orders/${order.id}`, {
+        method: 'PATCH', cookie: admin.cookie, body: { payment_status: 'pending' },
+      });
+      assert.equal(invalidPayment.status, 422);
+      assert.deepEqual(invalidPayment.data, {
+        error: {
+          message: 'Invalid payment status.',
+          fields: { payment_status: 'Choose a valid payment status.' },
+        },
+      });
+
+      const empty = await call(`/admin/orders/${order.id}`, {
+        method: 'PATCH', cookie: admin.cookie, body: {},
+      });
+      assert.equal(empty.status, 422);
+      assert.deepEqual(empty.data, {
+        error: { message: 'Provide status or payment_status to update.' },
+      });
+
+      const updated = await call(`/admin/orders/${order.id}`, {
+        method: 'PATCH',
+        cookie: admin.cookie,
+        body: { status: 'shipped', payment_status: 'paid' },
+      });
+      assert.equal(updated.status, 200, JSON.stringify(updated.data));
+      assert.equal(updated.data.order.status, 'shipped');
+      assert.equal(updated.data.order.payment_status, 'paid');
+
+      // The customer sees the same update through their own order endpoint.
+      const detail = await call(`/orders/${order.id}`, { cookie: buyer.cookie });
+      assert.equal(detail.status, 200);
+      assert.equal(detail.data.order.status, 'shipped');
+      assert.equal(detail.data.order.payment_status, 'paid');
+
+      const missing = await call('/admin/orders/999999', {
+        method: 'PATCH', cookie: admin.cookie, body: { status: 'shipped' },
+      });
+      assert.equal(missing.status, 404);
+      assert.deepEqual(missing.data, { error: { message: 'Order not found.' } });
+    });
+  });
+
+  describe('product image upload (mutations enabled)', () => {
+    // 1x1 transparent PNG. The API only needs the PNG magic bytes, but a real
+    // image keeps the fixture honest if validation becomes stricter later.
+    const PNG = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64'
+    );
+
+    function imageForm() {
+      const form = new FormData();
+      form.append('file', new Blob([PNG], { type: 'image/png' }), 'pixel.png');
+      return form;
+    }
+
+    test('upload requires an admin session and a file', async () => {
+      const buyer = await login(userUsername, userPassword);
+      const forbidden = await postMultipart('/products/upload-image', imageForm(), buyer.cookie);
+      assert.equal(forbidden.status, 403);
+      assert.deepEqual(forbidden.data, { error: { message: 'Administrator access required.' } });
+
+      const admin = await login(username, password);
+      const empty = await postMultipart('/products/upload-image', new FormData(), admin.cookie);
+      assert.equal(empty.status, 422);
+      assert.deepEqual(empty.data, {
+        error: {
+          message: 'Choose an image to upload.',
+          fields: { file: 'No file received.' },
+        },
+      });
+    });
+
+    test('admin upload accepts real images and rejects other file types', async () => {
+      const admin = await login(username, password);
+
+      const rejectedForm = new FormData();
+      rejectedForm.append(
+        'file',
+        new Blob([Buffer.from('definitely not an image')], { type: 'text/plain' }),
+        'note.txt'
+      );
+      const rejected = await postMultipart('/products/upload-image', rejectedForm, admin.cookie);
+      assert.equal(rejected.status, 422);
+      assert.deepEqual(rejected.data, {
+        error: {
+          message: 'Upload a JPEG, PNG, WebP or GIF image.',
+          fields: { file: 'Unsupported image type.' },
+        },
+      });
+
+      const accepted = await postMultipart('/products/upload-image', imageForm(), admin.cookie);
+      assert.equal(accepted.status, 201, JSON.stringify(accepted.data));
+      assert.match(
+        accepted.data.url,
+        /^\/uploads\/products\/product-\d{8}-\d{6}-[a-f0-9]{8}\.png$/
+      );
+      assert.equal(accepted.data.mime, 'image/png');
+      assert.ok(accepted.data.size > 0);
+
+      // The Node server also serves /uploads directly in local/CI runs.
+      const origin = API.replace(/\/api$/, '');
+      const image = await fetch(`${origin}${accepted.data.url}`);
+      assert.equal(image.status, 200);
+      assert.equal(image.headers.get('content-type'), 'image/png');
     });
   });
 }

@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useCategories } from '../../categories/CategoryContext';
-import { selectCategoryCounts } from '../../data/catalog';
 import SectionHeader from './SectionHeader';
 import { PrinterIcon, SpoolIcon, DropletIcon, WrenchIcon, CogIcon, CubeIcon } from '../icons/FlatIcons';
 
@@ -15,10 +14,10 @@ const CATEGORY_ICONS = {
   'Printed Items': <CubeIcon />,
 };
 
-export default function CategoryGrid({ products, loading = false }) {
+export default function CategoryGrid() {
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const { categories, label } = useCategories();
+  const { categories, label, loading } = useCategories();
   const isDark = theme === 'dark';
 
   const fg = 'var(--text)';
@@ -26,8 +25,6 @@ export default function CategoryGrid({ products, loading = false }) {
   const border = 'var(--border)';
   const accent = 'var(--accent)';
   const accentSoft = 'var(--accent-soft)';
-
-  const counts = selectCategoryCounts(products, categories.map(category => category.name_en));
 
   return (
     <section className="home-section" aria-label={t('categoryGrid.aria')}>
@@ -53,7 +50,7 @@ export default function CategoryGrid({ products, loading = false }) {
             <span className="category-card__count" style={{ color: muted }}>
               {loading
                 ? t('common.loading')
-                : t('categoryGrid.productCount', { count: counts[category.name_en] || 0 })}
+                : t('categoryGrid.productCount', { count: category.product_count ?? 0 })}
             </span>
           </Link>
         ))}

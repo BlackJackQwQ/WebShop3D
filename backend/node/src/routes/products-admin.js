@@ -4,8 +4,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import { config } from '../config.js';
 import { productRepo, categoryRepo } from '../models/index.js';
+import sharp from 'sharp';
 import { route, sendJson, fail, field, toInt, isNumeric, charLength, ApiError, body } from '../http.js';
 import { requireAdmin } from '../auth.js';
+import { publish } from '../events.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -125,6 +127,7 @@ export function productsAdminRouter() {
 
     const result = await productRepo.create(payload);
 
+    publish('public', 'product.updated', { action: 'created', id: Number(result.insertId) });
     sendJson(res, { created: true, id: Number(result.insertId) }, 201);
   }));
 
@@ -139,6 +142,7 @@ export function productsAdminRouter() {
 
     await productRepo.update(id, payload);
 
+    publish('public', 'product.updated', { action: 'updated', id });
     sendJson(res, { updated: true, id });
   }));
 
@@ -163,6 +167,7 @@ export function productsAdminRouter() {
 
     await productRepo.deleteWithRelations(id);
 
+    publish('public', 'product.updated', { action: 'deleted', id });
     sendJson(res, { deleted: true, id });
   }));
 
@@ -193,17 +198,52 @@ export function productsAdminRouter() {
       fail('Could not create the upload folder.', 500);
     }
 
-    const filename = `product-${timestamp()}-${crypto.randomBytes(4).toString('hex')}.${extensions[mime]}`;
+    const baseName = `product-${timestamp()}-${crypto.randomBytes(4).toString('hex')}`;
+    let filename = `${baseName}.${extensions[mime]}`;
+    let buffer = req.file.buffer;
+    let processedMime = mime;
+    let thumbFilename = null;
+
+    // Normalize still images to WebP (max 1000px) plus a 320px thumbnail.
+    // GIFs keep their animation untouched; any sharp failure keeps the original.
+    if (mime !== 'image/gif') {
+      try {
+        buffer = await sharp(req.file.buffer)
+          .rotate()
+          .resize({ width: 1000, withoutEnlargement: true })
+          .webp({ quality: 82 })
+          .toBuffer();
+        filename = `${baseName}.webp`;
+        processedMime = 'image/webp';
+        thumbFilename = `${baseName}-thumb.webp`;
+        const thumbBuffer = await sharp(buffer)
+          .resize({ width: 320, withoutEnlargement: true })
+          .webp({ quality: 75 })
+          .toBuffer();
+        try {
+          await fs.writeFile(`${config.uploadDir}/${thumbFilename}`, thumbBuffer);
+        } catch {
+          thumbFilename = null;
+        }
+      } catch {
+        filename = `${baseName}.${extensions[mime]}`;
+        buffer = req.file.buffer;
+        processedMime = mime;
+        thumbFilename = null;
+      }
+    }
+
     try {
-      await fs.writeFile(`${config.uploadDir}/${filename}`, req.file.buffer);
+      await fs.writeFile(`${config.uploadDir}/${filename}`, buffer);
     } catch {
       fail('Could not save the uploaded image.', 500);
     }
 
     sendJson(res, {
       url: `/uploads/products/${filename}`,
-      mime,
-      size: req.file.size,
+      ...(thumbFilename ? { thumb_url: `/uploads/products/${thumbFilename}` } : {}),
+      mime: processedMime,
+      size: buffer.length,
     }, 201);
   }));
 

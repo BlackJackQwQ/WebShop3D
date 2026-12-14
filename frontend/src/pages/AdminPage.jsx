@@ -4,6 +4,8 @@ import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { productApi, accountApi, orderApi } from '../api/client';
+import { formatPrice } from '../data/catalog';
+import { useLiveEvents } from '../hooks/liveEvents';
 import { useCategories } from '../categories/CategoryContext';
 import PageShell from '../components/layout/PageShell';
 import { buildWorkspacePlan } from '../admin/workspacePlan';
@@ -12,6 +14,7 @@ import ProductsPanel from '../components/admin/ProductsPanel';
 import CategoriesPanel from '../components/admin/CategoriesPanel';
 import OrdersPanel from '../components/admin/OrdersPanel';
 import AccountsPanel from '../components/admin/AccountsPanel';
+import DiscountsPanel from '../components/admin/DiscountsPanel';
 
 export default function AdminPage() {
   const { theme } = useTheme();
@@ -37,6 +40,7 @@ export default function AdminPage() {
   const canViewProducts = Boolean(plan?.capabilities.viewDashboard || plan?.capabilities.manageProducts);
   const canManageOrders = Boolean(plan?.capabilities.manageOrders);
   const canManageAccounts = Boolean(plan?.capabilities.manageAccounts);
+  const canManageDiscounts = Boolean(plan?.capabilities.manageDiscounts);
 
   const palette = {
     isDark,
@@ -88,6 +92,25 @@ export default function AdminPage() {
       if (!silent) setOrdersLoading(false);
     }
   }, []);
+
+  const handleLiveEvent = useCallback((event) => {
+    if (event.type === 'order.created') {
+      setNotice({
+        type: 'success',
+        text: t('live.adminNewOrder', {
+          code: event.code || '',
+          total: formatPrice(event.total || 0),
+        }),
+      });
+      loadOrders({ silent: true });
+    } else if (event.type === 'deal.changed') {
+      setNotice({ type: 'success', text: t('live.dealUpdated') });
+    } else if (event.type === 'product.updated') {
+      loadProducts({ silent: true });
+    }
+  }, [t, loadOrders, loadProducts]);
+
+  useLiveEvents(handleLiveEvent);
 
   const refreshAll = useCallback(async () => {
     setRefreshing(true);
@@ -363,6 +386,13 @@ export default function AdminPage() {
               loading={ordersLoading}
               onReload={loadOrders}
               notify={(type, text) => setNotice({ type, text })}
+            />
+          )}
+
+          {activeSection === 'discounts' && canManageDiscounts && (
+            <DiscountsPanel
+              palette={palette}
+              onNotice={(type, text) => setNotice({ type, text })}
             />
           )}
 

@@ -1,12 +1,12 @@
-import { selectNewArrivals } from '../../data/catalog';
 import { useLanguage } from '../../i18n/LanguageContext';
+import useProductQuery from '../../hooks/useProductQuery';
 import ProductRail from '../products/ProductRail';
 import SectionHeader from './SectionHeader';
 import SectionState from './SectionState';
 
-export default function NewArrivalRail({ products, loading }) {
+export default function NewArrivalRail() {
   const { t } = useLanguage();
-  const arrivals = selectNewArrivals(products, 8);
+  const { products: arrivals, loading } = useProductQuery({ sort: 'newest', limit: 8 });
 
   return (
     <section className="home-section" aria-label={t('newArrivals.aria')}>

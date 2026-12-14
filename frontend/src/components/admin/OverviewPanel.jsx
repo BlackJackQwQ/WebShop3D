@@ -1,7 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useCategories } from '../../categories/CategoryContext';
 import { formatPrice } from '../../data/catalog';
+import useApiHealth from '../../hooks/useApiHealth';
+import { analyticsApi } from '../../api/client';
+import { ActivityIcon } from '../icons/FlatIcons';
 
 const STAT_TONES = {
   accent: 'var(--accent)',
@@ -48,6 +52,139 @@ function StatCard({ label, value, hint, icon, tone = 'accent', palette }) {
   );
 }
 
+function RuntimeCard({ palette }) {
+  const { t } = useLanguage();
+  const { status, latencyMs, refresh, nodeVersion, database, products, accounts } = useApiHealth();
+
+  const rows = [
+    { label: t('system.api'), value: nodeVersion ?? '—' },
+    { label: t('system.db'), value: database ? `${database.name ?? '—'} · ${database.connected ? t('system.online') : t('system.offline')}` : '—' },
+    { label: t('system.products'), value: products ?? '—' },
+    { label: t('system.accounts'), value: accounts ?? '—' },
+    { label: t('system.latency'), value: latencyMs === null ? '—' : `${latencyMs} ms` },
+  ];
+
+  return (
+    <section
+      className="panel system-card overview-runtime"
+      aria-label={t('system.apiStatus')}
+      style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
+    >
+      <div className="system-card__head">
+        <span className="system-card__icon" aria-hidden="true" style={{ backgroundColor: 'var(--accent-soft)', color: palette.accent }}>
+          <ActivityIcon size={18} />
+        </span>
+        <h2 style={{ color: palette.fg }}>{t('system.apiStatus')}</h2>
+        <span className={`system-status system-status--${status}`}>
+          <span className="system-status__dot" aria-hidden="true" />
+          {t(`system.${status}`)}
+        </span>
+      </div>
+
+      <dl className="system-stats">
+        {rows.map(row => (
+          <div key={row.label} className="system-stats__row">
+            <dt style={{ color: palette.muted }}>{row.label}</dt>
+            <dd style={{ color: palette.fg }}>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <button
+        type="button"
+        className="btn-secondary"
+        onClick={refresh}
+        style={{ borderColor: palette.border, color: palette.fg, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+      >
+        <span className={`workspace-refresh-icon${status === 'checking' ? ' is-spinning' : ''}`} aria-hidden="true">
+          <ActivityIcon size={14} />
+        </span>
+        {t('system.refresh')}
+      </button>
+    </section>
+  );
+}
+
+function AnalyticsCard({ palette, data }) {
+  const { t, language } = useLanguage();
+
+  const revenueByDay = data?.revenueByDay ?? [];
+  const ordersByStatus = data?.ordersByStatus ?? [];
+  const topProducts = data?.topProducts ?? [];
+  const maxRevenue = Math.max(1, ...revenueByDay.map(row => Number(row.revenue || 0)));
+
+  return (
+    <section
+      className="panel system-card overview-runtime"
+      aria-label={t('analytics.title')}
+      style={{ backgroundColor: palette.panelBg, borderColor: palette.border }}
+    >
+      <div className="panel-head overview-panel-head">
+        <div>
+          <h2 className="panel-title" style={{ color: palette.fg }}>{t('analytics.title')}</h2>
+          <p className="overview-section-sub" style={{ color: palette.muted }}>
+            {t('analytics.revenueDays', { days: data?.days ?? 14 })}
+          </p>
+        </div>
+      </div>
+
+      <div className="analytics-layout">
+        <div>
+          <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.revenueDays', { days: data?.days ?? 14 })}</h3>
+          {revenueByDay.length === 0 ? (
+            <p style={{ color: palette.muted }}>{t('analytics.noData')}</p>
+          ) : (
+            <div className="analytics-bars">
+              {revenueByDay.map(row => (
+                <div key={row.day} className="analytics-bar-row">
+                  <span className="analytics-bar-day">{String(row.day).slice(5)}</span>
+                  <span className="analytics-bar-track">
+                    <span
+                      className="analytics-bar-fill"
+                      style={{ width: `${Math.max(2, (Number(row.revenue || 0) / maxRevenue) * 100)}%` }}
+                    />
+                  </span>
+                  <strong>{formatPrice(row.revenue, language)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.byStatus')}</h3>
+          {ordersByStatus.length === 0 ? (
+            <p style={{ color: palette.muted }}>{t('analytics.noData')}</p>
+          ) : (
+            <ul className="analytics-status">
+              {ordersByStatus.map(row => (
+                <li key={row.status}>
+                  <span style={{ color: palette.fg }}>{row.status}</span>
+                  <strong style={{ color: palette.fg }}>{row.orders}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <h3 className="analytics-subtitle" style={{ color: palette.muted }}>{t('analytics.topProducts')}</h3>
+          {topProducts.length === 0 ? (
+            <p style={{ color: palette.muted }}>{t('analytics.noData')}</p>
+          ) : (
+            <ul className="analytics-status">
+              {topProducts.map((row, index) => (
+                <li key={`${row.product_id}-${index}`}>
+                  <span style={{ color: palette.fg }}>{row.name}</span>
+                  <strong style={{ color: palette.fg }}>{formatPrice(row.revenue, language)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function OverviewPanel({
   palette,
   plan,
@@ -63,6 +200,20 @@ export default function OverviewPanel({
   const { t, language, roleLabel } = useLanguage();
   const { categories, label: categoryLabel } = useCategories();
   const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+
+  const [analytics, setAnalytics] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    analyticsApi.get(14)
+      .then((data) => {
+        if (!cancelled) setAnalytics(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const totals = analytics?.totals ?? null;
 
   const totalValue = products.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
   const averagePrice = products.length ? totalValue / products.length : 0;
@@ -122,7 +273,7 @@ export default function OverviewPanel({
     {
       id: 'products',
       label: t('overview.products'),
-      value: loading ? '—' : String(products.length),
+      value: loading && !totals ? '—' : String(totals?.products ?? products.length),
       hint: t('overview.productsHint', { count: categoryRows.length }),
       icon: '▣',
       tone: 'accent',
@@ -130,7 +281,7 @@ export default function OverviewPanel({
     {
       id: 'sale',
       label: t('overview.onSale'),
-      value: loading ? '—' : String(onSaleCount),
+      value: loading && !totals ? '—' : String(totals?.on_sale_count ?? onSaleCount),
       hint: t('overview.onSaleHint', { count: onSaleCount }),
       icon: '%',
       tone: 'sale',
@@ -138,7 +289,7 @@ export default function OverviewPanel({
     {
       id: 'featured',
       label: t('overview.featured'),
-      value: loading ? '—' : String(featuredCount),
+      value: loading && !totals ? '—' : String(totals?.featured_count ?? featuredCount),
       hint: t('overview.featuredHint', { count: featuredCount }),
       icon: '★',
       tone: 'spotlight',
@@ -146,7 +297,7 @@ export default function OverviewPanel({
     {
       id: 'avgPrice',
       label: t('overview.avgPrice'),
-      value: loading ? '—' : formatPrice(averagePrice, language),
+      value: loading && !totals ? '—' : formatPrice(totals?.avg_price ?? averagePrice, language),
       hint: t('overview.avgPriceHint'),
       icon: '$',
       tone: 'accent',
@@ -154,7 +305,7 @@ export default function OverviewPanel({
     {
       id: 'catalogue',
       label: t('overview.catalogueValue'),
-      value: loading ? '—' : formatPrice(totalValue, language),
+      value: loading && !totals ? '—' : formatPrice(totals?.catalogue_value ?? totalValue, language),
       hint: t('overview.catalogueHint'),
       icon: '∑',
       tone: 'accent',
@@ -162,7 +313,7 @@ export default function OverviewPanel({
     {
       id: 'sold',
       label: t('overview.unitsSold'),
-      value: loading ? '—' : soldTotal.toLocaleString(locale),
+      value: loading && !totals ? '—' : (totals?.units_sold ?? soldTotal).toLocaleString(locale),
       hint: t('overview.unitsSoldHint'),
       icon: '⇪',
       tone: 'sold',
@@ -170,7 +321,9 @@ export default function OverviewPanel({
     {
       id: 'rating',
       label: t('overview.avgRating'),
-      value: loading || averageRating === null ? '—' : averageRating.toFixed(1),
+      value: totals?.avg_rating != null
+        ? totals.avg_rating.toFixed(1)
+        : (loading || averageRating === null ? '—' : averageRating.toFixed(1)),
       hint: t('overview.ratingHint', { count: reviewTotal.toLocaleString(locale) }),
       icon: '☆',
       tone: 'rating',
@@ -323,6 +476,10 @@ export default function OverviewPanel({
           <StatCard key={stat.id} {...stat} palette={palette} />
         ))}
       </div>
+
+      <RuntimeCard palette={palette} />
+
+      <AnalyticsCard palette={palette} data={analytics} />
 
       <div className="overview-split">
         <section

@@ -15,6 +15,12 @@ npm start
 
 API base: `http://127.0.0.1:3100/api`
 
+For a fresh database, import the canonical schema once:
+
+```powershell
+mysql -u root -p webshop3d < ../schema.sql
+```
+
 ## Test
 
 The contract suite asserts the exact behaviour of the PHP API, including error
@@ -25,14 +31,23 @@ $env:API_URL="http://127.0.0.1:3100/api"
 npm test
 ```
 
-Mutating tests (login, session, logout) are opt-in:
+That runs 18 read-only tests (13 contract + 5 rate-limit).
+
+Mutating tests (login, sessions, RBAC, checkout, admin order updates and image
+upload) are opt-in because they write to the database and uploads folder:
 
 ```powershell
-$env:RUN_MUTATIONS="1"; $env:TEST_USERNAME="admin"; $env:TEST_PASSWORD="admin"
+$env:RUN_MUTATIONS="1"
+$env:TEST_USERNAME="admin"; $env:TEST_PASSWORD="TestPass123!"
+$env:TEST_USER_USERNAME="buyer"; $env:TEST_USER_PASSWORD="TestPass123!"
 npm test
 ```
 
-CI starts MariaDB, loads `test/fixture.sql` and runs the read-only suite.
+With mutations enabled the suite has 29 tests. The credentials match
+`test/fixture.sql`; never run this mode against production.
+
+CI starts MariaDB, loads `../schema.sql` and `test/fixture.sql`, then runs all
+29 tests with the same environment variables.
 
 ## Rate limiting
 
