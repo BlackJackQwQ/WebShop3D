@@ -70,8 +70,10 @@ jobs:
         working-directory: backend/node
         run: npm ci
 
-      - name: Load test fixture
-        run: mysql -h 127.0.0.1 -uroot -ptest webshop3d < backend/node/test/fixture.sql
+      - name: Load canonical schema and test fixture
+        run: |
+          mysql -h 127.0.0.1 -uroot -ptest webshop3d < backend/schema.sql
+          mysql -h 127.0.0.1 -uroot -ptest webshop3d < backend/node/test/fixture.sql
 
       - name: Start API
         working-directory: backend/node
@@ -98,4 +100,11 @@ jobs:
         working-directory: backend/node
         env:
           API_URL: http://127.0.0.1:3000/api
+          # The CI database is disposable, so run the mutating suite too.
+          # Credentials match backend/node/test/fixture.sql.
+          RUN_MUTATIONS: '1'
+          TEST_USERNAME: admin
+          TEST_PASSWORD: TestPass123!
+          TEST_USER_USERNAME: buyer
+          TEST_USER_PASSWORD: TestPass123!
         run: npm test

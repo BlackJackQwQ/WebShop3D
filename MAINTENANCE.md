@@ -226,6 +226,7 @@ at least once after setup and after any major change.
 
 ### Schema changes
 
+- Fresh installs use the canonical `backend/schema.sql` (all 9 tables).
 - The Node API extends the legacy `orders`/`order_items` tables idempotently
   at startup (`backend/node/src/db.js`). Manual equivalent:
   `backend/tools/migrate-orders.sql`.
@@ -323,9 +324,12 @@ Keep entries short. No secrets, ever.
 # Frontend check
 cd frontend; npm run build
 
-# Backend contract tests (needs local MariaDB `webshop3d` + running API on :3000)
+# Backend contract tests (needs local MariaDB test DB + running API on :3000)
+# Load backend/node/test/fixture.sql first; credentials below match the fixture.
 cd backend/node
-$env:RUN_MUTATIONS='1'; $env:TEST_USERNAME='admin'; $env:TEST_PASSWORD='admin'
+$env:RUN_MUTATIONS='1'
+$env:TEST_USERNAME='admin'; $env:TEST_PASSWORD='TestPass123!'
+$env:TEST_USER_USERNAME='buyer'; $env:TEST_USER_PASSWORD='TestPass123!'
 npm test
 ```
 

@@ -294,16 +294,18 @@ GitHub → **Settings → Secrets and variables → Actions**:
 
 Push a commit to `main`, or use **Actions → Deploy → Run workflow**. The workflow:
 
-1. installs and builds the frontend;
-2. tests the Node API against a MariaDB fixture, and lints the rollback PHP files;
-3. rsyncs `frontend/dist/` with `--delete`;
-4. rsyncs `backend/` with `--delete`, **excluding `public/uploads/` and
+1. runs a `preflight` job that checks the four secrets above; if any are
+   missing it posts a warning and skips the deploy instead of failing;
+2. installs and builds the frontend;
+3. lints the rollback PHP files;
+4. rsyncs `frontend/dist/` with `--delete`;
+5. rsyncs `backend/` with `--delete`, **excluding `public/uploads/` and
    `backend/node/node_modules/`** so runtime data is never removed;
-5. runs `npm ci --omit=dev` on the server and restarts `webshop3d-api`.
+6. runs `npm ci --omit=dev` on the server and restarts `webshop3d-api`.
 
-A deploy never changes which backend Nginx uses. If a bad API deploy breaks
-production, `sudo webshop3d-switch-api php` restores the PHP backend without a
-Git revert.
+The API contract tests run in the separate **CI** workflow. A deploy never
+changes which backend Nginx uses. If a bad API deploy breaks production,
+`sudo webshop3d-switch-api php` restores the PHP backend without a Git revert.
 
 Uploads are runtime data and are intentionally git-ignored. Back them up with
 `deploy/backup.sh`, not Git.

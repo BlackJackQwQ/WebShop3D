@@ -30,3 +30,8 @@ backend/public/uploads/
 Thumbs.db
 .vscode/
 .idea/
+
+# Course reports (local only, based on the website - not part of the published site)
+NgonNguKichBan/
+PhatTrienPhanMemWebAnToan/
+PhatTrienPhanMemWebAnToan.zip

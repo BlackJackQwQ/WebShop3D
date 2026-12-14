@@ -17,9 +17,13 @@
 ## Commands
 - Never run npm server commands (npm run dev, npm start, etc.)
 - Only write commands into the AGENT.md file
+- Start frontend + PHP API (default): `node run-dev.js`
+- Start frontend + Node API (server-side JavaScript): `node run-dev.js --node`
+- `--node` uses the same MySQL database and serves `/uploads` locally, so no Nginx is needed.
 
 ## Backend (PHP + MySQL, XAMPP)
 - API source: `backend/` (PHP 8.2 from XAMPP, no composer, no extra install).
+- Node API alternative: `backend/node/` (Node 20 + Express, same `/api` contract).
 - Database: MySQL/MariaDB from XAMPP, database `webshop3d`.
 - Start MySQL: XAMPP Control Panel → Start MySQL.
 - Start the API from the project root:

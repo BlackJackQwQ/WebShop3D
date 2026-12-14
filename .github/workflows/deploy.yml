@@ -13,8 +13,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    name: Check deploy configuration
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+
+    steps:
+      - name: Detect repository secrets
+        id: check
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          missing=""
+          for name in SSH_USER SSH_HOST SSH_KEY DEPLOY_PATH; do
+            if [ -z "${!name}" ]; then
+              missing="$missing $name"
+            fi
+          done
+
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Skipping deploy; missing repository secrets:$missing"
+            {
+              echo "### Deploy skipped"
+              echo ""
+              echo "The deploy job needs these repository secrets:$missing"
+              echo ""
+              echo "Add them in Settings → Secrets and variables → Actions, then re-run this workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "All deploy secrets are configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   deploy:
     name: Deploy to production
+    needs: preflight
+    if: needs.preflight.outputs.configured == 'true'
     runs-on: ubuntu-latest
 
     env:

@@ -1,7 +1,7 @@
 # WebShop3D — Page & Feature Overview
 
-> Last updated: November 15, 2026
-> Frontend: React 18 + Vite · Backend: PHP 8.2 + MySQL · Repo: `BlackJackQwQ/WebShop3D`
+> Last updated: December 11, 2026
+> Frontend: React 18 + Vite · Backend: Node.js 20 + Express (primary) · PHP 8.2 local / 8.3 production rollback · MySQL · Repo: `BlackJackQwQ/WebShop3D`
 
 ---
 
@@ -9,11 +9,11 @@
 
 | Item | Count |
 |---|---|
-| Page components | 12 |
-| Routes (including alias) | 13 |
+| Page components | 14 |
+| Routes (including alias) | 15 |
 | Roles | 3 (`user`, `admin`, `owner`) |
-| API routes | 21 |
-| Database tables used | 4 (`accounts`, `products`, `categories`, `newsletter_subscribers`) |
+| API routes | 27 handlers |
+| Database tables used | 9 (`accounts`, `products`, `categories`, `newsletter_subscribers`, `node_sessions`, `orders`, `order_items`, `cart_items`, `reviews`) |
 
 ---
 
@@ -25,12 +25,14 @@
 | `/catalog` | `CatalogPage` | Public | Browse products by category |
 | `/product/:id` | `ProductPage` | Public | Product detail with add to cart |
 | `/cart` | `CartPage` | Public | Full cart review and quantity editing |
+| `/checkout` | `CheckoutPage` | Any account | Shipping details and COD order placement |
+| `/order/:id` | `OrderPage` | Owner of the order, Admin, Owner | Order confirmation and detail |
 | `/login` | `LoginPage` | Public | Sign in |
 | `/signup` | `SignUpPage` | Public | Create an account |
 | `/forgot-password` | `ForgotPasswordPage` | Public | Password-recovery guidance |
 | `/google-setup` | `GoogleSetupPage` | Signed-in Google user | Finish username/password setup |
 | `/profile` | `ProfilePage` | Any account | Account dashboard |
-| `/history` | `HistoryPage` | Any account | Order and activity history |
+| `/history` | `HistoryPage` | Any account | Activity history (demo rows; API ready) |
 | `/admin` | `AdminPage` | Admin, Owner | Role-aware workspace |
 | `/owner` | `AdminPage` | Admin, Owner | Alias of `/admin` |
 | `*` | `NotFoundPage` | Public | 404 fallback |
@@ -110,14 +112,49 @@
 - Clear cart action
 - Order summary: item count, subtotal, shipping hint, total
 - Empty state with a browse-the-catalog action
-- Checkout button is disabled until a checkout flow exists
+- Checkout button navigates to `/checkout` (disabled when the cart is empty)
 - Cart is persisted to `localStorage` and shared with the slide-over drawer
 
-**Data source:** `CartProvider` (`frontend/src/cart/CartContext.jsx`); no backend cart or orders yet.
+**Data source:** `CartProvider` (`frontend/src/cart/CartContext.jsx`) for the local cart; checkout persists the order through `POST /api/orders`.
 
 ---
 
-### 5. Login — `/login`
+### 5. Checkout — `/checkout`
+
+**Layout:** `PageShell` wide → form + sticky order summary.
+
+**What it has**
+- Requires a signed-in account; guests get links to Log In and Sign Up
+- Pre-fills name and email from the session
+- Shipping fields: full name, email, phone, address lines, city, region, postal code, country, notes
+- Inline validation for required fields, email format and phone format
+- Order summary with subtotal, shipping fee (free from $50) and total
+- COD as the only payment method
+- Submits `POST /api/orders` with product IDs and quantities only; the server re-reads prices from the database
+- Clears the cart and navigates to `/order/:id` on success
+- Loading state, API error notice and empty-cart state
+
+**Data source:** Real API + MySQL (`orders`, `order_items`) inside a transaction.
+
+---
+
+### 6. Order detail — `/order/:id`
+
+**Layout:** `PageShell` → confirmation banner + order summary + line items + shipping/payment panels.
+
+**What it has**
+- Loads `GET /api/orders/{id}`; the API allows the order owner, Admin and Owner only
+- “Order placed” confirmation banner after checkout
+- Order code (`ORD-00001`), status badge, payment method/status, created date
+- Line items with product name, unit price, quantity and line total
+- Subtotal, shipping, total and shipping address
+- Loading, not-found, forbidden and error states with a retry action
+
+**Data source:** Real API + MySQL.
+
+---
+
+### 7. Login — `/login`
 
 **Layout:** Focused `AuthShell` — compact top bar with brand, language and theme controls, then a benefits rail + form card. `PrimaryNav` and `SecondaryNav` are hidden on this route.
 
@@ -137,7 +174,7 @@
 
 ---
 
-### 6. Forgot Password — `/forgot-password`
+### 8. Forgot Password — `/forgot-password`
 
 **Layout:** Focused `AuthShell` — benefits rail + informational card.
 
@@ -152,7 +189,7 @@
 
 ---
 
-### 7. Sign Up — `/signup`
+### 9. Sign Up — `/signup`
 
 **Layout:** Focused `AuthShell` — registration form split into “Your details” and “Security” groups.
 
@@ -173,7 +210,7 @@
 
 ---
 
-### 8. Google Setup — `/google-setup`
+### 10. Google Setup — `/google-setup`
 
 **Layout:** Focused `AuthShell` with four states: loading, setup required, already set up, and setup form.
 
@@ -191,7 +228,7 @@
 
 ---
 
-### 9. Profile — `/profile`
+### 11. Profile — `/profile`
 
 **Layout:** `PageShell` wide → left rail + main dashboard column.
 
@@ -214,7 +251,7 @@
 
 ---
 
-### 10. History — `/history`
+### 12. History — `/history`
 
 **Layout:** `PageShell` + summary strip + filter toolbar + activity table.
 
@@ -229,7 +266,7 @@
 
 ---
 
-### 11. Admin / Owner Workspace — `/admin` and `/owner`
+### 13. Admin / Owner Workspace — `/admin` and `/owner`
 
 **Layout:** `PageShell` wide with refresh + role chip → sidebar section nav + account card and storefront links → active panel.
 
@@ -239,17 +276,19 @@ Built from `buildWorkspacePlan(role)`.
 - Overview
 - Products
 - Categories
+- Orders
 
 #### Owner plan
 - Overview
 - Products
 - Categories
+- Orders
 - Accounts & Roles
 
 #### Overview panel
 - Workspace plan summary with exact product/category counts and last refresh time
-- Quick actions: Manage products, Manage categories, Manage accounts (owner), View catalog
-- KPI cards: Products, On sale, Featured, Average price, Catalogue value, Units sold, Average rating, Accounts (owner, with active count)
+- Quick actions: Manage products, Manage categories, Manage orders, Manage accounts (owner), View catalog
+- KPI cards: Products, On sale, Featured, Average price, Catalogue value, Units sold, Average rating, Orders (with pending count), Revenue, Accounts (owner, with active count)
 - Products by category bars — click a category to open the product panel pre-filtered
 - Top sellers ranked by lifetime units sold — click a product to find it in the product panel
 - Recently added products with creation date — click to find it in the product panel
@@ -283,6 +322,19 @@ Built from `buildWorkspacePlan(role)`.
 - Delete confirmation; categories still used by products are blocked with a count and a link to the filtered product list
 - Permission: Admin and Owner can manage categories
 
+#### Orders panel
+- Loads `GET /api/admin/orders` (limit 100) and shows every order with code, customer, date, total and status
+- Summary counts: total orders and orders after the active filter
+- Search by order code, customer name or email
+- Status filter: All, Pending, Processing, Shipped, Delivered, Cancelled
+- Inline status selector per order (`pending`, `processing`, `shipped`, `delivered`, `cancelled`)
+- Inline payment-status selector (`unpaid`, `paid`, `refunded`)
+- Updates through `PATCH /api/admin/orders/{id}` with optimistic row state and an error notice on failure
+- Refresh action reloads orders together with products and categories
+- Loading, empty and no-match states
+
+**Data source:** Real API + MySQL (`orders`, `order_items`).
+
 #### Accounts & Roles panel (owner only)
 - Summary strip: total, active, staff, inactive
 - Role filter chips (All / User / Admin / Owner) with counts
@@ -294,11 +346,11 @@ Built from `buildWorkspacePlan(role)`.
 - Self-protection: cannot change your own role or deactivate yourself
 - Backend prevents removing the last active owner
 
-**Data source:** Real API + MySQL (`/api/products`, `/api/categories`, `/api/accounts`). The header Refresh action reloads products, categories and (for owners) accounts, so the storefront navigation and product forms pick up edits immediately.
+**Data source:** Real API + MySQL (`/api/products`, `/api/categories`, `/api/admin/orders`, `/api/accounts`). The header Refresh action reloads products, categories, orders and (for owners) accounts, so the storefront navigation and panels pick up edits immediately.
 
 ---
 
-### 12. 404 — `*`
+### 14. 404 — `*`
 
 **Layout:** `PageShell` + centered card.
 
@@ -331,6 +383,7 @@ Built from `buildWorkspacePlan(role)`.
 | `CategoryProvider` / `useCategories` | Loads `GET /api/categories` once, exposes labels (`label`, `nameFor`, `slugFor`) and a `reload()` promise; falls back to built-in categories for navigation only |
 | `ProductsPanel` | Workspace product table, filters, create/edit forms, image upload and delete confirmation |
 | `CategoriesPanel` | Workspace category list, create/edit form, rename sync and blocked deletes |
+| `OrdersPanel` | Workspace order list, search/status filter, inline fulfillment and payment status updates |
 | `CategoryGrid` | Shop-by-category cards with icons and live counts |
 | `ValuePropsStrip` | Shipping / returns / checkout / support strip |
 | `PromoBanner` | Mid-page campaign banner |
@@ -358,6 +411,8 @@ Built from `buildWorkspacePlan(role)`.
 | `/catalog` | ✅ | ✅ | ✅ | ✅ |
 | `/product/:id` | ✅ | ✅ | ✅ | ✅ |
 | `/cart` | ✅ | ✅ | ✅ | ✅ |
+| `/checkout` | ❌ | ✅ | ✅ | ✅ |
+| `/order/:id` | ❌ | ✅ (own order) | ✅ | ✅ |
 | `/login` | ✅ | ✅ | ✅ | ✅ |
 | `/signup` | ✅ | ✅ | ✅ | ✅ |
 | `/forgot-password` | ✅ | ✅ | ✅ | ✅ |
@@ -378,6 +433,7 @@ Built from `buildWorkspacePlan(role)`.
 | POST | `/api/auth/login` | Public | Sign in |
 | POST | `/api/auth/logout` | Any | Sign out |
 | GET | `/api/auth/me` | Any | Current session user, including a `has_password` flag (no hash is exposed) |
+| GET | `/api/auth/csrf` | Any | Issue a CSRF token and readable CSRF cookie |
 | POST | `/api/auth/update-password` | Any | Change password |
 | POST | `/api/auth/update-username` | Any | Change username |
 | POST | `/api/auth/google` | Public | Google account sign-in/creation |
@@ -393,6 +449,11 @@ Built from `buildWorkspacePlan(role)`.
 | POST | `/api/categories/delete` | Admin/Owner | Delete category (blocked while products use it) |
 | GET | `/api/accounts` | Owner | List accounts |
 | POST | `/api/accounts/update` | Owner | Change role / active status |
+| POST | `/api/orders` | Any account | Create a COD order from product IDs and quantities |
+| GET | `/api/orders` | Any account | List the current account's orders |
+| GET | `/api/orders/{id}` | Order owner, Admin/Owner | Order detail |
+| GET | `/api/admin/orders` | Admin/Owner | List/filter all orders |
+| PATCH | `/api/admin/orders/{id}` | Admin/Owner | Update fulfillment or payment status |
 | POST | `/api/newsletter` | Public | Subscribe an email to the newsletter |
 
 ---
@@ -422,16 +483,18 @@ Built from `buildWorkspacePlan(role)`.
 | Profile preferences and connected accounts | 🟡 Static demo |
 | Nav search and catalog dropdown | ✅ Functional (search + category links) |
 | Newsletter signup | ✅ Real (`newsletter_subscribers` table, created on first use) |
-| Google sign-in button | 🔴 Not connected |
+| Google sign-in button | 🔴 Not connected (backend `/api/auth/google` and Google Setup page exist) |
 | Password reset email | 🔴 Not connected |
-| Checkout and orders | 🔴 Not connected (button disabled) |
+| Checkout and COD orders | ✅ Real (`orders` + `order_items` in one transaction, prices re-read server-side) |
+| Order detail | ✅ Real (`/order/:id`, owner/Admin/Owner only) |
+| Customer order history list | 🟡 API ready (`GET /api/orders`); Profile/History rows are still static demo |
 
 ---
 
 ## Known gaps / next steps
 
-1. Add checkout and persisted orders behind the cart.
-2. Connect History and Profile data to the backend.
-3. Wire up real Google OAuth.
+1. Wire the customer order list (`GET /api/orders`) into Profile and History instead of static rows.
+2. Connect the remaining Profile panels (wishlist, addresses, preferences) to the backend.
+3. Wire up the Google sign-in button on Login/Sign Up (backend + setup page already exist).
 4. Add stock and deal flags so availability and deal badges come from stored data.
-5. Deploy the frontend to a host (for example Cloudflare Pages) and move the PHP API to a PHP-capable host.
+5. Finish the GitHub Actions deploy path (secrets + staging) and keep the PHP rollback available.
