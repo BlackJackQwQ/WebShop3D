@@ -136,9 +136,15 @@ export function walletRouter() {
   // Realtime confirmation webhook: a bank gateway / forwarding script calls
   // this after detecting the incoming transfer. Authenticated by the shared
   // secret configured in Admin -> Wallets -> Bank transfer settings.
+  // Accepts our generic format {reference_code, amount_vnd} and the SePay
+  // format {content, transferAmount, transferType:'in', accountNumber}
+  // (Casso sends a similar fields subset). The secret may arrive as
+  // X-Webhook-Secret, X-Api-Key, or Authorization: Bearer <secret>.
   router.post('/payment-webhooks/vietqr', route(async (req, res) => {
     const settings = await getSettings();
-    const provided = String(req.headers['x-webhook-secret'] || '');
+    const authHeader = String(req.headers.authorization || '');
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+    const provided = String(req.headers['x-webhook-secret'] || req.headers['x-api-key'] || bearer || '');
     const expected = String(settings?.webhook_secret || '');
     const secretOk = expected.length > 0
       && provided.length === expected.length
@@ -146,9 +152,34 @@ export function walletRouter() {
     if (!settings?.is_enabled || !secretOk) fail('Invalid webhook secret.', 401);
 
     const data = await body(req);
-    const referenceCode = String(data.reference_code ?? data.reference ?? '').trim();
-    if (!referenceCode) fail('reference_code is required.', 422);
-    const result = await walletRepo.confirmTopupByReference(referenceCode, data.amount_vnd);
+
+    // SePay forwards every incoming transfer on the linked account; only
+    // credit ones whose memo carries our WS3D reference code.
+    if (data.transferType !== undefined && String(data.transferType).toLowerCase() !== 'in') {
+      sendJson(res, { ok: true, success: true, ignored: true, reason: 'outgoing_transfer' });
+      return;
+    }
+    if (data.accountNumber && settings.account_number) {
+      const normalize = (v) => String(v).replace(/\D/g, '').replace(/^0+/, '');
+      if (normalize(data.accountNumber) !== normalize(settings.account_number)) {
+        sendJson(res, { ok: true, success: true, ignored: true, reason: 'account_mismatch' });
+        return;
+      }
+    }
+
+    let referenceCode = String(data.reference_code ?? data.reference ?? '').trim();
+    if (!referenceCode) {
+      const content = String(data.content ?? data.memo ?? data.description ?? '');
+      const match = content.match(/WS3D\d+/i);
+      if (!match) {
+        sendJson(res, { ok: true, success: true, ignored: true, reason: 'no_reference' });
+        return;
+      }
+      referenceCode = match[0].toUpperCase();
+    }
+
+    const amountVnd = data.amount_vnd ?? data.transferAmount ?? data.amount;
+    const result = await walletRepo.confirmTopupByReference(referenceCode, amountVnd);
     if (!result.already) {
       publish(`user:${result.accountId}`, 'wallet.topup_completed', {
         transactionId: result.transactionId,
@@ -157,7 +188,7 @@ export function walletRouter() {
       publish(`user:${result.accountId}`, 'wallet.changed', { balance: result.balance });
       await notifyTopupCompleted(result.accountId, result.transactionId);
     }
-    sendJson(res, { ok: true, status: result.already ? 'already_completed' : 'completed', balance: result.balance });
+    sendJson(res, { ok: true, success: true, status: result.already ? 'already_completed' : 'completed', balance: result.balance });
   }));
 
   router.get('/admin/payment-settings', route(async (req, res) => {

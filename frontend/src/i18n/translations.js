@@ -679,7 +679,7 @@ const en = {
       qrExpired: 'This QR code has expired. Create a new top-up to get a fresh one.',
       webhookEndpoint: 'Confirmation webhook URL',
       webhookSecret: 'Webhook secret',
-      webhookHint: 'Your bank/gateway server (or a forwarding script) calls this URL with { reference_code, amount_vnd } and the secret header to confirm payments automatically in real time.',
+      webhookHint: 'SePay/Casso: create a webhook pointing to this URL with this secret (Authorization: Bearer <secret>). Incoming transfers whose memo contains the WS3D code confirm automatically; other transfers are ignored.',
     },
     admin: {
       title: 'Wallets',
@@ -2037,7 +2037,7 @@ const vi = {
       qrExpired: 'Mã QR đã hết hạn. Tạo lần nạp mới để nhận mã mới.',
       webhookEndpoint: 'URL webhook xác nhận',
       webhookSecret: 'Mã bí mật webhook',
-      webhookHint: 'Máy chủ ngân hàng/cổng thanh toán (hoặc script chuyển tiếp) gọi URL này với { reference_code, amount_vnd } và header secret để xác nhận tự động theo thời gian thực.',
+      webhookHint: 'SePay/Casso: tạo webhook trỏ về URL này kèm secret (Authorization: Bearer <secret>). Giao dịch vào có memo chứa mã WS3D sẽ tự xác nhận; giao dịch khác bị bỏ qua.',
     },
     admin: {
       title: 'Ví người dùng',
