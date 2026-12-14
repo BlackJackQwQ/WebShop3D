@@ -542,18 +542,23 @@ if (process.env.RUN_MUTATIONS === '1') {
 
       const accepted = await postMultipart('/products/upload-image', imageForm(), admin.cookie);
       assert.equal(accepted.status, 201, JSON.stringify(accepted.data));
+      // Still images are normalized to WebP by the sharp pipeline (plus a thumbnail).
       assert.match(
         accepted.data.url,
-        /^\/uploads\/products\/product-\d{8}-\d{6}-[a-f0-9]{8}\.png$/
+        /^\/uploads\/products\/product-\d{8}-\d{6}-[a-f0-9]{8}\.webp$/
       );
-      assert.equal(accepted.data.mime, 'image/png');
+      assert.match(
+        accepted.data.thumb_url,
+        /^\/uploads\/products\/product-\d{8}-\d{6}-[a-f0-9]{8}-thumb\.webp$/
+      );
+      assert.equal(accepted.data.mime, 'image/webp');
       assert.ok(accepted.data.size > 0);
 
       // The Node server also serves /uploads directly in local/CI runs.
       const origin = API.replace(/\/api$/, '');
       const image = await fetch(`${origin}${accepted.data.url}`);
       assert.equal(image.status, 200);
-      assert.equal(image.headers.get('content-type'), 'image/png');
+      assert.equal(image.headers.get('content-type'), 'image/webp');
     });
   });
 }
