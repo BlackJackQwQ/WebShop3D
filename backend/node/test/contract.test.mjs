@@ -214,7 +214,22 @@ if (process.env.RUN_MUTATIONS === '1') {
     return { status: response.status, data };
   }
 
+  // Checkout requires a verified email; confirm via the dev code (test env
+  // has no mail provider configured, so the API returns it in the response).
+  async function ensureEmailVerified(cookie) {
+    const status = await call('/email/status', { cookie });
+    if (status.data?.verified) return;
+    const requested = await call('/email/request', { method: 'POST', cookie, body: {} });
+    assert.equal(requested.status, 200, JSON.stringify(requested.data));
+    assert.ok(requested.data.dev_code, 'dev_code expected in test environment');
+    const confirmed = await call('/email/confirm', {
+      method: 'POST', cookie, body: { code: requested.data.dev_code },
+    });
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.data));
+  }
+
   async function createOrder(cookie) {
+    await ensureEmailVerified(cookie);
     const created = await call('/orders', {
       method: 'POST',
       cookie,
@@ -311,6 +326,7 @@ if (process.env.RUN_MUTATIONS === '1') {
     test('checkout validates the cart and shipping details', async () => {
       const login = await call('/auth/login', { method: 'POST', body: { identifier: username, password } });
       const cookie = cookieFrom(login);
+      await ensureEmailVerified(cookie);
 
       const empty = await call('/orders', { method: 'POST', cookie, body: { items: [] } });
       assert.equal(empty.status, 422);
@@ -333,6 +349,7 @@ if (process.env.RUN_MUTATIONS === '1') {
       const login = await call('/auth/login', { method: 'POST', body: { identifier: username, password } });
       assert.equal(login.status, 200);
       const cookie = cookieFrom(login);
+      await ensureEmailVerified(cookie);
 
       const productOne = await call('/products/1');
       const productTwo = await call('/products/2');
