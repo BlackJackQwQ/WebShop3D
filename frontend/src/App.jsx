@@ -28,6 +28,7 @@ import CartDrawer from './components/cart/CartDrawer';
 import { QuickViewProvider } from './components/products/QuickViewContext';
 import { WishlistProvider } from './wishlist/WishlistContext';
 import { DealsProvider } from './hooks/DealsContext';
+import { ToastProvider } from './components/notifications/Toast';
 
 export default function App() {
   const { theme } = useTheme();
@@ -37,6 +38,7 @@ export default function App() {
   const isFocusedAuthRoute = pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password' || pathname === '/google-setup';
 
   return (
+    <ToastProvider>
     <DealsProvider>
       <WishlistProvider>
       <QuickViewProvider>
@@ -78,5 +80,6 @@ export default function App() {
       </QuickViewProvider>
       </WishlistProvider>
     </DealsProvider>
+    </ToastProvider>
   );
 }
