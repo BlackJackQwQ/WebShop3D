@@ -109,6 +109,7 @@ export default function ProductCard({ product, rank }) {
         <button
           type="button"
           className={`product-card__add${added ? ' product-card__add--added' : ''}`}
+          disabled={product.stock !== undefined && product.stock <= 0}
           onClick={() => {
             add(product);
             setAdded(true);
@@ -120,7 +121,9 @@ export default function ProductCard({ product, rank }) {
               : { borderColor: border, color: fg }
           }
         >
-          {added ? t('cart.added') : t('cart.add')}
+          {product.stock !== undefined && product.stock <= 0
+            ? t('product.outOfStock')
+            : added ? t('cart.added') : t('cart.add')}
         </button>
       </div>
     </article>

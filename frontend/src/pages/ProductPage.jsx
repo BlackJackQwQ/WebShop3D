@@ -263,8 +263,8 @@ export default function ProductPage() {
             {dealDiscount > 0 && (
               <s style={{ color: muted }}>{formatPrice(product.price, language)}</s>
             )}
-            <span className="product-detail__stock" style={{ color: 'var(--success)' }}>
-              {t('productDetail.inStock')}
+            <span className="product-detail__stock" style={{ color: product.stock !== undefined && product.stock <= 0 ? 'var(--danger)' : 'var(--success)' }}>
+              {product.stock !== undefined && product.stock <= 0 ? t('product.outOfStock') : t('productDetail.inStock')}
             </span>
           </div>
 
@@ -308,18 +308,20 @@ export default function ProductPage() {
             <button
               type="button"
               className="btn-primary"
+              disabled={product.stock !== undefined && product.stock <= 0}
               onClick={() => {
                 add(product, quantity);
                 setAdded(true);
               }}
               style={{ backgroundColor: accent, color: 'var(--on-accent)' }}
             >
-              {added ? t('cart.added') : t('cart.add')}
+              {product.stock !== undefined && product.stock <= 0 ? t('product.outOfStock') : added ? t('cart.added') : t('cart.add')}
             </button>
 
             <button
               type="button"
               className="btn-secondary"
+              disabled={product.stock !== undefined && product.stock <= 0}
               onClick={() => {
                 add(product, quantity);
                 navigate('/checkout');
@@ -439,6 +441,7 @@ export default function ProductPage() {
         <button
           type="button"
           className="btn-primary"
+          disabled={product.stock !== undefined && product.stock <= 0}
           tabIndex={showStickyBar ? 0 : -1}
           onClick={() => {
             add(product, quantity);
@@ -446,7 +449,7 @@ export default function ProductPage() {
           }}
           style={{ backgroundColor: accent, color: 'var(--on-accent)' }}
         >
-          {added ? t('cart.added') : t('cart.add')}
+          {product.stock !== undefined && product.stock <= 0 ? t('product.outOfStock') : added ? t('cart.added') : t('cart.add')}
         </button>
       </div>
     </PageShell>

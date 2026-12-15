@@ -3,7 +3,8 @@ import multer from 'multer';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import { config } from '../config.js';
-import { productRepo, categoryRepo } from '../models/index.js';
+import { productRepo, categoryRepo, notificationRepo, accountRepo } from '../models/index.js';
+import { sendMail } from '../mailer.js';
 import sharp from 'sharp';
 import { route, sendJson, fail, field, toInt, isNumeric, charLength, ApiError, body } from '../http.js';
 import { requireAdmin } from '../auth.js';
@@ -57,7 +58,7 @@ async function categoryExists(nameEn) {
   return Boolean(await categoryRepo.existsByName(nameEn));
 }
 
-async function productPayload(data) {
+async function productPayload(data, existingStock = null) {
   const name = field(data, 'name');
   if (name === '' || charLength(name) > 100) {
     fail('Product name must be 1-100 characters.', 422, { name: 'Invalid product name.' });
@@ -91,6 +92,14 @@ async function productPayload(data) {
     fail('Description must be at most 5000 characters.', 422, { description: 'Description is too long.' });
   }
 
+  let stock = existingStock === null || existingStock === undefined ? 100 : Number(existingStock);
+  if (data.stock !== undefined && data.stock !== null && data.stock !== '') {
+    if (!isNumeric(data.stock) || Number(data.stock) < 0) {
+      fail('Stock must be 0 or more.', 422, { stock: 'Invalid stock.' });
+    }
+    stock = Math.trunc(Number(data.stock));
+  }
+
   return {
     name,
     price,
@@ -99,6 +108,7 @@ async function productPayload(data) {
     category: category !== '' ? category : null,
     description: description !== '' ? description : null,
     is_featured: data.is_featured ? 1 : 0,
+    stock,
   };
 }
 
@@ -136,13 +146,48 @@ export function productsAdminRouter() {
     const data = await body(req);
     const id = toInt(data.id ?? 0);
     if (id <= 0) fail('Invalid product id.', 400);
-    if (!(await productRepo.findById(id))) fail('Product not found.', 404);
+    const existing = await productRepo.findDetail(id);
+    if (!existing) fail('Product not found.', 404);
 
-    const payload = await productPayload(data);
+    const oldStock = Number(existing.stock ?? 100);
+    const payload = await productPayload(data, oldStock);
 
     await productRepo.update(id, payload);
 
     publish('public', 'product.updated', { action: 'updated', id });
+
+    const today = new Date().toISOString().slice(0, 10);
+    const emailFn = async (accountId) => {
+      const a = await accountRepo.findById(accountId).catch(() => null);
+      if (a?.email && a.email_verified_at) {
+        await sendMail({
+          to: a.email,
+          subject: 'Back in stock: ' + (payload.name || existing.name || ''),
+          text: `${payload.name || existing.name || 'An item you like'} is back in stock.`,
+        });
+      }
+    };
+    if (oldStock === 0 && payload.stock > 0) {
+      await notificationRepo.notifyWishlistUsers(id, {
+        type: 'wishlist.back_in_stock',
+        titleKey: 'notifications.wishlistBackInStock',
+        vars: { title: payload.name },
+        link: `/product/${id}`,
+        dedupeKey: `restock:${id}:${today}`,
+        prefKey: 'stock_alerts',
+        emailFn,
+      });
+    } else if (oldStock > 0 && payload.stock === 0) {
+      await notificationRepo.notifyWishlistUsers(id, {
+        type: 'wishlist.out_of_stock',
+        titleKey: 'notifications.wishlistOutOfStock',
+        vars: { title: payload.name },
+        link: `/product/${id}`,
+        dedupeKey: `oos:${id}:${today}`,
+        prefKey: 'stock_alerts',
+      });
+    }
+
     sendJson(res, { updated: true, id });
   }));
 

@@ -1,13 +1,15 @@
 import { execute, query, queryOne } from '../db.js';
 import { publish } from '../events.js';
+import { getPreferences } from './profile.js';
 
-export async function createNotification(accountId, { type, titleKey, vars = null, link = null }) {
+export async function createNotification(accountId, { type, titleKey, vars = null, link = null, dedupeKey = null }) {
   try {
     const result = await execute(
-      `INSERT INTO notifications (account_id, type, title_key, title_vars, link, is_read)
-       VALUES (?, ?, ?, ?, ?, 0)`,
-      [accountId, type, titleKey, vars ? JSON.stringify(vars) : null, link],
+      `INSERT IGNORE INTO notifications (account_id, type, title_key, title_vars, link, is_read, dedupe_key)
+       VALUES (?, ?, ?, ?, ?, 0, ?)`,
+      [accountId, type, titleKey, vars ? JSON.stringify(vars) : null, link, dedupeKey],
     );
+    if (!result.affectedRows) return null; // dedupe hit — already notified
     const row = await queryOne('SELECT * FROM notifications WHERE id = ? LIMIT 1', [Number(result.insertId)]);
     const notification = row ? mapNotification(row) : null;
     if (notification) {
@@ -17,6 +19,37 @@ export async function createNotification(accountId, { type, titleKey, vars = nul
   } catch (error) {
     console.error('[notifications] create failed:', error?.message || error);
     return null;
+  }
+}
+
+/**
+ * Notify everyone who wishlisted a product, honoring their notification
+ * preference for the given key (e.g. 'stock_alerts'). Returns how many
+ * notifications were actually created. `emailFn(account)` is called per
+ * recipient only when a notification was created and email prefs allow it.
+ */
+export async function notifyWishlistUsers(productId, { type, titleKey, vars = null, link = null, dedupeKey = null, prefKey = 'stock_alerts', emailFn = null }) {
+  try {
+    const rows = await query(
+      'SELECT account_id FROM user_wishlist WHERE product_id = ?',
+      [productId],
+    );
+    let created = 0;
+    for (const row of rows) {
+      const accountId = Number(row.account_id);
+      const prefs = await getPreferences(accountId);
+      if (prefKey && prefs[prefKey] === false) continue;
+      const notification = await createNotification(accountId, { type, titleKey, vars, link, dedupeKey });
+      if (!notification) continue;
+      created += 1;
+      if (emailFn && prefs.email_notifications !== false) {
+        try { await emailFn(accountId); } catch { /* email never breaks notifications */ }
+      }
+    }
+    return created;
+  } catch (error) {
+    console.error('[notifications] notifyWishlistUsers failed:', error?.message || error);
+    return 0;
   }
 }
 

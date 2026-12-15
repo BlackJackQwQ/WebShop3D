@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
+import { wishlistApi } from '../api/client';
 
 const STORAGE_KEY = 'webshop3d:wishlist';
 const WishlistContext = createContext(null);
@@ -14,6 +16,7 @@ function loadWishlist() {
 }
 
 export function WishlistProvider({ children }) {
+  const { user } = useAuth();
   const [ids, setIds] = useState(loadWishlist);
 
   useEffect(() => {
@@ -24,9 +27,25 @@ export function WishlistProvider({ children }) {
     }
   }, [ids]);
 
+  // Sync the local wishlist to the server account (price snapshots power
+  // price-drop / back-in-stock notifications).
+  useEffect(() => {
+    if (user && ids.length) {
+      wishlistApi.sync(ids).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
   const toggle = useCallback((id) => {
-    setIds(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
-  }, []);
+    setIds(current => {
+      const adding = !current.includes(id);
+      if (user) {
+        if (adding) wishlistApi.add(id).catch(() => {});
+        else wishlistApi.remove(id).catch(() => {});
+      }
+      return adding ? [...current, id] : current.filter(item => item !== id);
+    });
+  }, [user]);
 
   const clear = useCallback(() => setIds([]), []);
 

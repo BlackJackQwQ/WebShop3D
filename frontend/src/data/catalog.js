@@ -90,6 +90,7 @@ export function mapApiProduct(row) {
     featured: Boolean(Number(row.is_featured ?? 0)),
     createdAt: row.created_at ? String(row.created_at).replace(' ', 'T') : null,
     salesCount: row.sales_count != null ? Number(row.sales_count) : 0,
+    stock: row.stock != null ? Number(row.stock) : 100,
   };
 }
 

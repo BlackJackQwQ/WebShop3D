@@ -9,4 +9,5 @@ export * as voucherRepo from './voucher.js';
 export * as walletRepo from './wallet.js';
 export * as creditRepo from './credits.js';
 export * as notificationRepo from './notification.js';
+export * as wishlistRepo from './wishlist.js';
 export * as reviewRepo from './review.js';

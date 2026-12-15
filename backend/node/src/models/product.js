@@ -95,7 +95,7 @@ export async function catalogStats() {
 /** Reads one product inside a transaction connection (checkout pricing). */
 export async function findForCheckout(executor, id) {
   const [rows] = await executor.execute(
-    'SELECT id, name, image, price, category FROM products WHERE id = ? LIMIT 1',
+    'SELECT id, name, image, price, category, stock FROM products WHERE id = ? LIMIT 1',
     [id]
   );
   return rows[0] ?? null;
@@ -105,8 +105,8 @@ export function create(payload) {
   return execute(
     `INSERT INTO products
        (name, price, compare_at_price, image, category, description,
-        rating, review_count, is_featured, sales_count, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, NULL, 0, ?, 0, NOW())`,
+        rating, review_count, is_featured, sales_count, stock, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, 0, ?, 0, ?, NOW())`,
     [
       payload.name,
       payload.price,
@@ -115,6 +115,7 @@ export function create(payload) {
       payload.category,
       payload.description,
       payload.is_featured,
+      payload.stock ?? 100,
     ]
   );
 }
@@ -122,7 +123,7 @@ export function create(payload) {
 export function update(id, payload) {
   return execute(
     `UPDATE products SET name = ?, price = ?, compare_at_price = ?, image = ?, category = ?,
-       description = ?, is_featured = ? WHERE id = ?`,
+       description = ?, is_featured = ?, stock = ? WHERE id = ?`,
     [
       payload.name,
       payload.price,
@@ -131,6 +132,7 @@ export function update(id, payload) {
       payload.category,
       payload.description,
       payload.is_featured,
+      payload.stock ?? 100,
       id,
     ]
   );
@@ -147,6 +149,20 @@ export function deleteWithRelations(id) {
     await connection.execute('DELETE FROM reviews WHERE product_id = ?', [id]);
     await connection.execute('DELETE FROM products WHERE id = ?', [id]);
   });
+}
+
+export function adjustStock(executor, id, delta) {
+  return executor.execute(
+    'UPDATE products SET stock = GREATEST(stock + ?, 0) WHERE id = ?',
+    [Math.trunc(Number(delta) || 0), id],
+  );
+}
+
+export function adjustStockStandalone(id, delta) {
+  return execute(
+    'UPDATE products SET stock = GREATEST(stock + ?, 0) WHERE id = ?',
+    [Math.trunc(Number(delta) || 0), id],
+  );
 }
 
 export function incrementSales(executor, id, quantity) {

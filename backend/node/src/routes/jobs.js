@@ -3,7 +3,7 @@ import { requireAdmin } from '../auth.js';
 import { getJobStatus, runJobsNow } from '../jobs.js';
 import { route, sendJson, fail, body } from '../http.js';
 
-const JOB_NAMES = ['topups-expire', 'tier-sync', 'cleanup'];
+const JOB_NAMES = ['topups-expire', 'tier-sync', 'cleanup', 'price-watch', 'deal-expiring', 'voucher-expiry', 'tier-warning', 'vip-expiry'];
 
 export function jobsRouter() {
   const router = express.Router();

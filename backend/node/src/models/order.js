@@ -7,7 +7,7 @@ import { applyDelta } from './wallet.js';
 import { earnCreditsFor } from '../credits.js';
 import { applyCreditDelta, findFreebieForUpdate, markFreebieUsed } from './credits.js';
 import { computeMembership } from './membership.js';
-import { findForCheckout, incrementSales } from './product.js';
+import { findForCheckout, incrementSales, adjustStock } from './product.js';
 
 const ORDER_STATUSES = new Set(['pending', 'processing', 'shipped', 'delivered', 'cancelled']);
 
@@ -53,6 +53,13 @@ export function createCheckout({
         });
       }
 
+      const availableStock = product.stock === null || product.stock === undefined ? Infinity : Number(product.stock);
+      if (item.quantity > availableStock) {
+        fail('One or more products are out of stock.', 422, {
+          items: `Product ${item.productId} is out of stock.`,
+        });
+      }
+
       lines.push({
         productId: item.productId,
         quantity: item.quantity,
@@ -61,6 +68,7 @@ export function createCheckout({
         image: product.image ?? null,
         unitPrice: round2(unitPrice),
         lineTotal: round2(unitPrice * item.quantity),
+        stock: availableStock === Infinity ? null : availableStock,
       });
     }
 
@@ -192,7 +200,16 @@ export function createCheckout({
       );
 
       await incrementSales(connection, line.productId, line.quantity);
+      await adjustStock(connection, line.productId, -line.quantity);
     }
+
+    const outOfStockProductIds = [
+      ...new Set(
+        lines
+          .filter((line) => line.stock !== null && line.stock - line.quantity <= 0 && line.stock > 0)
+          .map((line) => line.productId),
+      ),
+    ];
 
     for (const entry of autoBreakdown.byRule) {
       if (!(entry.amount > 0)) continue;
@@ -230,7 +247,7 @@ export function createCheckout({
       });
     }
 
-    return orderId;
+    return { orderId, outOfStockProductIds };
   });
 }
 

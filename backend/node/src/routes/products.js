@@ -46,6 +46,7 @@ export function moveProduct(row) {
     review_count: Number(row.review_count ?? 0),
     is_featured: Number(row.is_featured ?? 0),
     sales_count: Number(row.sales_count ?? 0),
+    stock: Number(row.stock ?? 100),
     created_at: row.created_at ?? null,
   };
 }

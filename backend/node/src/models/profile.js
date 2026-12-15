@@ -70,7 +70,7 @@ const DEFAULT_PREFERENCES = {
   email_notifications: true,
   order_receipts: true,
   promotion_alerts: true,
-  stock_alerts: false,
+  stock_alerts: true,
 };
 
 export function mapPreferences(row) {

@@ -1,5 +1,7 @@
 import express from 'express';
-import { discountRepo, productRepo } from '../models/index.js';
+import { discountRepo, productRepo, notificationRepo, wishlistRepo } from '../models/index.js';
+import { getPreferences } from '../models/profile.js';
+import { formatVnd } from '../money.js';
 import { requireAdmin } from '../auth.js';
 import { publish } from '../events.js';
 import { computeDiscount } from '../discount.js';
@@ -148,6 +150,27 @@ export function discountsRouter() {
     const result = await discountRepo.create(payload);
     const rule = mapRule(await discountRepo.findById(Number(result.insertId)));
     publish('public', 'deal.changed', { action: 'created', rule });
+
+    if (rule.is_active) {
+      const badge = rule.type === 'percent' ? `-${rule.value}%` : `-${formatVnd(rule.value)}`;
+      const rows = await wishlistRepo.rowsMatchingRule(rule);
+      const byAccount = new Map();
+      for (const row of rows) {
+        if (!byAccount.has(row.account_id)) byAccount.set(row.account_id, row);
+      }
+      for (const [accountId, row] of byAccount) {
+        const prefs = await getPreferences(Number(accountId));
+        if (prefs.promotion_alerts === false) continue;
+        await notificationRepo.createNotification(Number(accountId), {
+          type: 'wishlist.discount_started',
+          titleKey: 'notifications.wishlistDiscount',
+          vars: { title: row.name || rule.name, badge },
+          link: `/product/${row.product_id}`,
+          dedupeKey: `dealstart:${rule.id}`,
+        });
+      }
+    }
+
     sendJson(res, { created: true, item: rule }, 201);
   }));
 

@@ -217,6 +217,13 @@ export const jobsApi = {
   run: (job = 'all') => request('/admin/jobs/run', { method: 'POST', body: { job } }),
 };
 
+export const wishlistApi = {
+  list: () => request('/wishlist'),
+  sync: (ids) => request('/wishlist/sync', { method: 'POST', body: { ids } }),
+  add: (productId) => request('/wishlist', { method: 'POST', body: { product_id: productId } }),
+  remove: (productId) => request(`/wishlist/${encodeURIComponent(productId)}`, { method: 'DELETE' }),
+};
+
 export const analyticsApi = {
   get: (days = 14) => request(`/admin/analytics?days=${encodeURIComponent(days)}`),
 };

@@ -9,6 +9,7 @@ const EMPTY_FORM = {
   name: '',
   price: '',
   compare_at_price: '',
+  stock: '100',
   category: '',
   image: '',
   description: '',
@@ -212,6 +213,7 @@ export default function ProductsPanel({
       price: product.price != null ? vndInputValue(product.price) : '',
       compare_at_price:
         product.compare_at_price != null ? vndInputValue(product.compare_at_price) : '',
+      stock: String(product.stock ?? 100),
       category: product.category || '',
       image: product.image || '',
       description: product.description || '',
@@ -257,6 +259,7 @@ export default function ProductsPanel({
     const payload = {
       name: form.name.trim(),
       price: usdFromVndInput(form.price),
+      stock: Math.max(0, Math.trunc(Number(form.stock || 0))),
       compare_at_price:
         form.compare_at_price.trim() === '' ? null : usdFromVndInput(form.compare_at_price),
       category: form.category,
@@ -468,6 +471,18 @@ export default function ProductsPanel({
                 type="number"
                 min="0"
                 step="1000"
+                style={inputStyle}
+              />
+            </label>
+
+            <label className="admin-field" style={{ color: palette.muted }}>
+              {t('adminProducts.stock')}
+              <input
+                value={form.stock}
+                onChange={event => setForm(current => ({ ...current, stock: event.target.value }))}
+                type="number"
+                min="0"
+                step="1"
                 style={inputStyle}
               />
             </label>

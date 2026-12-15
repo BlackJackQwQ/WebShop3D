@@ -1,6 +1,6 @@
 import express from 'express';
-import { orderRepo, accountRepo, discountRepo, walletRepo, creditRepo, notificationRepo } from '../models/index.js';
-import { sendOrderPlacedEmail, sendOrderStatusEmail } from '../mailer.js';
+import { orderRepo, accountRepo, discountRepo, walletRepo, creditRepo, notificationRepo, productRepo } from '../models/index.js';
+import { sendOrderPlacedEmail, sendOrderStatusEmail, sendMail } from '../mailer.js';
 import { formatVnd } from '../money.js';
 import { requireAdmin } from '../auth.js';
 import { publish } from '../events.js';
@@ -183,7 +183,7 @@ export function ordersRouter() {
     const checkout = parseCheckout(data);
 
     const discountRules = await discountRepo.listActive();
-    const orderId = await orderRepo.createCheckout({
+    const { orderId, outOfStockProductIds } = await orderRepo.createCheckout({
       accountId: req.accountId,
       items,
       checkout,
@@ -209,6 +209,28 @@ export function ordersRouter() {
     });
     if (buyer?.email && buyer.email_verified_at) {
       await sendOrderPlacedEmail(buyer.email, order);
+    }
+
+    for (const productId of outOfStockProductIds || []) {
+      const product = await productRepo.findDetail(productId).catch(() => null);
+      await notificationRepo.notifyWishlistUsers(productId, {
+        type: 'wishlist.out_of_stock',
+        titleKey: 'notifications.wishlistOutOfStock',
+        vars: { title: product?.name || '' },
+        link: `/product/${productId}`,
+        dedupeKey: `oos:${productId}:${new Date().toISOString().slice(0, 10)}`,
+        prefKey: 'stock_alerts',
+        emailFn: async (accountId) => {
+          const a = await accountRepo.findById(accountId).catch(() => null);
+          if (a?.email && a.email_verified_at) {
+            await sendMail({
+              to: a.email,
+              subject: 'Out of stock: ' + (product?.name || ''),
+              text: `${product?.name || 'An item you like'} is currently out of stock. We will notify you when it is back.`,
+            });
+          }
+        },
+      });
     }
 
     sendJson(res, { order }, 201);
@@ -330,6 +352,27 @@ export function ordersRouter() {
         await creditRepo.revokeEarnedCredits(existing.account_id, Number(existing.credits_earned), id);
       }
       await creditRepo.releaseFreebieForOrder(id);
+
+      if (existing.status !== 'cancelled') {
+        const cancelledItems = await orderRepo.itemsForOrder(id);
+        for (const item of cancelledItems) {
+          const pid = item.product_id;
+          if (!pid) continue;
+          const before = await productRepo.findDetail(pid).catch(() => null);
+          const beforeStock = Number(before?.stock ?? 0);
+          await productRepo.adjustStockStandalone(pid, Number(item.quantity || 0));
+          if (beforeStock === 0 && before) {
+            await notificationRepo.notifyWishlistUsers(pid, {
+              type: 'wishlist.back_in_stock',
+              titleKey: 'notifications.wishlistBackInStock',
+              vars: { title: before.name || '' },
+              link: `/product/${pid}`,
+              dedupeKey: `restock:${pid}:${new Date().toISOString().slice(0, 10)}`,
+              prefKey: 'stock_alerts',
+            });
+          }
+        }
+      }
     }
 
     if (

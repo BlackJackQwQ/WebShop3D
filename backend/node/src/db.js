@@ -569,6 +569,31 @@ export async function ensureTables() {
       "INSERT IGNORE INTO schema_state (`key`, value) VALUES ('currency_vnd_migrated', '1')",
     );
   }
+
+  await ensureColumn('products', 'stock', 'INT NOT NULL DEFAULT 100');
+  await ensureColumn('notifications', 'dedupe_key', 'VARCHAR(128) NULL');
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_wishlist (
+      account_id INT UNSIGNED NOT NULL,
+      product_id INT UNSIGNED NOT NULL,
+      price_at_add DECIMAL(12,2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (account_id, product_id),
+      KEY idx_user_wishlist_product (product_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  const dedupeIndex = await query(
+    `SELECT 1 FROM information_schema.STATISTICS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notifications' AND INDEX_NAME = 'uniq_notifications_dedupe'
+      LIMIT 1`,
+  );
+  if (!dedupeIndex.length) {
+    await pool.query(
+      'CREATE UNIQUE INDEX uniq_notifications_dedupe ON notifications (account_id, dedupe_key)',
+    );
+  }
 }
 
 export async function health() {
