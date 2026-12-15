@@ -12,6 +12,7 @@ import { formatPrice } from '../data/catalog';
 import {
   SearchIcon, CartIcon, GlobeIcon, MoonIcon, SunIcon, ChevronDownIcon,
   WrenchIcon, UserIcon, ClockIcon, LogOutIcon, HeartIcon,
+  BellIcon, StarIcon, ActivityIcon,
 } from './icons/FlatIcons';
 
 export default function PrimaryNav() {
@@ -498,6 +499,33 @@ export default function PrimaryNav() {
                     <ClockIcon size={15} />
                     <span>{t('nav.history')}</span>
                   </button>
+                  {[
+                    { to: '/wallet', label: t('wallet.title'), icon: <CartIcon size={15} /> },
+                    { to: '/credits', label: t('credits.title'), icon: <StarIcon size={15} /> },
+                    { to: '/vip', label: t('membership.title'), icon: <ActivityIcon size={15} /> },
+                    { to: '/notifications', label: t('notifications.title'), icon: <BellIcon size={15} /> },
+                  ].map(item => (
+                    <button
+                      key={item.to}
+                      onClick={() => { navigate(item.to); setUserDropdownOpen(false); }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        width: '100%',
+                        padding: '0.6rem 1rem',
+                        textAlign: 'left',
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        color: 'var(--text)',
+                        cursor: 'pointer',
+                        fontSize: '0.85rem',
+                      }}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
                   <hr style={{ margin: '0.25rem 0', border: 'none', borderTop: `1px solid ${'var(--border-strong)'}` }} />
                   <button
                     onClick={() => { logout(); setUserDropdownOpen(false); }}

@@ -102,6 +102,17 @@ export default function SecondaryNav() {
             whiteSpace: 'nowrap',
           }}
         >
+          <Link
+            to="/vip"
+            style={{
+              color: pathname === '/vip' ? accent : fg,
+              textDecoration: 'none',
+              fontWeight: 700,
+              fontSize: '0.875rem',
+            }}
+          >
+            ◆ {t('membership.title')}
+          </Link>
           {sortLinks.map(({ id, label, to, sort }) => {
             const isActive = pathname === '/catalog' && currentSort === sort;
             return (
