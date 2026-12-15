@@ -699,6 +699,13 @@ const en = {
       adjusted: 'Balance updated.',
     },
   },
+  jobs: {
+    run: 'Run background jobs',
+    running: 'Running…',
+    done: 'Jobs finished.',
+    failed: 'Jobs failed — see server log.',
+    hint: 'Expires stale top-ups, syncs VIP tiers, clears expired codes and old notifications.',
+  },
   analytics: {
     title: 'Sales analytics',
     revenueDays: 'Revenue · last {days} days',
@@ -2056,6 +2063,13 @@ const vi = {
       rejected: 'Đã từ chối nạp tiền.',
       adjusted: 'Đã cập nhật số dư.',
     },
+  },
+  jobs: {
+    run: 'Chạy việc nền',
+    running: 'Đang chạy…',
+    done: 'Đã chạy xong việc nền.',
+    failed: 'Việc nền lỗi — xem log server.',
+    hint: 'Hết hạn nạp tiền treo, đồng bộ hạng VIP, xóa mã hết hạn và thông báo cũ.',
   },
   analytics: {
     title: 'Phân tích bán hàng',

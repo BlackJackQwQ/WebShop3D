@@ -157,6 +157,7 @@ export function confirmTopupByReference(referenceCode, amountVnd) {
     if (request.status === 'completed') {
       return { already: true, accountId: Number(request.account_id), transactionId: Number(request.id), balance: Number(request.balance_after || 0) };
     }
+    if (request.status === 'expired') fail('This QR code has expired.', 410);
     if (request.status !== 'pending') fail('This top-up was already handled.', 422);
     if (isTopupExpired(request)) fail('This QR code has expired.', 410);
     if (amountVnd !== undefined && amountVnd !== null && Number(amountVnd) !== Number(request.amount_vnd)) {

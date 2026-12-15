@@ -212,6 +212,11 @@ export const membershipApi = {
   removePlan: (id) => request('/admin/vip-plans/delete', { method: 'POST', body: { id } }),
 };
 
+export const jobsApi = {
+  status: () => request('/admin/jobs/status'),
+  run: (job = 'all') => request('/admin/jobs/run', { method: 'POST', body: { job } }),
+};
+
 export const analyticsApi = {
   get: (days = 14) => request(`/admin/analytics?days=${encodeURIComponent(days)}`),
 };

@@ -22,6 +22,8 @@ import { notificationsRouter } from './routes/notifications.js';
 import { emailRouter } from './routes/email.js';
 import { profileRouter } from './routes/profile.js';
 import { membershipRouter } from './routes/membership.js';
+import { jobsRouter } from './routes/jobs.js';
+import { startBackgroundJobs } from './jobs.js';
 import { eventsRouter } from './routes/events.js';
 import { analyticsRouter } from './routes/analytics.js';
 import { reviewsRouter } from './routes/reviews.js';
@@ -76,6 +78,7 @@ app.use(notificationsRouter());
 app.use(emailRouter());
 app.use(profileRouter());
 app.use(membershipRouter());
+app.use(jobsRouter());
 app.use(eventsRouter());
 app.use(analyticsRouter());
 app.use(reviewsRouter());
@@ -88,6 +91,7 @@ app.use(errorMiddleware);
 async function start() {
   await ensureTables();
   await pruneExpiredSessions();
+  startBackgroundJobs();
 
   const server = app.listen(config.server.port, config.server.host, () => {
     console.log(`[api] node listening on http://${config.server.host}:${config.server.port}`);

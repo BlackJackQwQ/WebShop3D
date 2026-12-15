@@ -4,7 +4,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useCategories } from '../../categories/CategoryContext';
 import { formatPrice } from '../../data/catalog';
 import useApiHealth from '../../hooks/useApiHealth';
-import { analyticsApi } from '../../api/client';
+import { analyticsApi, jobsApi } from '../../api/client';
 import { ActivityIcon } from '../icons/FlatIcons';
 import BarRows from '../charts/BarRows';
 import LineChart from '../charts/LineChart';
@@ -58,6 +58,21 @@ function StatCard({ label, value, hint, icon, tone = 'accent', palette }) {
 function RuntimeCard({ palette }) {
   const { t } = useLanguage();
   const { status, latencyMs, refresh, nodeVersion, database, products, accounts } = useApiHealth();
+  const [jobBusy, setJobBusy] = useState(false);
+  const [jobMsg, setJobMsg] = useState('');
+
+  const runJobs = async () => {
+    setJobBusy(true);
+    setJobMsg('');
+    try {
+      await jobsApi.run('all');
+      setJobMsg(t('jobs.done'));
+    } catch {
+      setJobMsg(t('jobs.failed'));
+    } finally {
+      setJobBusy(false);
+    }
+  };
 
   const rows = [
     { label: t('system.api'), value: nodeVersion ?? '—' },
@@ -104,6 +119,22 @@ function RuntimeCard({ palette }) {
         </span>
         {t('system.refresh')}
       </button>
+
+      <div style={{ marginTop: '0.9rem', borderTop: `1px solid ${palette.border}`, paddingTop: '0.8rem' }}>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={runJobs}
+          disabled={jobBusy}
+          style={{ borderColor: palette.border, color: palette.fg, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+        >
+          <ActivityIcon size={14} />
+          {jobBusy ? t('jobs.running') : t('jobs.run')}
+        </button>
+        <p style={{ color: palette.muted, fontSize: '0.78rem', margin: '0.45rem 0 0' }}>
+          {jobMsg || t('jobs.hint')}
+        </p>
+      </div>
     </section>
   );
 }
